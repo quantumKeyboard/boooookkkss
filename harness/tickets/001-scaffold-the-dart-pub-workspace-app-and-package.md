@@ -3,7 +3,7 @@ id: 001
 title: "Scaffold the Dart pub workspace, app and package skeletons"
 phase: 0
 type: chore
-status: blocked
+status: todo
 labels: [setup]
 milestone: M0
 blocked_by: []
