@@ -3,7 +3,7 @@ id: 102
 title: "libreader: CMake project, open/info/close, errors, C tests"
 phase: 1
 type: feature
-status: in-progress
+status: done
 labels: [native, engine]
 milestone: M1
 blocked_by: [009]

@@ -147,3 +147,34 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
   `sys.boot_completed=1` after ~75 s, API 36; then `adb -s emulator-5554 emu kill`.
 - Next session should know: for ticket 107 start it with `flutter emulators --launch bk_pixel` (or the headless command above), wait for
   boot, run tests with `-d emulator-5554`, and kill it when done. Free disk is ~20 GB on C:, so don't create more AVDs.
+
+## 2026-12-13 03:59 · T102 libreader: CMake project, open/info/close, errors, C tests
+- Did: `native/libreader/` CMake project (shared `libreader.dll`/`.so`, `LR_BUILD_TESTS`, opt-in `LR_ASAN`; links the 10 prebuilt
+  MuPDF libs per config on Windows, `libmupdf.a`+`libmupdf-third.a` on Android — Android branch untested until T107).
+  `src/`: lr_error (thread-local message), lr_platform (mutex/once), lr_lib (base ctx + FZ_LOCK_MAX locks), lr_doc (open/close/info,
+  layout, page↔location, page size). `tests/lr_tests.c`: 18 CTest cases; fixture expectations generated from `fixtures/expected.json`
+  at configure time. ADR 0002 format table filled.
+- Verified: `bash scripts/verify.sh` OK; `bash scripts/verify.sh --native` 18/18 (fixtures table prints format/chapters/pages/text).
+  Hand mutations (≈20) all red, incl. no-op MuPDF locks → parallel_documents hangs; no per-doc lock → shared-doc test crashes.
+  Release `libreader.dll` = 20.5 MB (Debug 42 MB) with the minimal-font MuPDF build.
+- Decisions:
+  - Each `lr_doc` owns an `fz_clone_context` + mutex; every call locks the doc. The base context is refcounted by live clones and dropped
+    last: MuPDF (Debug/Memento build) segfaulted when a clone was dropped after its master. `lr_shutdown` with open docs defers the drop;
+    those docs keep working. Repeated `lr_init` re-uses the base (new `store_limit_bytes` ignored). `lr_init(NULL, …)` is allowed.
+  - Pages are 0-based, global for the current layout. Fixed docs: chapter == page, page_in_chapter 0, chapter_count == page_count.
+  - Not initialised → `LR_E_ARG`. Zero pages, HTML/SVG/unknown MuPDF formats → `LR_E_OPEN`. Encrypted → `LR_E_PASSWORD` (no password API).
+  - `has_text_layer`: any non-space char in the first 8 pages (stext), cached. Format from `FZ_META_FORMAT` (CBZ reports "zip").
+  - Per-document CSS via `fz_style_document(ctx, doc, 1, css)` (the global `fz_set_user_css` is deprecated and shared by clones).
+  - MuPDF warnings/errors are silenced (no stderr); messages come back through `lr_last_error`.
+- Next session should know:
+  - Worker sessions cannot run `ctest` or the test exe directly (approval); go through `verify.sh --native` — output shows only on failure.
+  - ASan build compiles and links but was never run (needs the MSVC ASan runtime on PATH + approval).
+  - MOBI is ONE MuPDF chapter (Alice: 101 pages) — matters for T108 chapter offsets. Opening a reflowable book lays it out at MuPDF's
+    default size, and the first `lr_layout` lays it out again (T105/T108: consider deferring the open-time count).
+  - Dart side (T104) must never call `lr_doc_close` concurrently with other calls on that doc. Any failed `lr_layout` leaves page_count 0
+    (mapping calls → LR_E_RANGE) until a later layout succeeds (path untested: no fixture makes layout throw).
+  - OOM inside MuPDF is thrown as FZ_ERROR_SYSTEM (shared with syscall errors; 1.28.7 has no FZ_ERROR_MEMORY), so it surfaces as the
+    call's generic status, not LR_E_OOM. Follow-up if it matters: map FZ_ERROR_SYSTEM "malloc" messages to LR_E_OOM.
+  - Debug MuPDF's lock checker tracks at most 100 contexts per process (Debug-only). Review SHOULD-FIX still open: `parallel_documents`
+    catches missing MuPDF locks as a hang (CTest timeout), which is timing-dependent — strengthen when T103 adds rendering.
+  - Unverified surviving mutations: the whitespace filter in the text probe and the has_text_layer cache (no fixture tells them apart).

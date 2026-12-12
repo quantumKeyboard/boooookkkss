@@ -53,7 +53,7 @@
         "C tests open every fixture and print format/page/chapter counts",
         "encrypted or corrupt input returns a non-OK status with a message, never crashes"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-ENG-02",
