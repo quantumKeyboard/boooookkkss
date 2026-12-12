@@ -3,7 +3,7 @@ id: 009
 title: "Milestone M0 — environment and harness ready"
 phase: 0
 type: milestone
-status: todo
+status: done
 labels: [milestone]
 milestone: M0
 blocked_by: [001, 002, 003, 004, 005]

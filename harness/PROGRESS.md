@@ -108,3 +108,12 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
   SHOULD-FIX items (settings.json wiring assertion, single self-test run in verify.sh) applied. F-SET-02 flipped.
 - Decisions: the trigger is "uncommitted changes" so it does not run on a clean tree (keeps the common path fast); no hook policy changed.
 - Next session should know: `warning`-level analyzer branch and the `*.c|*.h` branch of post-edit are untested. All phase-0 tickets except milestone T009 are done.
+
+## 2026-12-13 · M0 accepted (supervisor, on owner's delegation)
+- Did: evaluator review `harness/reviews/M0.md` READY FOR OWNER; owner delegated supervision of phases 1→10 to the main session
+  (reviews only at M5, M8, M10; no mockups; Android checks on an emulator; S25+ only for phase 9 recap). T009 done; CURRENT_PHASE=1.
+  M0 defects → tickets 111 (D1, D2: Android script paths + failure path; 107 now blocked_by 111) and 112 (D3, D5, D6: harness hardening).
+  D4 (minSdk 26) stays in 107. D7: ticked the task boxes in 002 and 005. User env vars ANDROID_HOME/ANDROID_SDK_ROOT/JAVA_HOME now use
+  forward slashes. Owner-only items and the decisions taken on the M0 checklist are in `harness/reviews/OWNER_TODO.md`.
+- Next session should know: no mockups will ever be provided. Phase 2 builds `docs/design/VISUAL_SPEC.md` from DESIGN §6 (+ INSPIRATIONS.md
+  if the owner sends it). An x86_64 emulator AVD `bk_pixel` is being set up for ticket 107.
