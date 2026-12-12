@@ -1,0 +1,16 @@
+# Keep LF in the repo and the working tree, whatever core.autocrlf says: bash scripts break on CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.webp binary
+*.pdf binary
+*.epub binary
+*.ttf binary
+*.otf binary
+*.a binary
+*.lib binary
+*.dll binary
+*.so binary

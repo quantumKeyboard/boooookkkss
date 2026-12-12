@@ -37,3 +37,21 @@ Read `docs/DESIGN.md` for *what*; `docs/CONTEXT.md` for *words*; `docs/modules/<
 ## Environment
 Windows host, Git Bash shell. Flutter stable, Visual Studio C++ build tools, Android SDK/NDK.
 Paths in scripts use forward slashes. The Dart & Flutter MCP server is available — prefer it for analysis and tests.
+
+## Agent skills
+
+### Issue tracker
+
+Local markdown tickets in `harness/tickets/NNN-slug.md` with GitHub-Issue-shaped frontmatter (ADR 0007). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The seven default supermatt labels, listed in each ticket's frontmatter `labels:`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: glossary is `docs/CONTEXT.md`, ADRs in `docs/adr/`. See `docs/agents/domain.md`.
+
+### External peers
+
+`auto` mode (Claude adapter on this machine, effort high). See `docs/agents/cross-model.json`.
