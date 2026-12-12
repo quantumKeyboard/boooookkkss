@@ -64,3 +64,16 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
   flipped. The allow-list rules for `curl`/`python tool/` apparently don't take effect in worker sessions — T003/T004 (git submodule,
   cmake) may hit the same issue; consider fixing permissions (e.g. `.claude/settings.local.json` or permission mode) before the next loop.
   Tickets 003 and 005 do not depend on 002 and are the next picks if the loop continues past a blocked ticket.
+
+## 2026-12-12 23:30 · T003 Pin MuPDF as a submodule and build static libs for Windows x64
+- Did: `third_party/mupdf` submodule pinned to tag 1.28.7 (`7f219ad86…`) with nested submodules; ADR 0002 "Pinned version" section;
+  `native/scripts/build_mupdf_windows.ps1` + `mupdf_win_overrides.targets` build the official `platform/win32/mupdf.sln` library
+  projects (Release + Debug, x64) into git-ignored `native/prebuilt/windows-x64/{Release,Debug}/` without modifying MuPDF sources.
+- Verified: ran the script (both configs, 10 .lib each: libmupdf, libthirdparty, libresources, libharfbuzz, libextract, libleptonica,
+  libtesseract, libzxing, libmubarcode, libpkcs7); `bash scripts/verify.sh` and `--native` OK; reviewer PASS.
+- Decisions: toolset forced to v143 (project files say v142); per-project IntDir and bin2coff path overridden via
+  `ForceImportBeforeCppTargets` (shared IntDir collides, bin2coff path is hard-coded `Release\`); minimal fonts = TOFU_CJK_EXT/EMOJI/HISTORIC
+  through the `CL` env var (`-FullFonts` disables). libmupdf.lib is large (~740 MB Release, LTCG objects) — expected, `prebuilt/` is ignored.
+- Next session should know: F-SET-04 NOT flipped (Android acceptance step belongs to T004). T102 must link all 10 libs and measure the
+  font size impact in the final binary (ADR says so). Reviewer SHOULD-FIX: size numbers for default vs `-FullFonts` not measured yet.
+  A full build takes ~5 min. HEAD moved mid-session (owner commit 27df148 unblocking T002) — T002 is now `todo` presumably.
