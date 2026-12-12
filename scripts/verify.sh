@@ -60,6 +60,12 @@ run_integration() {
 step "harness sanity"
 if [ -f harness/features.json ]; then jq empty harness/features.json 2>/dev/null || fail "features.json is invalid JSON"; fi
 
+# Harness self-test: runs when hooks/harness files changed (or in --full).
+if [ "$MODE" = "--full" ] || git status --porcelain -uall 2>/dev/null | awk '{print $NF}' | grep -qE '^(\.claude/|harness/|tool/harness_selftest\.sh)'; then
+  step "harness self-test"
+  st_out="$(bash tool/harness_selftest.sh 2>&1)" || { printf '%s\n' "$st_out" | tail -20; fail "harness self-test"; }
+fi
+
 case "$MODE" in
   --changed) run_dart_checks "$(changed_packages | xargs)";
              if git status --porcelain -uall | awk '{print $NF}' | grep -q '^native/'; then run_native; fi ;;
