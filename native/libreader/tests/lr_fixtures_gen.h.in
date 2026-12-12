@@ -1,0 +1,22 @@
+/* GENERATED from fixtures/expected.json by tests/CMakeLists.txt. Do not edit. */
+#ifndef LR_FIXTURES_GEN_H
+#define LR_FIXTURES_GEN_H
+
+#include <stddef.h>
+
+typedef struct {
+  const char* file;        /* name inside fixtures/ */
+  const char* format;      /* expected.json "format": pdf, epub, mobi, fb2, cbz, ... */
+  int has_text_layer;      /* 1 / 0, or -1 when expected.json does not say */
+  int pages;               /* page count, or -1 when expected.json does not say */
+  const char* expect_open; /* "ok" (default) or "error" */
+  const char* password;    /* NULL unless the file is encrypted */
+} lr_fixture;
+
+#define LR_FIXTURE_COUNT @LR_FIXTURE_COUNT@
+
+static const lr_fixture lr_fixtures[] = {
+@LR_FIXTURE_ROWS@  {NULL, NULL, 0, 0, NULL, NULL}
+};
+
+#endif

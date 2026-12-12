@@ -36,12 +36,16 @@ Use MuPDF (pinned release, git submodule) and license the project AGPL-3.0.
   the final shared object needs the NDK C++ runtime (`c++_shared`/`c++_static`) plus `-lm -llog`.
 
 ## Format verification (fill in during Phase 1)
+Filled by T102 from `native/libreader/tests/lr_tests.c` on Windows x64 (MuPDF 1.28.7). Page counts are at MuPDF's default
+layout. "Text extract" here means the `has_text_layer` probe (any non-space character in the first 8 pages); full text
+extraction with offsets is verified in T108.
+
 | Format | Opens | Text extract | Notes |
 |---|---|---|---|
-| PDF | | | |
-| EPUB | | | |
-| MOBI | | | |
-| FB2 | | | |
-| XPS | | | |
-| CBZ | | | |
-| TXT | | | |
+| PDF | yes: `text-outline.pdf` 3 pages, `scanned.pdf` 3 pages | text layer found / correctly absent on `scanned.pdf` | `password.pdf` → `LR_E_PASSWORD`; truncated/garbage files → `LR_E_OPEN` or open via MuPDF repair, never a crash; an empty page tree → `LR_E_OPEN` |
+| EPUB | yes: Alice 14 chapters / 88 pages, Pride 17 chapters / 321 pages | text layer found | `corrupt.epub` → `LR_E_OPEN` ("cannot find end of central directory") |
+| MOBI | yes: Alice 101 pages | text layer found | MuPDF exposes a MOBI as **one chapter** |
+| FB2 | yes: `story.fb2` 1 chapter / 1 page | text layer found | title/author read from `title-info` |
+| XPS | not verified (no fixture) | not verified | |
+| CBZ | yes: `comic.cbz` 5 pages | none (correct: images only) | MuPDF reports the archive type (`zip`) as its format |
+| TXT | yes (generated `.txt` in the tests) | text layer found | reflowable, MuPDF format name `Text` |
