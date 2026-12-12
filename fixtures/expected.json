@@ -1,0 +1,55 @@
+{
+  "_note": "Intended contents of fixtures/. Validated by `python tool/make_fixtures.py check`. Phrases are ASCII, within a single text run.",
+  "files": {
+    "pride-and-prejudice.epub": {
+      "format": "epub",
+      "has_text_layer": true,
+      "phrases": ["It is a truth universally acknowledged"]
+    },
+    "alice-in-wonderland.epub": {
+      "format": "epub",
+      "has_text_layer": true,
+      "phrases": ["Alice was beginning to get very tired of sitting by her sister"]
+    },
+    "alice-in-wonderland.mobi": {
+      "format": "mobi",
+      "has_text_layer": true,
+      "phrases": ["Alice was beginning to get very tired of sitting by her sister"],
+      "phrases_verified_by": "native tests (MOBI text is PalmDOC-compressed; not checked by the tool script)"
+    },
+    "corrupt.epub": {
+      "format": "epub",
+      "corrupt": true,
+      "expect_open": "error"
+    },
+    "text-outline.pdf": {
+      "format": "pdf",
+      "has_text_layer": true,
+      "pages": 3,
+      "outline": ["Chapter 1: The Lighthouse Keeper", "Chapter 2: A Letter from the Mainland", "Chapter 3: The Last Light"],
+      "phrases": ["The lamp turned slowly above the grey harbour."]
+    },
+    "scanned.pdf": {
+      "format": "pdf",
+      "has_text_layer": false,
+      "pages": 3,
+      "note": "image-only; pixels spell 'SCANNED FIXTURE' (visual only, no text layer)"
+    },
+    "password.pdf": {
+      "format": "pdf",
+      "password": "fixture",
+      "pages": 3,
+      "phrases": ["The lamp turned slowly above the grey harbour."]
+    },
+    "comic.cbz": {
+      "format": "cbz",
+      "has_text_layer": false,
+      "pages": 5
+    },
+    "story.fb2": {
+      "format": "fb2",
+      "has_text_layer": true,
+      "phrases": ["The lamp turned slowly above the grey harbour."]
+    }
+  }
+}

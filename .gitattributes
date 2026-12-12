@@ -14,3 +14,9 @@
 *.lib binary
 *.dll binary
 *.so binary
+*.cbz binary
+*.mobi binary
+# Fixtures are byte-exact test inputs (PDF xref offsets, truncated archives): never normalise them.
+fixtures/** binary
+fixtures/*.md text
+fixtures/*.json text

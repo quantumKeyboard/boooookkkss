@@ -51,3 +51,16 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
 - Next session should know: owner should glance at https://pub.dev/packages/material_ui to confirm the verified publisher is flutter.dev.
   Reviewer's formal verdict was FIX on that item only (it could not run commands). Root `pubspec.lock` labels `material_ui` as
   `transitive` although `app/pubspec.yaml` lists it directly; `pub get` regenerates it unchanged (workspace lock quirk).
+
+## 2026-12-12 · T002 Build the fixtures corpus (BLOCKED: no network / script execution)
+- Did: wrote `tool/make_fixtures.py` (stdlib-only generators for text PDF with outline, image-only PDF, RC4 password PDF, CBZ, FB2;
+  `corrupt` and `check` subcommands), `tool/fetch_fixtures.sh` (3 Gutenberg downloads), `fixtures/expected.json`, `fixtures/SOURCES.md`;
+  `.gitattributes` now marks `fixtures/**` binary so PDF xref offsets/truncated archives are never normalised.
+- Verified: only `jq empty`-level reasoning; **nothing was executed**. `curl -fL -o fixtures/…` and `python tool/…` both prompted for
+  approval despite the allow rules in `.claude/settings.json`, and the session cannot answer prompts. Scripts were reviewed by eye only.
+- Decisions: did not wrap downloads in a script to bypass the prompt (that would circumvent the permission gate). FB2 is generated
+  (Gutenberg doesn't reliably serve it). Long novel = Pride and Prejudice (1342); short rich-TOC book + MOBI = Alice (11).
+- Next session should know: ticket 002 is `blocked` with a `## Needs owner` section (run 4 commands, then set `todo`). F-SET-03 not
+  flipped. The allow-list rules for `curl`/`python tool/` apparently don't take effect in worker sessions — T003/T004 (git submodule,
+  cmake) may hit the same issue; consider fixing permissions (e.g. `.claude/settings.local.json` or permission mode) before the next loop.
+  Tickets 003 and 005 do not depend on 002 and are the next picks if the loop continues past a blocked ticket.
