@@ -117,3 +117,11 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
   forward slashes. Owner-only items and the decisions taken on the M0 checklist are in `harness/reviews/OWNER_TODO.md`.
 - Next session should know: no mockups will ever be provided. Phase 2 builds `docs/design/VISUAL_SPEC.md` from DESIGN §6 (+ INSPIRATIONS.md
   if the owner sends it). An x86_64 emulator AVD `bk_pixel` is being set up for ticket 107.
+
+## 2026-12-13 00:40 · Supervisor: Android emulator ready
+- Did: installed `system-images/android-36/google_apis/x86_64` (this SDK's sdkmanager wants the slash form); created AVD `bk_pixel`
+  (pixel_7, 2 GB RAM, 4 GB data partition, since disk is tight).
+- Verified: headless boot `emulator -avd bk_pixel -no-window -no-audio -no-snapshot-save -no-boot-anim` → `emulator-5554`,
+  `sys.boot_completed=1` after ~75 s, API 36; then `adb -s emulator-5554 emu kill`.
+- Next session should know: for ticket 107 start it with `flutter emulators --launch bk_pixel` (or the headless command above), wait for
+  boot, run tests with `-d emulator-5554`, and kill it when done. Free disk is ~20 GB on C:, so don't create more AVDs.
