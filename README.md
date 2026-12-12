@@ -20,3 +20,9 @@ claude                      # first time only: paste harness/prompts/initializer
 bash harness/loop.sh        # runs tickets until the next milestone
 claude                      # /milestone-review → test → /feedback "…" or /new-phase
 ```
+
+## Workspace
+Dart pub workspace (see `pubspec.yaml`): `app/` plus `packages/*`. Run `flutter pub get` at the root, then `bash scripts/verify.sh`.
+
+## Licence
+AGPL-3.0 — see `LICENSE`.

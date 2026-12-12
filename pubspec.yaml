@@ -1,0 +1,16 @@
+name: boooookkkss_workspace
+description: Pub workspace root for boooookkkss (not a package that is published or run).
+publish_to: none
+
+environment:
+  sdk: ^3.14.3
+
+workspace:
+  - app
+  - packages/domain
+  - packages/design_system
+  - packages/data
+  - packages/indexer
+  - packages/dictionary
+  - packages/sync
+  - packages/recap

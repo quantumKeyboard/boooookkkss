@@ -29,3 +29,14 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
 - Verified: `flutter doctor -v` Android toolchain [√], all licenses accepted.
 - Next session should know: supersedes the Android warning above. Several `adb.exe` copies exist on PATH (SDK, chocolatey, scrcpy);
   use the SDK one if device detection misbehaves. `ANDROID_NDK_HOME` is deliberately unset (NDK 27.1 and 28.2 installed).
+
+## 2026-12-12 · T001 Scaffold the Dart pub workspace, app and package skeletons (BLOCKED on LICENSE)
+- Did: root pub workspace (`pubspec.yaml`) + shared strict `analysis_options.yaml`; `flutter create` app (windows, android) reduced to a
+  placeholder `BoooookkkssApp` + smoke test; skeletons with placeholder tests for domain, design_system (Flutter), data, indexer,
+  dictionary, sync, recap; README workspace/licence section.
+- Verified: `bash scripts/verify.sh` OK (analyze + tests for all 8 packages); `cd app && flutter build windows --debug` OK.
+- Decisions: `app/pubspec.lock` removed (workspace lock lives at root `pubspec.lock`). Dependencies added: `lints` and `test` (dart.dev
+  packages) and `material_ui` (from the Flutter 3.50 `flutter create` template, hosted on pub.dev) — no further vetting done.
+- Next session should know: `LICENSE` (AGPL-3.0 verbatim) is NOT added — no network in the worker session. Owner runs
+  `curl -fsSL https://www.gnu.org/licenses/agpl-3.0.txt -o LICENSE`, sets ticket 001 to `status: todo`; then confirm, run verify,
+  set `done` and flip `F-SET-01` (not flipped yet). Worker sessions cannot run ad-hoc scripts or network commands without approval.

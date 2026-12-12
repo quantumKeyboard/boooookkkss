@@ -1,0 +1,11 @@
+name: domain
+description: Pure Dart domain model and logic (no Flutter, no IO).
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0

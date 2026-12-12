@@ -1,0 +1,11 @@
+name: data
+description: drift database and repositories.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0
