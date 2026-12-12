@@ -3,7 +3,7 @@ id: 101
 title: "Domain core value types"
 phase: 1
 type: feature
-status: todo
+status: in-progress
 labels: [domain]
 milestone: M1
 blocked_by: [009]
@@ -22,10 +22,10 @@ The pure-Dart types every engine-facing module shares (docs/modules/domain.md, P
 - docs/DESIGN.md §8
 
 ## Tasks
-- [ ] Implement the Phase 1 types with value equality and `toString`.
-- [ ] `Anchor` implements `Comparable` (chapter, then offset).
-- [ ] `layoutSignature(...)` stable hex hash; `partialHash` over size + first/last 64 KB (take bytes as input; IO stays outside domain).
-- [ ] Property tests for Anchor ordering and signature stability.
+- [x] Implement the Phase 1 types with value equality and `toString`.
+- [x] `Anchor` implements `Comparable` (chapter, then offset).
+- [x] `layoutSignature(...)` stable hex hash; `partialHash` over size + first/last 64 KB (take bytes as input; IO stays outside domain).
+- [x] Property tests for Anchor ordering and signature stability.
 
 ## Acceptance
 - All types from the spec exist with tests.
