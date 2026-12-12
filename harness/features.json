@@ -10,7 +10,7 @@
         "root pubspec is a pub workspace listing app and all packages",
         "`bash scripts/verify.sh` exits 0 on a clean tree"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-SET-02",

@@ -40,3 +40,14 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
 - Next session should know: `LICENSE` (AGPL-3.0 verbatim) is NOT added — no network in the worker session. Owner runs
   `curl -fsSL https://www.gnu.org/licenses/agpl-3.0.txt -o LICENSE`, sets ticket 001 to `status: todo`; then confirm, run verify,
   set `done` and flip `F-SET-01` (not flipped yet). Worker sessions cannot run ad-hoc scripts or network commands without approval.
+
+## 2026-12-12 · T001 close-out (LICENSE confirmed)
+- Did: confirmed owner-added `LICENSE` (AGPL-3.0, 661 lines); ticked the task; re-ran verify and the Windows debug build; ticket `done`, `F-SET-01` flipped to passes.
+- Verified: `bash scripts/verify.sh` OK; `cd app && flutter build windows --debug` OK; `app/windows` and `app/android` exist.
+- Decisions: reviewer flagged `material_ui` as unvetted. Tried `package:flutter/material.dart` instead: the SDK analyzer reports it
+  deprecated ("Use package:material_ui/material_ui.dart instead", deprecated after v3.47), so verify fails; reverted to `material_ui`.
+  Vetting evidence: the Flutter 3.50 SDK itself names it as the replacement and `flutter create` emits it. NOT verified: pub.dev publisher
+  and repo link (no network permission in this session).
+- Next session should know: owner should glance at https://pub.dev/packages/material_ui to confirm the verified publisher is flutter.dev.
+  Reviewer's formal verdict was FIX on that item only (it could not run commands). Root `pubspec.lock` labels `material_ui` as
+  `transitive` although `app/pubspec.yaml` lists it directly; `pub get` regenerates it unchanged (workspace lock quirk).

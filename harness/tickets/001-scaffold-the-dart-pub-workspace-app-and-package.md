@@ -3,7 +3,7 @@ id: 001
 title: "Scaffold the Dart pub workspace, app and package skeletons"
 phase: 0
 type: chore
-status: todo
+status: done
 labels: [setup]
 milestone: M0
 blocked_by: []
@@ -26,7 +26,7 @@ A buildable, testable monorepo skeleton matching DESIGN §7.1.
 - [x] `flutter create --platforms=windows,android --org dev.quantumkeyboard --project-name boooookkkss app` (keep existing app/CLAUDE.md).
 - [x] Create package skeletons with a placeholder test each: `packages/domain` (pure Dart), `packages/design_system` (Flutter), `packages/data`, `packages/indexer`, `packages/dictionary`, `packages/sync`, `packages/recap` (Dart or Flutter as their specs imply). `packages/reader_ffi` is created in ticket 104 — skip it here.
 - [x] Shared strict `analysis_options.yaml` at root (lints: `package:lints/recommended` + strict-casts, strict-inference, strict-raw-types); each package includes it.
-- [ ] Add `LICENSE` (AGPL-3.0 full text) — **blocked, see Needs owner**; short root `README.md` section done.
+- [x] Add `LICENSE` (AGPL-3.0 full text) — added by owner (commit a7f600b, 661 lines); short root `README.md` section done.
 
 ## Acceptance
 - `bash scripts/verify.sh` exits 0 on a clean tree.
