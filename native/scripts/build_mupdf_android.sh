@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# Build MuPDF (pinned submodule third_party/mupdf) as static libraries for Android.
+#
+#   bash native/scripts/build_mupdf_android.sh [--debug] [--clean] [ABI ...]
+#
+# ABIs default to: arm64-v8a x86_64.   Min API level: 26 (override with ANDROID_API=NN).
+# Output (git-ignored):
+#   native/prebuilt/android/<abi>/libmupdf.a        MuPDF core (fitz, pdf, html, ...)
+#   native/prebuilt/android/<abi>/libmupdf-third.a  bundled third-party code (freetype, harfbuzz, ...)
+#   native/prebuilt/obj/android-<abi>/              intermediate objects
+#
+# NDK discovery: $ANDROID_NDK_HOME, else the highest version under $ANDROID_SDK_ROOT (or $ANDROID_HOME)/ndk.
+#
+# Why MuPDF's own Makefile and not platform/java/Android.mk (ndk-build)? Android.mk hard-codes
+# -DTOFU_NOTO/-DTOFU_CJK/-DTOFU_SIL and only compiles the URW fonts, i.e. no Noto fallback fonts at all.
+# We want the same font set as the Windows build (build_mupdf_windows.ps1): only the CJK-ext, emoji and
+# historic font sets are dropped. MuPDF sources are not modified; the Makefile is driven from outside.
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+mupdf="$root/third_party/mupdf"
+api="${ANDROID_API:-26}"
+build="release"
+clean=0
+abis=()
+
+for arg in "$@"; do
+  case "$arg" in
+    --debug) build="debug" ;;
+    --clean) clean=1 ;;
+    -h|--help) sed -n '2,12p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -*) echo "unknown option: $arg" >&2; exit 2 ;;
+    *) abis+=("$arg") ;;
+  esac
+done
+[ ${#abis[@]} -gt 0 ] || abis=(arm64-v8a x86_64)
+
+[ -f "$mupdf/Makefile" ] || {
+  echo "third_party/mupdf is empty. Run: git submodule update --init --recursive" >&2; exit 1; }
+
+# --- locate the NDK ---------------------------------------------------------------------------------
+ndk="${ANDROID_NDK_HOME:-}"
+if [ -z "$ndk" ]; then
+  sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+  [ -n "$sdk" ] || { echo "Set ANDROID_NDK_HOME, or ANDROID_SDK_ROOT/ANDROID_HOME." >&2; exit 1; }
+  [ -d "$sdk/ndk" ] || { echo "No NDK under $sdk/ndk. Install one: sdkmanager \"ndk;28.2.13676358\"" >&2; exit 1; }
+  newest="$(ls -1 "$sdk/ndk" | sort -V | tail -n 1)"
+  [ -n "$newest" ] || { echo "No NDK under $sdk/ndk." >&2; exit 1; }
+  ndk="$sdk/ndk/$newest"
+fi
+[ -d "$ndk/toolchains/llvm/prebuilt" ] || { echo "Not an NDK: $ndk" >&2; exit 1; }
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) host="windows-x86_64"; exe=".exe" ;;
+  Darwin)               host="darwin-x86_64";  exe="" ;;
+  *)                    host="linux-x86_64";   exe="" ;;
+esac
+tc="$ndk/toolchains/llvm/prebuilt/$host"
+[ -d "$tc" ] || { echo "No toolchain for host $host in $ndk" >&2; exit 1; }
+ndk_version="$(basename "$ndk")"
+echo "NDK: $ndk ($ndk_version), API $api, build=$build"
+
+# GNU make: prefer the NDK's own (always present on Windows), else the system one.
+if [ -x "$ndk/prebuilt/$host/bin/make$exe" ]; then
+  make_bin="$ndk/prebuilt/$host/bin/make$exe"
+elif command -v make >/dev/null 2>&1; then
+  make_bin="$(command -v make)"
+else
+  echo "No GNU make found (NDK prebuilt or PATH)." >&2; exit 1
+fi
+
+jobs="$(nproc 2>/dev/null || echo 4)"
+trap 'restore_submodule' EXIT
+
+# MuPDF's Makefile writes generated font/hyphenation sources to third_party/mupdf/generated/. Upstream only
+# ignores part of that directory (generated/resources/hyphen/ is not), which would leave the submodule dirty.
+# Ignore the whole directory in the submodule's local (unversioned) exclude file.
+exclude="$(git -C "$mupdf" rev-parse --git-path info/exclude)"
+case "$exclude" in /*|[A-Za-z]:*) ;; *) exclude="$mupdf/$exclude" ;; esac
+mkdir -p "$(dirname "$exclude")"
+grep -qxF '/generated/' "$exclude" 2>/dev/null || echo '/generated/' >> "$exclude"
+
+# Minimal fonts, same switches as the Windows build. -fPIC: these archives are linked into a shared object.
+xcflags="-fPIC -DTOFU_CJK_EXT -DTOFU_EMOJI -DTOFU_HISTORIC"
+
+for abi in "${abis[@]}"; do
+  case "$abi" in
+    arm64-v8a) triple="aarch64-linux-android" ;;
+    x86_64)    triple="x86_64-linux-android" ;;
+    *) echo "unsupported ABI: $abi (supported: arm64-v8a x86_64)" >&2; exit 2 ;;
+  esac
+  target="${triple}${api}"
+  # OUT is relative to third_party/mupdf: drive letters in make targets are fragile on Windows.
+  out_rel="../../native/prebuilt/obj/android-$abi"
+  out_abs="$root/native/prebuilt/obj/android-$abi"
+  dest="$root/native/prebuilt/android/$abi"
+  [ "$clean" = 1 ] && rm -rf "$out_abs" "$dest"
+  mkdir -p "$out_abs" "$dest"
+
+  echo "== MuPDF $abi ($target) =="
+  # OS=android: the host OS (e.g. Windows_NT from the environment) must not select host-specific rules.
+  # HAVE_* =no: do not probe the host with pkg-config; we only build the libraries (target 'libs').
+  (cd "$mupdf" && "$make_bin" -j"$jobs" libs \
+      OS=android build="$build" OUT="$out_rel" \
+      CC="$tc/bin/clang$exe --target=$target" \
+      CXX="$tc/bin/clang++$exe --target=$target" \
+      AR="$tc/bin/llvm-ar$exe" RANLIB="$tc/bin/llvm-ranlib$exe" \
+      HAVE_GLUT=no HAVE_X11=no HAVE_LIBCRYPTO=no HAVE_OBJCOPY=no \
+      XCFLAGS="$xcflags")
+
+  cp -f "$out_abs/libmupdf.a" "$out_abs/libmupdf-third.a" "$dest/"
+  echo "-> $dest: $(ls "$dest" | tr '\n' ' ')"
+done
+
+# The Makefile regenerates generated/*.c (some of which upstream tracks), which would leave the submodule
+# "modified" in the parent repo. The objects are already built, so restore the pinned state of tracked files.
+restore_submodule() {
+  git -C "$mupdf" checkout -q -- generated 2>/dev/null || true
+  git -C "$mupdf" update-index -q --refresh || true
+}
+
+echo "NDK $ndk_version, API $api: done."

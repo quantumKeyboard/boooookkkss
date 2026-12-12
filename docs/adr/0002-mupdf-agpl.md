@@ -26,6 +26,15 @@ Use MuPDF (pinned release, git submodule) and license the project AGPL-3.0.
 - Linking note for T102: besides `libmupdf.lib` an app needs `libthirdparty`, `libresources`, `libharfbuzz`, `libextract`,
   `libleptonica`, `libtesseract`, `libzxing`, `libmubarcode`, `libpkcs7` (MuPDF's projects reference all of them).
 
+- Android build (T004): `native/scripts/build_mupdf_android.sh` builds `arm64-v8a` and `x86_64` at **API 26** with
+  **NDK 28.2.13676358** (newest installed; 27.1.12297006 is also present — the script takes `ANDROID_NDK_HOME` or the highest
+  version under `$ANDROID_SDK_ROOT/ndk`). It drives MuPDF's own `Makefile` (`make libs`, cross-compiled with the NDK's clang and
+  `llvm-ar`, NDK-bundled GNU make on Windows) instead of `platform/java/Android.mk`: that file hard-codes
+  `-DTOFU_NOTO/-DTOFU_CJK/-DTOFU_SIL` and compiles only the URW fonts, so there would be no Noto fallback fonts. The script uses the
+  same minimal-font switches as Windows (`TOFU_CJK_EXT`, `TOFU_EMOJI`, `TOFU_HISTORIC`) and `-fPIC`. Output (git-ignored):
+  `native/prebuilt/android/<abi>/libmupdf.a` + `libmupdf-third.a` (~26 MB + ~14 MB each). Linking note for T107: harfbuzz is C++, so
+  the final shared object needs the NDK C++ runtime (`c++_shared`/`c++_static`) plus `-lm -llog`.
+
 ## Format verification (fill in during Phase 1)
 | Format | Opens | Text extract | Notes |
 |---|---|---|---|
