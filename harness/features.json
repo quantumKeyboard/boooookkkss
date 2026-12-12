@@ -32,7 +32,7 @@
         "fixtures/SOURCES.md lists source + licence for each file",
         "each file < 5 MB"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-SET-04",

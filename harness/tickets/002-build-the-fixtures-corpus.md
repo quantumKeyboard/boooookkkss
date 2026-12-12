@@ -3,7 +3,7 @@ id: 002
 title: "Build the fixtures corpus"
 phase: 0
 type: chore
-status: in-progress
+status: done
 labels: [setup, tests]
 milestone: M0
 blocked_by: [001]

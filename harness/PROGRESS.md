@@ -77,3 +77,13 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
 - Next session should know: F-SET-04 NOT flipped (Android acceptance step belongs to T004). T102 must link all 10 libs and measure the
   font size impact in the final binary (ADR says so). Reviewer SHOULD-FIX: size numbers for default vs `-FullFonts` not measured yet.
   A full build takes ~5 min. HEAD moved mid-session (owner commit 27df148 unblocking T002) — T002 is now `todo` presumably.
+
+## 2026-12-12 23:30 · T002 Build the fixtures corpus
+- Did: ran `tool/fetch_fixtures.sh` (3 Gutenberg downloads), `make_fixtures.py generate|corrupt|check`; all fixtures now committed (< 1 MB each).
+  Fixed `expected.json`: the Pride and Prejudice EPUB uses a drop cap ("I T is a truth…"), so the phrase starts at "is a truth".
+  `.gitignore` gained `__pycache__/`.
+- Verified: `python tool/make_fixtures.py check` → OK; `jq` on expected.json; `bash scripts/verify.sh` OK; reviewer PASS. F-SET-03 flipped.
+- Decisions: none beyond the phrase fix.
+- Next session should know: reviewer SHOULD-FIX items for later tickets: MOBI phrase and `password.pdf` (RC4-40, user password `fixture`) are only
+  proven once native open tests (T102+) run them; `password.pdf` outline strings are unencrypted (harmless unless tested). verify.sh does not
+  run `make_fixtures.py check`; no checksums recorded in SOURCES.md. Remaining phase 0: T004 (Android MuPDF), T005, then milestone T009.
