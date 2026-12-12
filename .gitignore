@@ -17,3 +17,4 @@ native/libreader/build/
 harness/logs/*.log
 .claude/skip-stop-gate
 .claude/settings.local.json
+__pycache__/

@@ -3,7 +3,7 @@ id: 002
 title: "Build the fixtures corpus"
 phase: 0
 type: chore
-status: todo
+status: in-progress
 labels: [setup, tests]
 milestone: M0
 blocked_by: [001]
@@ -41,20 +41,6 @@ ls -la fixtures && jq . fixtures/expected.json
 ## Out of scope
 - Copyrighted material of any kind
 
-## Needs owner
-The worker session could not run any network command (`curl -fL -o fixtures/…` is allow-listed in settings but still prompted for
-approval) nor `python tool/…` (same), and the session is non-interactive. All preparation is written but **unrun and untested**:
-`tool/make_fixtures.py` (stdlib only), `tool/fetch_fixtures.sh`, `fixtures/expected.json`, `fixtures/SOURCES.md`.
-Please run, from the repo root:
-
-```bash
-bash tool/fetch_fixtures.sh                 # 3 downloads: pride-and-prejudice.epub, alice-in-wonderland.epub/.mobi
-python tool/make_fixtures.py generate       # text-outline.pdf, scanned.pdf, password.pdf, comic.cbz, story.fb2
-python tool/make_fixtures.py corrupt        # corrupt.epub
-python tool/make_fixtures.py check          # must print "fixtures check: OK"
-ls -la fixtures && jq . fixtures/expected.json
-```
-
-Then set this ticket back to `status: todo` (a worker will fix any script bug `check` reveals, review, and flip F-SET-03),
-or fix scripts yourself. If a Gutenberg URL misbehaves, `check` reports it (HTML page instead of EPUB/MOBI).
-Alternatively approve network + `python tool/` for worker sessions (the allow rules in `.claude/settings.json` did not take effect).
+## Resolution
+Owner fixed the allow rules; a later worker ran `fetch_fixtures.sh`, `make_fixtures.py generate|corrupt|check` (all OK). One fix:
+the Pride and Prejudice EPUB uses a drop cap, so the expected phrase in `expected.json` starts at "is a truth universally…".

@@ -24,5 +24,5 @@ python tool/make_fixtures.py check         # validates everything against expect
 Notes
 - Project Gutenberg does not reliably offer FB2, so `story.fb2` is generated.
 - Generated files are deterministic (fixed timestamps, document IDs).
-- Status: as of the last session the download and generator scripts were written but **not yet run**
-  (see "Needs owner" in `harness/tickets/002-build-the-fixtures-corpus.md`).
+- The Gutenberg Pride and Prejudice EPUB renders the first letter as a drop cap (`I T is a truth…`), so the expected phrase starts at "is a truth".
+- Downloads are the Gutenberg "noimages" variants as served on 2026-12-12; `check` guards against HTML error pages.
