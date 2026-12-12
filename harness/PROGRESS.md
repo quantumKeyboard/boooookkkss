@@ -21,3 +21,11 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
   is 1.8 (a JBR 17 exists at `~/.jdks/jbr-17.0.14`). Matters for ticket 004 / Phase 1 Android, not for Windows work.
   `ninja` is not on PATH (VS ships one under BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja); `clang-format`
   not installed, so the post-edit hook skips C formatting.
+
+## 2026-12-12 · Initializer follow-up: Android toolchain ready
+- Did: installed cmdline-tools 24.0 at `$ANDROID_HOME/cmdline-tools/latest`; set user env `ANDROID_HOME`, `ANDROID_SDK_ROOT`,
+  `JAVA_HOME` (JBR 17.0.14) and Path entries for JDK bin, cmdline-tools and platform-tools; `flutter config --jdk-dir` → JBR 17;
+  allowed submodule pinning, `git ls-remote`, and `bash|python tool/…` in `.claude/settings.json`.
+- Verified: `flutter doctor -v` Android toolchain [√], all licenses accepted.
+- Next session should know: supersedes the Android warning above. Several `adb.exe` copies exist on PATH (SDK, chocolatey, scrcpy);
+  use the SDK one if device detection misbehaves. `ANDROID_NDK_HOME` is deliberately unset (NDK 27.1 and 28.2 installed).
