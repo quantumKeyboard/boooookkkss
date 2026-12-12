@@ -87,3 +87,15 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
 - Next session should know: reviewer SHOULD-FIX items for later tickets: MOBI phrase and `password.pdf` (RC4-40, user password `fixture`) are only
   proven once native open tests (T102+) run them; `password.pdf` outline strings are unencrypted (harmless unless tested). verify.sh does not
   run `make_fixtures.py check`; no checksums recorded in SOURCES.md. Remaining phase 0: T004 (Android MuPDF), T005, then milestone T009.
+
+## 2026-12-12 23:45 · T004 Build MuPDF static libs for Android (arm64-v8a, x86_64)
+- Did: `native/scripts/build_mupdf_android.sh` drives MuPDF's own Makefile (`make libs`) with the NDK clang/llvm-ar (NDK-bundled GNU make on Windows),
+  API 26, NDK 28.2.13676358 (auto-detected: `ANDROID_NDK_HOME`, else highest under `$ANDROID_SDK_ROOT/ndk`). Output (git-ignored):
+  `native/prebuilt/android/{arm64-v8a,x86_64}/libmupdf.a` (~26 MB) + `libmupdf-third.a` (~14 MB). ADR 0002 "Pinned version" documents it.
+- Verified: full `--clean` build of both ABIs (~2 min each); `file` shows aarch64 / x86-64 ELF objects; `bash scripts/verify.sh` and `--native` OK;
+  submodule stays clean in `git status`; reviewer PASS. `F-SET-04` flipped (submodule pin T003, Windows T003, Android T004).
+- Decisions: Makefile instead of `platform/java/Android.mk` because Android.mk hard-codes TOFU_NOTO/CJK/SIL and compiles only URW fonts (no Noto fallback);
+  same minimal-font switches as Windows + `-fPIC`. The script restores tracked `third_party/mupdf/generated/*` on exit (the Makefile regenerates them) and adds
+  `/generated/` to the submodule's local `info/exclude` (hyphen source is untracked upstream).
+- Next session should know: `pkg-config: command not found` lines during the build are harmless. T107 must link harfbuzz's C++ runtime (c++_shared/c++_static),
+  plus `-lm -llog`; 16 KB page-size linker flags are a T107 concern. Remaining phase 0: T005 (harness self-test), then milestone T009.

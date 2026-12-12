@@ -43,7 +43,7 @@
         "build script produces MuPDF static libs for windows-x64",
         "build script produces MuPDF static libs for android arm64-v8a and x86_64"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-ENG-01",

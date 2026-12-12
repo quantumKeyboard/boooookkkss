@@ -3,7 +3,7 @@ id: 004
 title: "Build MuPDF static libs for Android (arm64-v8a, x86_64)"
 phase: 0
 type: chore
-status: in-progress
+status: done
 labels: [native, android]
 milestone: M0
 blocked_by: [003]
