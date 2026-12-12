@@ -3,7 +3,7 @@ id: 101
 title: "Domain core value types"
 phase: 1
 type: feature
-status: in-progress
+status: done
 labels: [domain]
 milestone: M1
 blocked_by: [009]

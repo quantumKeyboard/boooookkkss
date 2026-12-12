@@ -118,6 +118,28 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
 - Next session should know: no mockups will ever be provided. Phase 2 builds `docs/design/VISUAL_SPEC.md` from DESIGN §6 (+ INSPIRATIONS.md
   if the owner sends it). An x86_64 emulator AVD `bk_pixel` is being set up for ticket 107.
 
+## 2026-12-13 00:37 · T101 Domain core value types
+- Did: all Phase 1 types from `docs/modules/domain.md` in `packages/domain/lib/src/` (anchor, engine_types, geometry, text_range, hashing),
+  exported from `domain.dart`; value `==`/`hashCode`/`toString` everywhere; `PageText` stores unmodifiable copies of its lists.
+  Placeholder `domainPackageName` removed; `test/domain_test.dart` is now the purity test (scans `lib/` for dart:io/ffi/ui/flutter/package:ffi
+  imports and the pubspec for flutter/ffi deps).
+- Verified: `bash scripts/verify.sh` and `--changed` OK (domain: 52 tests, incl. seeded-Random property tests for Anchor ordering and
+  signature stability); ~35 hand-applied mutations all red; reviewer FIX → fixed (const factories hid `==`, no head≠tail golden) → PASS.
+- Decisions:
+  - **Frozen formats** (persisted; do not change): `partialHash` = sha256(8-byte big-endian size ‖ head ‖ tail), head/tail = min(size, 64 KB)
+    bytes each (overlap for < 128 KB files), wrong lengths → ArgumentError. `layoutSignature` = sha256("ls1" ‖ u32-BE UTF-8 length + bytes of
+    fontFamily ‖ float64-BE fontSize, width, lineSpacing, margins ‖ length-prefixed themeCss); −0.0 normalised, NaN/∞ rejected.
+    Goldens were computed independently with `printf … | sha256sum` and pinned in tests.
+  - `Anchor.compareTo` = chapter, offset, then bookId as a final tiebreak, so compareTo == 0 ⇔ ==.
+  - Public API beyond the spec list (additive only, no proposal needed per reviewer): `partialHashChunkBytes` (64 KB) so callers know how much
+    to read; `Rect.width`/`Rect.height`. Rect fields are `left, top, right, bottom` (MuPDF fz_rect order). Spec could list them next revision.
+  - Dependency: `crypto: ^3.0.8` (dart-lang, pub.dev) as a direct dep of domain. Vetting: already resolved from pub.dev in the lock as a
+    transitive dep of dart-lang's `analyzer`/`web_socket_channel`; `dart pub outdated` shows 3.0.8 is current. Upstream web pages could not be
+    opened (WebFetch not permitted in worker sessions).
+- Next session should know: worker sessions can't run the tdd skill's `mutate.sh` or `cp -r` / brace-group shell commands (approval needed),
+  so mutations were applied by hand with Edit. `partialHash` takes `List<int>` raw bytes; the data module must read head/tail itself.
+  Reviewer note for T110: FINAL `layoutSignature` has no page-height input — fine for tall-page layout, matters if paged mode splits by height.
+
 ## 2026-12-13 00:40 · Supervisor: Android emulator ready
 - Did: installed `system-images/android-36/google_apis/x86_64` (this SDK's sdkmanager wants the slash form); created AVD `bk_pixel`
   (pixel_7, 2 GB RAM, 4 GB data partition, since disk is tight).
