@@ -21,7 +21,7 @@
         "`git push` is blocked by the PreToolUse hook",
         "Changing a non-`passes` field in features.json is rejected by the hook"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-SET-03",

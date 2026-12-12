@@ -3,7 +3,7 @@ id: 005
 title: "Harness self-test"
 phase: 0
 type: chore
-status: in-progress
+status: done
 labels: [harness]
 milestone: M0
 blocked_by: [001]

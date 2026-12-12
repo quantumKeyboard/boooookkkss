@@ -99,3 +99,12 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
   `/generated/` to the submodule's local `info/exclude` (hyphen source is untracked upstream).
 - Next session should know: `pkg-config: command not found` lines during the build are harmless. T107 must link harfbuzz's C++ runtime (c++_shared/c++_static),
   plus `-lm -llog`; 16 KB page-size linker flags are a T107 concern. Remaining phase 0: T005 (harness self-test), then milestone T009.
+
+## 2026-12-12 · T005 Harness self-test
+- Did: `tool/harness_selftest.sh` pipes synthetic hook JSON into `git-guard.sh` and `post-edit.sh` (21 cases: settings.json wiring, blocked/allowed git+rm commands,
+  analyzer error vs clean .dart in a temp dir, features.json `passes` flip accepted / rename, acceptance edit, removal, invalid JSON rejected in a temp git repo).
+  `scripts/verify.sh` runs it (after "harness sanity") when `.claude/`, `harness/` or the script has uncommitted changes, or in `--full`.
+- Verified: `bash tool/harness_selftest.sh` → 21 passed; `bash scripts/verify.sh` OK. Reviewer could not run commands (Bash denied) — static verdict had no MUST-FIX;
+  SHOULD-FIX items (settings.json wiring assertion, single self-test run in verify.sh) applied. F-SET-02 flipped.
+- Decisions: the trigger is "uncommitted changes" so it does not run on a clean tree (keeps the common path fast); no hook policy changed.
+- Next session should know: `warning`-level analyzer branch and the `*.c|*.h` branch of post-edit are untested. All phase-0 tickets except milestone T009 are done.
