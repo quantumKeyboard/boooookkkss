@@ -1,0 +1,509 @@
+{
+  "_rules": "Agents may change ONLY the 'passes' field. Never add, remove or reword features. Changes need an owner-approved proposal.",
+  "features": [
+    {
+      "id": "F-SET-01",
+      "phase": 0,
+      "title": "Workspace scaffold builds and tests on Windows",
+      "acceptance": [
+        "`flutter create` app exists for windows+android",
+        "root pubspec is a pub workspace listing app and all packages",
+        "`bash scripts/verify.sh` exits 0 on a clean tree"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-SET-02",
+      "phase": 0,
+      "title": "Harness hooks are active",
+      "acceptance": [
+        "Editing a .dart file with an analyzer error makes the PostToolUse hook report it",
+        "`git push` is blocked by the PreToolUse hook",
+        "Changing a non-`passes` field in features.json is rejected by the hook"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-SET-03",
+      "phase": 0,
+      "title": "Fixtures corpus available",
+      "acceptance": [
+        "fixtures/ contains at least: 2 EPUB, 1 text PDF, 1 scanned (image-only) PDF, 1 CBZ, 1 FB2, 1 MOBI",
+        "fixtures/SOURCES.md lists source + licence for each file",
+        "each file < 5 MB"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-SET-04",
+      "phase": 0,
+      "title": "MuPDF builds for Windows and Android",
+      "acceptance": [
+        "third_party/mupdf is a submodule pinned to a release tag recorded in ADR 0002",
+        "build script produces MuPDF static libs for windows-x64",
+        "build script produces MuPDF static libs for android arm64-v8a and x86_64"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-ENG-01",
+      "phase": 1,
+      "title": "libreader opens documents and reports info",
+      "acceptance": [
+        "C tests open every fixture and print format/page/chapter counts",
+        "encrypted or corrupt input returns a non-OK status with a message, never crashes"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-ENG-02",
+      "phase": 1,
+      "title": "Async tile rendering with cancellation",
+      "acceptance": [
+        "C tests render a tile from every fixture on worker threads",
+        "cancelled requests post LR_E_CANCELLED and leak nothing (ASan or allocation counter)"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-ENG-03",
+      "phase": 1,
+      "title": "Dart engine API renders a tile to ui.Image",
+      "acceptance": [
+        "reader_ffi tests open each fixture and obtain a ui.Image of the expected size",
+        "no FFI call over 1 ms runs on the UI isolate (asserted in debug)"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-ENG-04",
+      "phase": 1,
+      "title": "Book renders in the app on Windows",
+      "acceptance": [
+        "integration test opens an EPUB and a PDF and shows page 1 on Windows"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-ENG-05",
+      "phase": 1,
+      "title": "Book renders in the app on Android",
+      "acceptance": [
+        "integration test opens an EPUB and a PDF and shows page 1 on the Android emulator",
+        "owner sees the same on the S25+"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-ENG-06",
+      "phase": 1,
+      "title": "Text extraction with stable chapter offsets",
+      "acceptance": [
+        "pageText returns glyphs with chapter + offset + boxes",
+        "for an EPUB, the chapter text from pages is identical across two different layouts (font sizes)"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-ENG-07",
+      "phase": 1,
+      "title": "Tall-page continuous layout decided",
+      "acceptance": [
+        "spike measures layout time + memory for tall-page vs paged on the largest EPUB fixture",
+        "ADR 0009 records adopt-or-fallback with numbers"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-ENG-08",
+      "phase": 1,
+      "title": "Outline, search, chapter text range, cover",
+      "acceptance": [
+        "outline returns entries for an EPUB with a TOC",
+        "search finds a known phrase in an EPUB and a PDF",
+        "chapterTextRange returns the expected substring",
+        "cover returns a thumbnail for EPUB and PDF"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-DS-01",
+      "phase": 2,
+      "title": "Tokens, gradients and typography",
+      "acceptance": [
+        "tokens match DESIGN \u00a76.1 values exactly (unit test)",
+        "Oswald, Cormorant Garamond, Manrope and reader fonts load in golden tests"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-DS-02",
+      "phase": 2,
+      "title": "Reader themes as data + user CSS",
+      "acceptance": [
+        "six reader themes with DESIGN \u00a76.4 values",
+        "toUserCss produces CSS applying font family, size, line height, margins, colours (unit test)"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-DS-03",
+      "phase": 2,
+      "title": "Core components with goldens",
+      "acceptance": [
+        "every component in docs/modules/design_system.md has a golden test",
+        "gallery app shows all components"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-DS-04",
+      "phase": 2,
+      "title": "Adaptive app shell",
+      "acceptance": [
+        "Android: floating tab bar Home/Library/Vault/Stats + separate Search button + continue pill",
+        "Windows: sidebar with the same destinations",
+        "owner confirms the shell matches the approved mockups"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-DS-05",
+      "phase": 2,
+      "title": "Brand assets integrated",
+      "acceptance": [
+        "logo assets in app/assets/brand are used for app icon (Windows + Android) and splash"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-RDR-01",
+      "phase": 3,
+      "title": "Continuous scroll reading",
+      "acceptance": [
+        "EPUB and PDF scroll smoothly with tiles; no frame > 32 ms in a 30 s profile-mode scroll test on desktop",
+        "tile cache stays under its MB cap"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-RDR-02",
+      "phase": 3,
+      "title": "Paged mode",
+      "acceptance": [
+        "user can switch a book to paged mode and back; position kept"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-RDR-03",
+      "phase": 3,
+      "title": "Reader sheet typography and themes",
+      "acceptance": [
+        "font family, size, line spacing, margins and theme change the EPUB rendering",
+        "settings persist per book"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-RDR-04",
+      "phase": 3,
+      "title": "TOC, search, go-to",
+      "acceptance": [
+        "TOC jumps to chapter",
+        "search results jump to the hit and highlight it"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-RDR-05",
+      "phase": 3,
+      "title": "Position saved as anchor",
+      "acceptance": [
+        "closing and reopening restores the exact anchor",
+        "changing font size keeps the same text on screen"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-RDR-06",
+      "phase": 3,
+      "title": "Dark themes for PDFs keep images",
+      "acceptance": [
+        "in Ink theme a PDF page's text is inverted but embedded images are not"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-LIB-01",
+      "phase": 4,
+      "title": "Folders become shelves",
+      "acceptance": [
+        "each folder at any depth under a watched root is a shelf, shown flat; collisions show parent path",
+        "Android uses a persisted SAF folder grant"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-LIB-02",
+      "phase": 4,
+      "title": "Indexer with partial hash, metadata, cover, dominant colour",
+      "acceptance": [
+        "1,000-file synthetic library indexes in < 60 s on desktop",
+        "moving a file between folders keeps its identity"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-LIB-03",
+      "phase": 4,
+      "title": "Library grid and sections",
+      "acceptance": [
+        "Currently Reading first, then shelves; ribbon + % on in-progress books"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-LIB-04",
+      "phase": 4,
+      "title": "Pull-out interaction",
+      "acceptance": [
+        "after 1.3 s hover (desktop) / hold (mobile) the cover eases out with shadow; leaving cancels; mobile drag opens"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-LIB-05",
+      "phase": 4,
+      "title": "Book detail screen",
+      "acceptance": [
+        "hero uses dominant cover colour \u2192 ink; progress, time remaining placeholder, sections per DESIGN \u00a74.3"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-LIB-06",
+      "phase": 4,
+      "title": "Collections and tags",
+      "acceptance": [
+        "create collection, add/remove books, tag books, filter library by tag"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-ANN-01",
+      "phase": 5,
+      "title": "Highlights and notes",
+      "acceptance": [
+        "select text \u2192 highlight with colour; add note; both survive reopen"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-ANN-02",
+      "phase": 5,
+      "title": "Anchors survive relayout",
+      "acceptance": [
+        "highlights stay on the same text after changing font size and margins"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-ANN-03",
+      "phase": 5,
+      "title": "Bookmarks",
+      "acceptance": [
+        "add/remove bookmark; list jumps to it"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-ANN-04",
+      "phase": 5,
+      "title": "Markdown export + auto-sync",
+      "acceptance": [
+        "manual export writes one .md per book with frontmatter, quotes, notes, locations",
+        "auto-sync folder updates within 5 s of a change"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-VOC-01",
+      "phase": 6,
+      "title": "Offline dictionary + thesaurus",
+      "acceptance": [
+        "lookup returns WordNet definitions and synonyms, with lemmatisation (running \u2192 run)",
+        "Android downloads the DB on first use and verifies its checksum"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-VOC-02",
+      "phase": 6,
+      "title": "Lookup popup + save to vault",
+      "acceptance": [
+        "double-click / long-press opens the popup; Save adds a vault card with sentence + book"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-VOC-03",
+      "phase": 6,
+      "title": "Dotted underline for saved words",
+      "acceptance": [
+        "saved words show a dotted teal underline in every book"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-VOC-04",
+      "phase": 6,
+      "title": "Vocabulary Vault + Obsidian export",
+      "acceptance": [
+        "vault shows cards; export writes one note per word linking [[Book Title]]"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-STA-01",
+      "phase": 7,
+      "title": "Session tracking",
+      "acceptance": [
+        "sessions recorded; idle > 2 min pauses the timer"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-STA-02",
+      "phase": 7,
+      "title": "Time remaining",
+      "acceptance": [
+        "book detail shows 'X h Y min remaining \u00b7 based on N reading sessions' from reading speed"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-STA-03",
+      "phase": 7,
+      "title": "Stats page",
+      "acceptance": [
+        "streak, time per book, yearly heatmap, pages/hour in soft neubrutalist style"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-SYN-01",
+      "phase": 8,
+      "title": "R2 credentials and connection test",
+      "acceptance": [
+        "settings accepts endpoint/key/secret/bucket, stores them securely, and tests the connection"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-SYN-02",
+      "phase": 8,
+      "title": "Metadata sync with conflict-free merge",
+      "acceptance": [
+        "property tests: merge is commutative and idempotent",
+        "annotation made on laptop appears on phone and vice versa"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-SYN-03",
+      "phase": 8,
+      "title": "Book file sync",
+      "acceptance": [
+        "new book uploads once (content-addressed, multipart, resumable)",
+        "Android shows it cloud-only and downloads on open; pin shelf keeps it offline"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-SYN-04",
+      "phase": 8,
+      "title": "Remove from device vs cloud delete",
+      "acceptance": [
+        "remove from device keeps cloud copy and other devices untouched",
+        "cloud delete only from Settings with 30-day grace"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-SYN-05",
+      "phase": 8,
+      "title": "Progress handoff",
+      "acceptance": [
+        "opening a book on one device offers 'Jump to p. N?' when the other device is ahead"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-REC-01",
+      "phase": 9,
+      "title": "Recap engine available on S25+",
+      "acceptance": [
+        "engine reports availability; model downloads with progress; Gemini Nano used if available"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-REC-02",
+      "phase": 9,
+      "title": "Incremental chunked recap",
+      "acceptance": [
+        "first recap processes all read chunks; second recap only new chunks (chunk cache hit verified)",
+        "no text beyond the current anchor is ever sent to the model (unit test)"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-REC-03",
+      "phase": 9,
+      "title": "Recap UX",
+      "acceptance": [
+        "Generate recap button, progress 'chunk x/y', cancel, foreground service notification",
+        "story vs key-ideas style switch",
+        "hidden for books without a text layer"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-REC-04",
+      "phase": 9,
+      "title": "Recap shows on Windows",
+      "acceptance": [
+        "recap generated on phone appears read-only on the laptop after sync"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-POL-01",
+      "phase": 10,
+      "title": "Motion and transitions",
+      "acceptance": [
+        "Hero transition grid \u2192 detail; reduce-motion respected"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-POL-02",
+      "phase": 10,
+      "title": "Performance budgets met",
+      "acceptance": [
+        "all DESIGN \u00a712 budgets measured and met (report in harness/reviews/M10.md)"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-POL-03",
+      "phase": 10,
+      "title": "Packaging",
+      "acceptance": [
+        "Windows installer or MSIX builds; signed release APK builds"
+      ],
+      "passes": false
+    }
+  ]
+}

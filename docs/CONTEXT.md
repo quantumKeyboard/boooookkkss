@@ -1,0 +1,36 @@
+# Glossary (CONTEXT.md)
+
+Use these words exactly. If a new concept appears, add it here in the same commit.
+
+| Term | Meaning |
+|---|---|
+| **Book** | One file in the library, identified by its **partial hash**. |
+| **Partial hash** | `sha256(size ‖ first 64 KB ‖ last 64 KB)` of the file. Book identity across devices and folders. |
+| **Shelf** | A folder (any depth) under a watched root. Shown flat. Derived from disk, device-local. |
+| **Shelf path** | Folder path relative to the watched root, e.g. `Fiction/Classics`. Synced with the book. |
+| **Collection** | A user-curated group of books spanning shelves. Synced. |
+| **Tag** | A free label on a book. Synced. |
+| **Chapter** | For reflowable books: a spine item / section. For fixed-layout books: a page. |
+| **Anchor** | `(bookId, chapter, offset)` — a position in the text, independent of layout. |
+| **Range** | Two anchors + optional quote/prefix/suffix. Used by highlights and notes. |
+| **Layout signature** | Hash of everything that changes pagination (font, size, width, spacing, margins, theme CSS). |
+| **Layout cache** | Per-chapter page-offset table for one signature. Device-local. |
+| **Tile** | A rendered rectangle of a page (≈512 px tall) — the unit of rendering and caching. |
+| **Tall page** | Layout mode where one reflowable chapter = one very tall page, used for continuous scroll. |
+| **Reader theme** | Colour set for the reading surface only (Ink, OLED, Paper, Sepia, Dusk, Moss). |
+| **App chrome** | Everything outside the reading surface; uses the brand palette. |
+| **Pull-out** | Library interaction: book eases out after 1.3 s hover/hold. |
+| **Pill** | The floating continue-reading bar above the tab bar. |
+| **Session** | A continuous reading period; paused after 2 min idle. |
+| **Vault** | Vocabulary cards + highlights & notes screen. |
+| **Vocab word** | A word saved to the Vault with its sentence and book. Underlined (dotted) in all books. |
+| **Recap** | The LLM-generated *Where you left off* + *Story so far* for a book. |
+| **Chunk summary** | Cached LLM summary of ~1,500 words of text. Never recomputed. |
+| **HLC** | Hybrid logical clock timestamp used for sync ordering. |
+| **Op log** | Append-only per-device file of changes in R2 (`devices/<id>/ops/`). |
+| **Snapshot** | Compacted merge of op logs in R2. |
+| **Cloud-only** | A book whose metadata is on this device but whose file is not downloaded. |
+| **Remove from device** | Delete the local file only. Never deletes from R2. |
+| **Milestone** | End of a phase; the owner reviews. The loop stops here. |
+| **Ticket** | One unit of work, one agent session. Lives in `harness/tickets/`. |
+| **Feature** | One user-visible capability in `harness/features.json` with a `passes` flag. |

@@ -1,0 +1,39 @@
+# boooookkkss — agent instructions
+
+Personal book reader. **Flutter** (Windows + Android) over **MuPDF** via a C shim. AGPL-3.0.
+Read `docs/DESIGN.md` for *what*; `docs/CONTEXT.md` for *words*; `docs/modules/<x>.md` for *contracts*.
+
+## How work happens here
+- **One ticket per session.** Tickets: `harness/tickets/NNN-*.md`. Current phase: `harness/CURRENT_PHASE`.
+- Start every session by orienting: `tail -60 harness/PROGRESS.md`, `git log --oneline -15`, read your ticket,
+  then the module spec(s) it names. Read dependency **interfaces**, not their implementations.
+- Work test-first (use the `tdd` skill). Use the `diagnosing-bugs` skill when stuck on a failure.
+- Before finishing: `bash scripts/verify.sh` must pass → run the `reviewer` subagent → fix every MUST-FIX →
+  commit `T<NNN>: <title>` → set ticket `status: done` → flip `passes` in `harness/features.json` **only**
+  for features whose every acceptance step is now verified → append to `harness/PROGRESS.md`.
+- Use subagents (Explore) for broad searches so your context stays small.
+
+## Hard rules
+- **Never edit a FINAL contract** unless your ticket explicitly allows that specific edit (`native/libreader/include/libreader.h`, interfaces in FINAL module specs,
+  `docs/DESIGN.md`, ADRs). If a contract must change, write `harness/proposals/<ticket>-<slug>.md`,
+  set the ticket `status: blocked`, and stop.
+- In `harness/features.json` you may change **only** the `passes` field. Never add, remove or reword features.
+- Never block the UI isolate with FFI or IO. Never use raw colours/fonts in `app/` — use `design_system`.
+- Never `git push`, never rewrite history, never delete fixtures or tickets.
+- Don't add a dependency without checking it is the authentic, maintained package (`dependency-vetting` skill)
+  and noting it in the ticket's PROGRESS entry.
+- Keep secrets out of the repo (R2 keys live in secure storage / a git-ignored `.env.local`).
+
+## Commands
+| Task | Command |
+|---|---|
+| Fast checks (format, analyze, unit tests) | `bash scripts/verify.sh` |
+| Only packages you changed | `bash scripts/verify.sh --changed` |
+| Native C tests | `bash scripts/verify.sh --native` |
+| Everything incl. integration tests | `bash scripts/verify.sh --full` |
+| Run app (Windows) | `cd app && flutter run -d windows` |
+| Run app (Android) | `cd app && flutter run -d <device-id>` |
+
+## Environment
+Windows host, Git Bash shell. Flutter stable, Visual Studio C++ build tools, Android SDK/NDK.
+Paths in scripts use forward slashes. The Dart & Flutter MCP server is available — prefer it for analysis and tests.

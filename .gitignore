@@ -1,0 +1,19 @@
+# Flutter / Dart
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec_overrides.yaml
+**/ios/
+*.iml
+.idea/
+# Native
+native/prebuilt/
+native/libreader/build/
+# Secrets
+.env
+.env.*
+# Harness
+harness/logs/*.log
+.claude/skip-stop-gate
+.claude/settings.local.json

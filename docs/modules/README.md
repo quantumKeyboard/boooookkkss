@@ -1,0 +1,23 @@
+# Module specs
+
+One file per module. **Contracts first:** a module's public interface is written here (and in code as
+abstract classes / headers) *before* it is implemented. An agent working on module X reads X's spec plus the
+**interfaces** of its dependencies — never their implementation.
+
+| Module | Status | Phase |
+|---|---|---|
+| [libreader](libreader.md) | FINAL | 0–1 |
+| [reader_ffi](reader_ffi.md) | FINAL | 1 |
+| [domain](domain.md) | FINAL (core types) | 1–2 |
+| [design_system](design_system.md) | FINAL | 2 |
+| [data](data.md) | DRAFT | 3 |
+| [reader](reader.md) | DRAFT | 3 |
+| [indexer](indexer.md) | DRAFT | 4 |
+| [library](library.md) | DRAFT | 4 |
+| [annotations](annotations.md) | DRAFT | 5 |
+| [dictionary](dictionary.md) | DRAFT | 6 |
+| [stats](stats.md) | DRAFT | 7 |
+| [sync](sync.md) | DRAFT | 8 |
+| [recap](recap.md) | DRAFT | 9 |
+
+DRAFT specs are finalised by `/new-phase` at the start of their phase (it may refine interfaces, then freezes them).
