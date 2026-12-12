@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Imported by build_mupdf_windows.ps1 via /p:ForceImportBeforeCppTargets, i.e. after each MuPDF
+     project has set its own properties and item definitions. ONLY valid when used through
+     build_mupdf_windows.ps1, which supplies MupdfObjRoot and MupdfBinDir. It lets us build without touching the
+     submodule:
+       * every project gets a private IntDir under $(MupdfObjRoot) (several MuPDF libraries contain
+         identically named .c files, so a shared IntDir is not safe);
+       * the font-embedding step calls bin2coff.exe from our OutDir instead of the hard-coded
+         "Release\bin2coff.exe" relative to the source tree. -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <IntDir>$(MupdfObjRoot)$(ProjectName)\</IntDir>
+    <MupdfBin2Coff>$(MupdfBinDir)bin2coff.exe</MupdfBin2Coff>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <bin2coff__ttf_>
+      <CommandLineTemplate>"$(MupdfBin2Coff)" "%(FullPath)" "$(IntDir)%(Filename)_ttf.obj" _binary_%(Filename)_ttf $(Platform)</CommandLineTemplate>
+    </bin2coff__ttf_>
+    <bin2coff__otf_>
+      <CommandLineTemplate>"$(MupdfBin2Coff)" "%(FullPath)" "$(IntDir)%(Filename)_otf.obj" _binary_%(Filename)_otf $(Platform)</CommandLineTemplate>
+    </bin2coff__otf_>
+    <bin2coff__cff_>
+      <CommandLineTemplate>"$(MupdfBin2Coff)" "%(FullPath)" "$(IntDir)%(Filename)_cff.obj" _binary_%(Filename)_cff $(Platform)</CommandLineTemplate>
+    </bin2coff__cff_>
+    <bin2coff__ttc_>
+      <CommandLineTemplate>"$(MupdfBin2Coff)" "%(FullPath)" "$(IntDir)%(Filename)_ttc.obj" _binary_%(Filename)_ttc $(Platform)</CommandLineTemplate>
+    </bin2coff__ttc_>
+    <bin2coff__zip_>
+      <CommandLineTemplate>"$(MupdfBin2Coff)" "%(FullPath)" "$(IntDir)%(Filename)_zip.obj" _binary_%(Filename)_zip $(Platform)</CommandLineTemplate>
+    </bin2coff__zip_>
+  </ItemDefinitionGroup>
+</Project>

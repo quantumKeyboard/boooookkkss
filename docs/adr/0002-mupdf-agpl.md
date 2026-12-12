@@ -13,6 +13,19 @@ Use MuPDF (pinned release, git submodule) and license the project AGPL-3.0.
 - iOS App Store is out (AGPL conflict) — accepted; Android + Windows only.
 - Format verification results for the pinned version are recorded below in Phase 1.
 
+## Pinned version (T003, 2026-12-12)
+- Submodule: `third_party/mupdf` → https://github.com/ArtifexSoftware/mupdf.git
+- Tag **1.28.7** (latest stable release tag on 2026-12-12), commit `7f219ad862f17bb33eb1f4f716a8c03c1b588d9e`.
+  Nested `thirdparty/*` submodules are pinned by that commit (`git submodule update --init --recursive`).
+- Windows x64 build: `native/scripts/build_mupdf_windows.ps1` (official `platform/win32/mupdf.sln`, library projects only,
+  toolset overridden to v143 from outside; MuPDF sources untouched). Output in git-ignored `native/prebuilt/windows-x64/`.
+- Minimal fonts: the script defines `TOFU_CJK_EXT`, `TOFU_EMOJI`, `TOFU_HISTORIC` (MuPDF's documented switches), so those font
+  sets are not referenced by `libmupdf.lib`. Basic CJK, Latin/Cyrillic/Greek and the Base-14 stay. `libresources.lib` (46 MB)
+  still holds every font object, but the linker only pulls referenced objects into the final binary, so the switches shrink the
+  app, not the `.lib`. Pass `-FullFonts` to build without the switches. Final binary size is to be measured when T102 links it.
+- Linking note for T102: besides `libmupdf.lib` an app needs `libthirdparty`, `libresources`, `libharfbuzz`, `libextract`,
+  `libleptonica`, `libtesseract`, `libzxing`, `libmubarcode`, `libpkcs7` (MuPDF's projects reference all of them).
+
 ## Format verification (fill in during Phase 1)
 | Format | Opens | Text extract | Notes |
 |---|---|---|---|
