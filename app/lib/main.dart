@@ -11,15 +11,41 @@ void main() {
 class BoooookkkssApp extends StatelessWidget {
   const BoooookkkssApp({super.key});
 
+  /// The dev-only link to the engine probe on the placeholder home (not in release builds).
+  static const engineProbeButtonKey = Key('home.engineProbe');
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'boooookkkss',
-      home: const Scaffold(body: Center(child: Text('boooookkkss'))),
+      home: const _PlaceholderHome(),
       routes: {
         // Dev-only tools, never in release builds.
         if (!kReleaseMode) engineProbeRoute: buildEngineProbeRoute,
       },
     );
   }
+}
+
+class _PlaceholderHome extends StatelessWidget {
+  const _PlaceholderHome();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('boooookkkss'),
+          if (!kReleaseMode)
+            TextButton(
+              key: BoooookkkssApp.engineProbeButtonKey,
+              onPressed: () =>
+                  Navigator.of(context).pushNamed(engineProbeRoute),
+              child: const Text('Engine probe (dev)'),
+            ),
+        ],
+      ),
+    ),
+  );
 }

@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 
 import 'package:domain/domain.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:reader_ffi/reader_ffi.dart';
 
 /// Reflowable books are laid out at this page box and font size.
@@ -135,9 +136,54 @@ Future<ProbedPage> renderFirstPage(BookDocument doc) async {
 
 int _min(int a, int b) => a < b ? a : b;
 
+/// Byte-exact copies of two repo fixtures, bundled as dev assets for devices that cannot see the
+/// repo (Android). Removed with the probe when the Phase 3 reader lands.
+const probeBundledFixtures = [
+  'assets/dev_fixtures/alice-in-wonderland.epub',
+  'assets/dev_fixtures/text-outline.pdf',
+];
+
+/// The book files the probe lists, sorted. The repository's `fixtures/` directory when it can be
+/// found ([searchRepo]); otherwise [probeBundledFixtures] from [bundle], written to [extractTo]
+/// (default: `probe_fixtures/` in the system temp directory, which is app-private on Android).
+/// Books are opened from a stable file path, never from an asset or a content URI: libreader
+/// reopens reflowable books by path (T108). File IO runs off the UI isolate.
+Future<List<String>> locateProbeFixtures({
+  AssetBundle? bundle,
+  bool searchRepo = true,
+  String? extractTo,
+}) async {
+  if (searchRepo) {
+    final found = await _findRepoFixtures();
+    if (found.isNotEmpty) return found;
+  }
+  final source = bundle ?? rootBundle;
+  final files = <(String, TransferableTypedData)>[
+    for (final asset in probeBundledFixtures)
+      (
+        asset.split('/').last,
+        TransferableTypedData.fromList([
+          Uint8List.sublistView(await source.load(asset)),
+        ]),
+      ),
+  ];
+  return Isolate.run(() {
+    final dir = Directory(
+      extractTo ?? '${Directory.systemTemp.path}/probe_fixtures',
+    )..createSync(recursive: true);
+    final paths = [
+      for (final (name, data) in files)
+        (File('${dir.path}/$name')
+              ..writeAsBytesSync(data.materialize().asUint8List(), flush: true))
+            .path,
+    ];
+    return paths..sort();
+  });
+}
+
 /// The book files in the repository's `fixtures/` directory, sorted; empty when it cannot be found.
 /// Searches upwards from the working directory and from the executable. Runs off the UI isolate.
-Future<List<String>> locateProbeFixtures() => Isolate.run(() {
+Future<List<String>> _findRepoFixtures() => Isolate.run(() {
   final starts = [Directory.current, File(Platform.resolvedExecutable).parent];
   for (final start in starts) {
     for (Directory? dir = start.absolute; dir != null;) {

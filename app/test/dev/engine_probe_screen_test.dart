@@ -163,6 +163,16 @@ void main() {
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.routes, contains(engineProbeRoute));
   });
+
+  testWidgets('outside release builds the home screen links to the probe', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const BoooookkkssApp());
+    await tester.tap(find.byKey(BoooookkkssApp.engineProbeButtonKey));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(EngineProbeScreen), findsOneWidget);
+  });
 }
 
 final class _FakeEngine implements ReaderEngine {
