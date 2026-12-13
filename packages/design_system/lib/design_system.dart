@@ -1,5 +1,7 @@
 /// Tokens, typography, themes and components shared by the app.
 library;
 
-/// Placeholder so the package builds; replaced by real API in later tickets.
-const String designSystemPackageName = 'design_system';
+export 'src/app_theme.dart';
+export 'src/gradients.dart';
+export 'src/tokens.dart';
+export 'src/typography.dart';
