@@ -6,3 +6,12 @@ export 'src/gradients.dart';
 export 'src/reader_themes.dart';
 export 'src/tokens.dart';
 export 'src/typography.dart';
+export 'src/components/cover_card.dart';
+export 'src/components/gradient_progress_bar.dart';
+export 'src/components/ornament_divider.dart';
+export 'src/components/ornament_icons.dart';
+export 'src/components/pressable.dart'
+    show Pressable, PressState, reduceMotion, motionDuration;
+export 'src/components/ribbon.dart';
+export 'src/components/round_icon_button.dart';
+export 'src/components/section_caps.dart';

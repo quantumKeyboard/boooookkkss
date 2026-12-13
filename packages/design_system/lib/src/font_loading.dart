@@ -1,6 +1,8 @@
 /// Loads the bundled fonts for tests (goldens show real type, not Ahem blocks).
 library;
 
+import 'dart:ui' as ui;
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -33,6 +35,19 @@ Future<void> loadDesignSystemFonts() async {
       loader.addFont(_load('assets/fonts/$file'));
     }
     await loader.load();
+  }
+  await _loadMaterialIcons();
+}
+
+/// Registers the SDK's `MaterialIcons` font (bundled because `pubspec.yaml` has `uses-material-design`),
+/// which `flutter test` does not do itself, so `Icons.*` render as icons and not as test boxes.
+Future<void> _loadMaterialIcons() async {
+  try {
+    final loader = FontLoader('MaterialIcons')
+      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+    await loader.load();
+  } on FlutterError {
+    // Not bundled in this app: nothing to register.
   }
 }
 
@@ -82,3 +97,42 @@ Widget goldenApp(Widget surface) => Directionality(
   textDirection: TextDirection.ltr,
   child: Align(alignment: Alignment.topLeft, child: surface),
 );
+
+/// A synthetic book cover for goldens: a [top] → [bottom] gradient with a title-like block of bars, as
+/// PNG-backed [MemoryImage]. Must run inside `tester.runAsync` (it encodes an image).
+Future<MemoryImage> makeTestCover({
+  Color top = const Color(0xFF8A3B2E),
+  Color bottom = const Color(0xFF2B1410),
+  int width = 400,
+  int height = 600,
+}) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  final rect = Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble());
+  canvas.drawRect(
+    rect,
+    Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [top, bottom],
+      ).createShader(rect),
+  );
+  final bar = Paint()..color = const Color(0xFFEDEBE6);
+  canvas.drawRect(
+    Rect.fromLTWH(width * .15, height * .16, width * .7, height * .05),
+    bar,
+  );
+  canvas.drawRect(
+    Rect.fromLTWH(width * .15, height * .25, width * .5, height * .05),
+    bar,
+  );
+  canvas.drawRect(
+    Rect.fromLTWH(width * .15, height * .86, width * .35, height * .025),
+    bar,
+  );
+  final image = await recorder.endRecording().toImage(width, height);
+  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return MemoryImage(bytes!.buffer.asUint8List());
+}

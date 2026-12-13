@@ -3,7 +3,7 @@ id: 204
 title: "Components batch 1 with goldens"
 phase: 2
 type: feature
-status: todo
+status: done
 labels: [design]
 milestone: M2
 blocked_by: [202]
@@ -21,8 +21,8 @@ RoundIconButton, SectionCaps, OrnamentDivider (+4 stroke icons), GradientProgres
 - docs/design/VISUAL_SPEC.md
 
 ## Tasks
-- [ ] Implement each with doc comments and a golden test (dark chrome).
-- [ ] Ornament icons are original CustomPainter strokes (spectacles, open book, quill, bookmark).
+- [x] Implement each with doc comments and a golden test (dark chrome).
+- [x] Ornament icons are original CustomPainter strokes (spectacles, open book, quill, bookmark).
 
 ## Acceptance
 - Each component has a golden; goldens committed.
