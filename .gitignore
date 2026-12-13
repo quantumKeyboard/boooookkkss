@@ -17,3 +17,6 @@ native/libreader/build/
 
 .claude/settings.local.json
 __pycache__/
+
+# Obsidian vault settings (owner-local)
+.obsidian/
