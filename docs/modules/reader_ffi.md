@@ -24,7 +24,7 @@ abstract interface class BookDocument {
   Future<PageText> pageText(int page);
   Future<String> chapterTextRange(int chapter, int start, int end);
   Future<int> chapterLength(int chapter);
-  Future<List<OutlineItem>> outline();
+  Future<List<OutlineItem>> outline({required String bookId}); // bookId = books.id, for the targets' Anchors
   Future<List<SearchHit>> search(String query, {int maxHits = 500});
   Future<CoverImage?> cover({int maxW = 600, int maxH = 900});
   Future<void> close();

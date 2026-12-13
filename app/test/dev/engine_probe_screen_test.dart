@@ -262,6 +262,10 @@ final class _FakeDoc implements BookDocument {
       throw UnimplementedError();
 
   @override
+  Future<List<OutlineItem>> outline({required String bookId}) =>
+      throw UnimplementedError();
+
+  @override
   Future<void> close() async => closed = true;
 }
 

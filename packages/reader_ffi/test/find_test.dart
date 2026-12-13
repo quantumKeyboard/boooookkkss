@@ -9,9 +9,7 @@ import 'dart:io';
 import 'package:domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reader_ffi/reader_ffi.dart';
-import 'package:reader_ffi/src/engine.dart' show debugRawOutline;
 import 'package:reader_ffi/src/native_library.dart';
-import 'package:reader_ffi/src/native_ops.dart' show RawOutlineEntry;
 
 import 'support/host_libreader.dart';
 import 'support/native_counts.dart';
@@ -125,11 +123,13 @@ void main() {
         ((expected['text-outline.pdf']! as Map<String, Object?>)['outline']!
                 as List<Object?>)
             .cast<String>();
-    final outline = await debugRawOutline(doc);
+    final outline = await doc.outline(bookId: 'book-1');
     expect([for (final e in outline) e.title], want);
     expect([for (final e in outline) e.level], everyElement(0));
+    expect([for (final e in outline) e.target.bookId], everyElement('book-1'));
     for (final e in outline) {
-      final at = await textAt(doc, e.chapter, e.offset, e.title.length);
+      final t = e.target;
+      final at = await textAt(doc, t.chapter, t.offset, e.title.length);
       expect(_loose(at), _loose(e.title), reason: '$e');
     }
   });
@@ -139,16 +139,16 @@ void main() {
     () async {
       final doc = await open('alice-in-wonderland.epub');
       await doc.layout(_layout(12));
-      final a = await debugRawOutline(doc);
+      final a = await doc.outline(bookId: 'b');
       await doc.layout(_layout(22, css: 'body { margin: 0 1.5em; }'));
-      final b = await debugRawOutline(doc);
+      final b = await doc.outline(bookId: 'b');
       expect(a, hasLength(greaterThan(3)));
       expect(b, a);
       final chapter1 = a.firstWhere(
-        (RawOutlineEntry e) => e.title.startsWith('CHAPTER I.'),
+        (OutlineItem e) => e.title.startsWith('CHAPTER I.'),
       );
       expect(
-        await textAt(doc, chapter1.chapter, chapter1.offset, 10),
+        await textAt(doc, chapter1.target.chapter, chapter1.target.offset, 10),
         'CHAPTER I.',
       );
     },
@@ -156,7 +156,7 @@ void main() {
 
   test('no outline is an empty list', () async {
     final doc = await open('comic.cbz');
-    expect(await debugRawOutline(doc), isEmpty);
+    expect(await doc.outline(bookId: 'b'), isEmpty);
   });
 
   test(
@@ -165,7 +165,7 @@ void main() {
       final doc = await open('text-outline.pdf');
       await doc.close();
       expect(() => doc.search('lamp'), throwsStateError);
-      expect(() => debugRawOutline(doc), throwsStateError);
+      expect(() => doc.outline(bookId: 'b'), throwsStateError);
     },
   );
 }

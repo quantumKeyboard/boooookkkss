@@ -3,7 +3,7 @@ id: 109
 title: "Outline, search and cover"
 phase: 1
 type: feature
-status: blocked
+status: done
 labels: [engine]
 milestone: M1
 blocked_by: [108]
@@ -23,11 +23,11 @@ Remaining libreader.h functions.
 ## Tasks
 - [x] `lr_outline_get`/`lr_free_outline` mapping entries to (chapter, offset).
 - [x] `lr_search`/`lr_free_hits` (case-insensitive, max hits).
-- [ ] Dart wrappers + tests using known phrases from fixtures/expected.json. `search()` is done. `outline()` is
-  blocked (see below); its native op and tests exist through the test-only `debugRawOutline`.
+- [x] Dart wrappers + tests using known phrases from fixtures/expected.json. `outline({required String bookId})`
+  landed 2026-12-14 after the contract decision below (proposal option 1).
 - [x] Cover: falls forward past blank leading pages (pride-and-prejudice page 0, noted in T106).
 
-## Blocked — needs a contract decision (supervisor)
+## Was blocked — resolved 2026-12-14 (option 1 applied to docs/modules/reader_ffi.md)
 `BookDocument.outline()` returns `List<OutlineItem>`, and `OutlineItem.target` is an `Anchor` with a required
 `bookId`. That id is `books.id`, a UUIDv7 the library assigns (DESIGN §11), and a `BookDocument` never knows it.
 Shipping it would mean inventing an id. Proposal with options: `harness/proposals/109-outline-book-id.md`

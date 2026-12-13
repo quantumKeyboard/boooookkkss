@@ -124,7 +124,7 @@
         "chapterTextRange returns the expected substring",
         "cover returns a thumbnail for EPUB and PDF"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-DS-01",

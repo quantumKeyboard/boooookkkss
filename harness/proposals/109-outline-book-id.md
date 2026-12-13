@@ -1,6 +1,6 @@
 # Proposal (from T109): give `BookDocument.outline()` the book id its `Anchor`s need
 
-**Status:** proposed. **Blocking:** T109 cannot ship `outline()` under the FINAL signature without making up a book id.
+**Status:** APPLIED 2026-12-14 (option 1). Was blocking: T109 cannot ship `outline()` under the FINAL signature without making up a book id.
 
 ## The conflict
 - `docs/modules/reader_ffi.md` (FINAL): `Future<List<OutlineItem>> outline();`

@@ -75,6 +75,13 @@ abstract interface class BookDocument {
   /// Length of [chapter]'s text in UTF-16 code units (the same in every layout).
   Future<int> chapterLength(int chapter);
 
+  /// The table of contents, in reading order of the outline tree; levels start at 0. Each target is
+  /// a chapter-text position (see [chapterTextRange]), so it does not depend on the layout. The
+  /// document does not know its library identity, so the caller passes [bookId] (`books.id`) for the
+  /// targets' [Anchor]s. An entry without a target borrows its first descendant's; entries with none
+  /// are dropped. Empty when the book has no outline. Runs on the helper isolate.
+  Future<List<OutlineItem>> outline({required String bookId});
+
   /// Up to [maxHits] matches of [query] in the chapter texts, in book order, as UTF-16 ranges of
   /// chapter text (see [chapterTextRange]); they do not depend on the layout. Case-insensitive (simple
   /// lower-casing); a whitespace run in [query] matches one separator (`' '` or `'\n'`), so a phrase is
@@ -293,9 +300,23 @@ final class _NativeBookDocument implements BookDocument {
     return _search(_helper, _address, query, maxHits);
   }
 
-  Future<List<RawOutlineEntry>> _rawOutline() {
+  @override
+  Future<List<OutlineItem>> outline({required String bookId}) {
     _checkOpen();
-    return _outline(_helper, _address);
+    return _outline(_helper, _address).then(
+      (raw) => [
+        for (final e in raw)
+          OutlineItem(
+            level: e.level,
+            title: e.title,
+            target: Anchor(
+              bookId: bookId,
+              chapter: e.chapter,
+              offset: e.offset,
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -360,10 +381,3 @@ Future<List<SearchHit>> _search(
 ) => h.run(() => nativeSearch(doc, query, maxHits));
 Future<List<RawOutlineEntry>> _outline(HelperIsolate h, int doc) =>
     h.run(() => nativeOutline(doc));
-
-/// The book's table of contents as libreader returns it: targets are chapter-text positions
-/// (layout-independent), levels start at 0, entries in reading order of the outline tree. Not public
-/// API: `BookDocument.outline()` (contract: `List<OutlineItem>`, whose `Anchor` needs a book id the
-/// document does not know) waits on harness/proposals/109-outline-book-id.md.
-Future<List<RawOutlineEntry>> debugRawOutline(BookDocument doc) =>
-    (doc as _NativeBookDocument)._rawOutline();
