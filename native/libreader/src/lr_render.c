@@ -30,6 +30,9 @@
 
 #define LR_MAX_TILE_DIM 8192
 
+/* lr_render_cover looks this many pages in for one that is not blank. */
+#define LR_COVER_PAGES 4
+
 typedef struct lr_job {
   struct lr_job*  next;
   lr_doc*         doc;        /* holds a document reference */
@@ -115,6 +118,13 @@ static void invert_outside_images(unsigned char* px, int32_t w, int32_t h, const
     p[2] = (unsigned char)(a - p[2]);
   }
   free(keep);
+}
+
+/* 1 when every pixel of an opaque RGBA image is (near) white. */
+static int is_blank(const unsigned char* px, size_t pixel_count) {
+  for (size_t i = 0; i < pixel_count; i++)
+    if (px[4 * i] < 248 || px[4 * i + 1] < 248 || px[4 * i + 2] < 248) return 0;
+  return 1;
 }
 
 /* out = src + bg * (1 - src_alpha), all premultiplied; bg is 0xRRGGBBAA straight alpha. */
@@ -414,6 +424,43 @@ LR_API void lr_cancel(int64_t request_id) {
   lr_mutex_unlock(gm);
 }
 
+/* Caller holds doc->mutex and has checked `page`. The page fitted into max_w x max_h, opaque over white; *out_w/h
+ * get its size. Throws (nothing leaks). */
+static unsigned char* render_fitted(lr_doc* doc, int page, int32_t max_w, int32_t max_h, int32_t* out_w,
+                                    int32_t* out_h) {
+  fz_context* ctx = doc->ctx;
+  fz_display_list* list = NULL;
+  float* images = NULL;
+  int image_count = 0;
+  unsigned char* pixels = NULL;
+  fz_rect bounds = fz_empty_rect;
+  fz_var(list);
+  fz_var(pixels);
+  fz_try(ctx) {
+    lr_doc_page_list(doc, page, 0, &list, &bounds, &images, &image_count);
+    float pw = bounds.x1 - bounds.x0, ph = bounds.y1 - bounds.y0;
+    if (!(pw > 0 && ph > 0)) fz_throw(ctx, FZ_ERROR_FORMAT, "page %d has an empty size", page);
+    float scale = fminf((float)max_w / pw, (float)max_h / ph);
+    int32_t w = (int32_t)fminf((float)max_w, fmaxf(1.0f, floorf(pw * scale + 0.5f)));
+    int32_t h = (int32_t)fminf((float)max_h, fmaxf(1.0f, floorf(ph * scale + 0.5f)));
+    pixels = alloc_pixels(w, h);
+    if (!pixels) fz_throw(ctx, FZ_ERROR_SYSTEM, "out of memory (pixels)");
+    rasterise(ctx, list, bounds, scale, 0, 0, w, h, pixels, NULL);
+    composite_over_background(pixels, (size_t)w * (size_t)h, 0xFFFFFFFFu); /* covers are opaque */
+    *out_w = w;
+    *out_h = h;
+  }
+  fz_always(ctx) {
+    fz_drop_display_list(ctx, list);
+    free(images);
+  }
+  fz_catch(ctx) {
+    free_pixels(pixels);
+    fz_rethrow(ctx);
+  }
+  return pixels;
+}
+
 LR_API lr_status lr_render_cover(lr_doc* doc, int32_t max_w, int32_t max_h, int32_t* out_w, int32_t* out_h,
                                  int32_t* out_stride, int64_t* out_pixels) {
   if (!doc || !out_w || !out_h || !out_stride || !out_pixels)
@@ -432,34 +479,31 @@ LR_API lr_status lr_render_cover(lr_doc* doc, int32_t max_w, int32_t max_h, int3
     status = lr_fail(LR_E_RANGE, "lr_render_cover: document has no pages in the current layout");
   } else {
     fz_context* ctx = doc->ctx;
-    fz_display_list* list = NULL;
-    float* images = NULL;
-    int image_count = 0;
-    fz_rect bounds = fz_empty_rect;
-    fz_var(list);
     fz_var(pixels);
-    fz_var(w);
-    fz_var(h);
-    fz_try(ctx) {
-      lr_doc_page_list(doc, 0, 0, &list, &bounds, &images, &image_count);
-      float pw = bounds.x1 - bounds.x0, ph = bounds.y1 - bounds.y0;
-      if (!(pw > 0 && ph > 0)) fz_throw(ctx, FZ_ERROR_FORMAT, "page 0 has an empty size");
-      float scale = fminf((float)max_w / pw, (float)max_h / ph);
-      w = (int32_t)fminf((float)max_w, fmaxf(1.0f, floorf(pw * scale + 0.5f)));
-      h = (int32_t)fminf((float)max_h, fmaxf(1.0f, floorf(ph * scale + 0.5f)));
-      pixels = alloc_pixels(w, h);
-      if (!pixels) fz_throw(ctx, FZ_ERROR_SYSTEM, "out of memory (pixels)");
-      rasterise(ctx, list, bounds, scale, 0, 0, w, h, pixels, NULL);
-      composite_over_background(pixels, (size_t)w * (size_t)h, 0xFFFFFFFFu); /* covers are opaque */
-    }
-    fz_always(ctx)
-      fz_drop_display_list(ctx, list);
-    fz_catch(ctx) {
-      free_pixels(pixels);
-      pixels = NULL;
+    fz_try(ctx)
+      pixels = render_fitted(doc, 0, max_w, max_h, &w, &h);
+    fz_catch(ctx)
       status = lr_fail_caught(ctx, LR_E_RENDER, "lr_render_cover");
+    /* Some EPUBs start with an empty page: use the first of the next few that is not blank, if any renders. */
+    int last = doc->page_count < LR_COVER_PAGES ? doc->page_count - 1 : LR_COVER_PAGES - 1;
+    for (int page = 1; status == LR_OK && page <= last && is_blank(pixels, (size_t)w * (size_t)h); page++) {
+      unsigned char* next = NULL;
+      int32_t nw = 0, nh = 0;
+      fz_var(next);
+      fz_try(ctx)
+        next = render_fitted(doc, page, max_w, max_h, &nw, &nh);
+      fz_catch(ctx)
+        fz_ignore_error(ctx); /* keep what we have */
+      if (!next) break;
+      if (is_blank(next, (size_t)nw * (size_t)nh)) {
+        free_pixels(next);
+        continue;
+      }
+      free_pixels(pixels);
+      pixels = next;
+      w = nw;
+      h = nh;
     }
-    free(images);
   }
   lr_mutex_unlock(doc->mutex);
   if (status != LR_OK) return status;

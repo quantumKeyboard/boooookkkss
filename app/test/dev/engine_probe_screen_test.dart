@@ -258,6 +258,10 @@ final class _FakeDoc implements BookDocument {
   Future<int> chapterLength(int chapter) => throw UnimplementedError();
 
   @override
+  Future<List<SearchHit>> search(String query, {int maxHits = 500}) =>
+      throw UnimplementedError();
+
+  @override
   Future<void> close() async => closed = true;
 }
 

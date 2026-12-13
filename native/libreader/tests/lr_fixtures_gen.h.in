@@ -11,12 +11,14 @@ typedef struct {
   int pages;               /* page count, or -1 when expected.json does not say */
   const char* expect_open; /* "ok" (default) or "error" */
   const char* password;    /* NULL unless the file is encrypted */
+  const char* phrase;      /* first of "phrases" (ASCII, one text run), or NULL */
+  const char* outline;     /* "outline" titles joined by '\n', or NULL */
 } lr_fixture;
 
 #define LR_FIXTURE_COUNT @LR_FIXTURE_COUNT@
 
 static const lr_fixture lr_fixtures[] = {
-@LR_FIXTURE_ROWS@  {NULL, NULL, 0, 0, NULL, NULL}
+@LR_FIXTURE_ROWS@  {NULL, NULL, 0, 0, NULL, NULL, NULL, NULL}
 };
 
 #endif

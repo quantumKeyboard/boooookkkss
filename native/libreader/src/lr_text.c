@@ -77,6 +77,9 @@ typedef struct {
   int*        content;  /* CHAPTER: offsets of the content units */
   int         ccap;
   int         count;    /* content units seen */
+  int         stop;     /* ignore everything from the first character whose centre is at or below stop_y */
+  float       stop_y;
+  int         stopped;
 } sink;
 
 static void sink_drop(sink* s) {
@@ -88,7 +91,7 @@ static void sink_drop(sink* s) {
   s->content = NULL;
 }
 
-static int is_space(int c) {
+int lr_text_is_space(int c) {
   return c <= 0x20 || (c >= 0x7F && c <= 0xA0) || c == 0x1680 || (c >= 0x2000 && c <= 0x200B) || c == 0x2028 ||
          c == 0x2029 || c == 0x202F || c == 0x205F || c == 0x3000 || c == 0xFEFF;
 }
@@ -117,15 +120,17 @@ static void push_unit(sink* s, uint16_t unit, fz_rect box, int is_content) {
 }
 
 static void sink_break(sink* s, int level) {
+  if (s->stopped) return; /* keep the separator before the character we stopped at */
   if (level > s->pending) s->pending = level;
 }
 
 static void sink_char(sink* s, int c, fz_rect box) {
   if (c == 0xAD || c <= 0 || c > 0x10FFFF) return;
-  if (is_space(c)) {
+  if (lr_text_is_space(c)) {
     sink_break(s, SEP_SPACE);
     return;
   }
+  if (s->stop && (s->stopped || (s->stopped = 0.5f * (box.y0 + box.y1) >= s->stop_y))) return;
   if (s->mode == SINK_CHAPTER && s->started && s->pending != SEP_NONE)
     push_unit(s, s->pending == SEP_LINE ? '\n' : ' ', box, 0);
   s->pending = SEP_NONE;
@@ -264,35 +269,49 @@ static fz_document* reference_doc(lr_doc* doc) {
   return ref;
 }
 
-/* The text of `chapter` (0 <= chapter < doc->chapter_count), from the cache or built now. Throws. */
-static chapter_text* get_chapter_text(lr_doc* doc, int chapter) {
+/* Builds the text of `chapter` into a SINK_CHAPTER sink. Throws (the sink is then already dropped). */
+static void build_chapter_text(lr_doc* doc, int chapter, sink* s) {
   fz_context* ctx = doc->ctx;
-  lr_text* t = text_state(doc);
-  chapter_text* slot = &t->chapters[0];
+  fz_try(ctx) {
+    if (doc->reflowable) {
+      fz_document* ref = reference_doc(doc);
+      int pages = fz_count_chapter_pages(ctx, ref, chapter);
+      for (int i = 0; i < pages; i++) walk_loaded_page(ctx, ref, 1, chapter, i, s);
+    } else {
+      walk_loaded_page(ctx, doc->fz, 0, -1, chapter, s);
+    }
+  }
+  fz_catch(ctx) {
+    sink_drop(s);
+    fz_rethrow(ctx);
+  }
+}
+
+static chapter_text* cached_chapter_text(lr_text* t, int chapter) {
   for (int i = 0; i < LR_CHAPTER_CACHE; i++) {
     chapter_text* ct = &t->chapters[i];
     if (ct->chapter == chapter) {
       ct->last_used = ++t->tick;
       return ct;
     }
+  }
+  return NULL;
+}
+
+/* The text of `chapter` (0 <= chapter < doc->chapter_count), from the cache or built now. Throws. */
+static chapter_text* get_chapter_text(lr_doc* doc, int chapter) {
+  fz_context* ctx = doc->ctx;
+  lr_text* t = text_state(doc);
+  chapter_text* hit = cached_chapter_text(t, chapter);
+  if (hit) return hit;
+  chapter_text* slot = &t->chapters[0];
+  for (int i = 0; i < LR_CHAPTER_CACHE; i++) {
+    chapter_text* ct = &t->chapters[i];
     if (slot->chapter >= 0 && (ct->chapter < 0 || ct->last_used < slot->last_used)) slot = ct;
   }
 
   sink s = {ctx, SINK_CHAPTER};
-  fz_var(s);
-  fz_try(ctx) {
-    if (doc->reflowable) {
-      fz_document* ref = reference_doc(doc);
-      int pages = fz_count_chapter_pages(ctx, ref, chapter);
-      for (int i = 0; i < pages; i++) walk_loaded_page(ctx, ref, 1, chapter, i, &s);
-    } else {
-      walk_loaded_page(ctx, doc->fz, 0, -1, chapter, &s);
-    }
-  }
-  fz_catch(ctx) {
-    sink_drop(&s);
-    fz_rethrow(ctx);
-  }
+  build_chapter_text(doc, chapter, &s);
   drop_chapter_text(ctx, slot);
   slot->chapter = chapter;
   slot->text = s.units;
@@ -336,6 +355,61 @@ static const int* chapter_page_starts(lr_doc* doc, int chapter, int chapter_coun
   }
   t->page_starts[chapter] = starts;
   return starts;
+}
+
+/* ---------- for lr_find.c ---------- */
+
+void lr_text_chapter(lr_doc* doc, int chapter, lr_chapter_view* out) {
+  memset(out, 0, sizeof *out);
+  chapter_text* ct = cached_chapter_text(text_state(doc), chapter);
+  if (ct) {
+    out->text = ct->text;
+    out->len = ct->len;
+    out->content = ct->content;
+    out->count = ct->count;
+    return;
+  }
+  sink s = {doc->ctx, SINK_CHAPTER};
+  build_chapter_text(doc, chapter, &s);
+  out->text = s.units;
+  out->len = s.len;
+  out->content = s.content;
+  out->count = s.count;
+  out->owned = 1;
+}
+
+void lr_text_chapter_drop(lr_doc* doc, lr_chapter_view* view) {
+  if (view->owned) {
+    fz_free(doc->ctx, (void*)view->text);
+    fz_free(doc->ctx, (void*)view->content);
+  }
+  memset(view, 0, sizeof *view);
+}
+
+fz_document* lr_text_reference(lr_doc* doc) { return reference_doc(doc); }
+
+int lr_text_offset_at(lr_doc* doc, fz_document* src, int chapter, int page, float y) {
+  fz_context* ctx = doc->ctx;
+  sink s = {ctx, SINK_CHAPTER};
+  fz_var(s);
+  fz_try(ctx) {
+    if (!doc->reflowable) {
+      s.stop = 1;
+      s.stop_y = y;
+      walk_loaded_page(ctx, src, 0, -1, chapter, &s);
+    } else {
+      for (int i = 0; i < page; i++) walk_loaded_page(ctx, src, 1, chapter, i, &s);
+      s.stop = 1;
+      s.stop_y = y;
+      walk_loaded_page(ctx, src, 1, chapter, page, &s);
+    }
+  }
+  fz_always(ctx)
+    sink_drop(&s);
+  fz_catch(ctx)
+    fz_rethrow(ctx);
+  /* The text walked so far is a prefix of the chapter text; the character we stopped at follows its separator. */
+  return s.len + (s.stopped && s.started && s.pending != SEP_NONE ? 1 : 0);
 }
 
 /* ---------- API ---------- */

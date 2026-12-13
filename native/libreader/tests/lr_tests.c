@@ -1566,9 +1566,9 @@ static void render_cover_fits_the_box(void) {
         if (p[4 * i] < 200) inked++;
       }
       CHECK(opaque);
-      /* The Gutenberg EPUB's page 0 is blank in MuPDF's layout (its content starts on page 1): lr_render_cover is
-       * "page 0, fitted"; picking the real cover image is ticket 109. */
-      if (f != 0) CHECK(inked > 0);
+      /* The Gutenberg EPUB's page 0 is blank in MuPDF's layout (its content starts on page 1): the cover is the
+       * first page that is not blank. */
+      CHECK(inked > 0);
     }
     lr_free_pixels(px);
     lr_doc_close(doc);
@@ -2226,6 +2226,296 @@ static void chapter_text_is_stable_across_layouts(void) {
   check_all_released();
 }
 
+/* ---------- outline & search ---------- */
+
+static int ascii_lower(int c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
+
+/* 1 when a and b (or, with `prefix`, the start of a and b) are equal ignoring ASCII case and treating any whitespace
+ * run as one space. */
+static int loosely_match(const char* a, const char* b, int prefix) {
+  for (;;) {
+    int sa = 0, sb = 0;
+    while (*a == ' ' || *a == '\n' || *a == '\t') a++, sa = 1;
+    while (*b == ' ' || *b == '\n' || *b == '\t') b++, sb = 1;
+    if (prefix && !*b) return 1;
+    if (sa != sb && *a && *b) return 0;
+    if (!*a || !*b) return !*a && !*b;
+    if (ascii_lower((unsigned char)*a) != ascii_lower((unsigned char)*b)) return 0;
+    a++, b++;
+  }
+}
+
+static int loosely_equal(const char* a, const char* b) { return loosely_match(a, b, 0); }
+
+/* The chapter text [start, end), malloc'd ("" on failure, which also fails the test). */
+static char* text_range(lr_doc* doc, int32_t chapter, int32_t start, int32_t end) {
+  char* s = NULL;
+  CHECK_STATUS(lr_chapter_text_range(doc, chapter, start, end, &s), LR_OK);
+  const char* from = s ? s : "";
+  char* copy = (char*)malloc(strlen(from) + 1);
+  if (copy) strcpy(copy, from);
+  lr_free_string(s);
+  return copy;
+}
+
+/* Up to `n` UTF-16 units of chapter text from `offset` (fewer at the chapter's end), malloc'd. */
+static char* text_at(lr_doc* doc, int32_t chapter, int32_t offset, int32_t n) {
+  int32_t len = 0;
+  CHECK_STATUS(lr_chapter_length(doc, chapter, &len), LR_OK);
+  return text_range(doc, chapter, offset, offset + n < len ? offset + n : len);
+}
+
+/* Checks every outline target is inside the book; returns the outline (caller frees). */
+static lr_outline checked_outline(lr_doc* doc, const char* name) {
+  lr_outline o;
+  CHECK_STATUS(lr_outline_get(doc, &o), LR_OK);
+  lr_doc_info info;
+  CHECK_STATUS(lr_doc_info_get(doc, &info), LR_OK);
+  for (int32_t i = 0; i < o.count; i++) {
+    const lr_outline_item* it = &o.items[i];
+    int32_t len = -1;
+    int ok = it->title != NULL && it->level >= 0 && (i > 0 || it->level == 0) &&
+             (i == 0 || it->level <= o.items[i - 1].level + 1) && it->chapter >= 0 &&
+             it->chapter < info.chapter_count && lr_chapter_length(doc, it->chapter, &len) == LR_OK &&
+             it->offset >= 0 && it->offset <= len;
+    if (!ok) {
+      fprintf(stderr, "  %s outline item %d: level %d \"%s\" -> chapter %d offset %d (length %d)\n", name, (int)i,
+              (int)it->level, it->title ? it->title : "(null)", (int)it->chapter, (int)it->offset, (int)len);
+      g_failures++;
+    }
+  }
+  lr_free_doc_info(&info);
+  return o;
+}
+
+static void outline_validates_arguments(void) {
+  init_or_die();
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(fixture("text-outline.pdf"), &doc), LR_OK);
+  if (!doc) return;
+  lr_outline o = {7, (lr_outline_item*)&o};
+  CHECK_FAILS_WITH(lr_outline_get(NULL, &o), LR_E_ARG);
+  CHECK(o.count == 0 && o.items == NULL);
+  CHECK_FAILS_WITH(lr_outline_get(doc, NULL), LR_E_ARG);
+  lr_free_outline(NULL);
+  lr_free_outline(&o); /* an empty struct is fine */
+  lr_doc_close(doc);
+
+  /* No outline: LR_OK and nothing to free. */
+  const char* none[] = {"scanned.pdf", "comic.cbz"};
+  for (int i = 0; i < 2; i++) {
+    CHECK_STATUS(lr_doc_open(fixture(none[i]), &doc), LR_OK);
+    if (!doc) continue;
+    o.count = 7;
+    CHECK_STATUS(lr_outline_get(doc, &o), LR_OK);
+    CHECK(o.count == 0 && o.items == NULL);
+    lr_free_outline(&o);
+    lr_doc_close(doc);
+  }
+  lr_shutdown();
+  check_all_released();
+}
+
+/* The fixtures' expected outlines (expected.json): titles in order, each targeting the text under its heading. */
+static void outline_of_fixtures(void) {
+  init_or_die();
+  int checked = 0;
+  for (int i = 0; i < LR_FIXTURE_COUNT; i++) {
+    const lr_fixture* fx = &lr_fixtures[i];
+    if (!fx->outline) continue;
+    lr_doc* doc = NULL;
+    CHECK_STATUS(lr_doc_open(fixture(fx->file), &doc), LR_OK);
+    if (!doc) continue;
+    lr_outline o = checked_outline(doc, fx->file);
+    const char* want = fx->outline;
+    int32_t n = 0;
+    for (; *want && n < o.count; n++) {
+      const char* nl = strchr(want, '\n');
+      size_t wlen = nl ? (size_t)(nl - want) : strlen(want);
+      const lr_outline_item* it = &o.items[n];
+      char* at = text_at(doc, it->chapter, it->offset, (int32_t)wlen);
+      printf("  %s: %d \"%s\" -> chapter %d offset %d: \"%s\"\n", fx->file, (int)it->level, it->title,
+             (int)it->chapter, (int)it->offset, at);
+      CHECK(strlen(it->title) == wlen && strncmp(it->title, want, wlen) == 0);
+      CHECK(it->level == 0);
+      CHECK(loosely_equal(at, it->title)); /* the heading's own text starts at the target */
+      free(at);
+      want = nl ? nl + 1 : want + wlen;
+    }
+    CHECK(*want == '\0' && n == o.count);
+    lr_free_outline(&o);
+    lr_doc_close(doc);
+    checked++;
+  }
+  CHECK(checked > 0);
+  lr_shutdown();
+  check_all_released();
+}
+
+/* F-ENG-08: an EPUB's outline has entries, each targets text starting with its title's first word, and the targets
+ * do not depend on the layout. */
+static void outline_of_an_epub_is_stable_across_layouts(void) {
+  init_or_die();
+  const char* files[] = {"pride-and-prejudice.epub", "alice-in-wonderland.epub"};
+  for (int f = 0; f < 2; f++) {
+    lr_doc* doc = NULL;
+    CHECK_STATUS(lr_doc_open(fixture(files[f]), &doc), LR_OK);
+    if (!doc) continue;
+    layout_pages(doc, 400, 600, 12, NULL);
+    lr_outline a = checked_outline(doc, files[f]);
+    layout_pages(doc, 280, 520, 22, "body { margin: 0 1.5em; line-height: 1.7; }");
+    lr_outline b = checked_outline(doc, files[f]);
+    CHECK(a.count > 3 && a.count == b.count);
+    int same = 1, titled = 0, distinct = 0;
+    for (int32_t i = 0; i < a.count && i < b.count; i++) {
+      const lr_outline_item *x = &a.items[i], *y = &b.items[i];
+      if (x->level != y->level || strcmp(x->title, y->title) != 0 || x->chapter != y->chapter ||
+          x->offset != y->offset)
+        same = 0;
+      /* The text at the target starts with the title's first word (Gutenberg: "CHAPTER I." / "Chapter I."). */
+      char word[64];
+      int w = 0;
+      for (const char* t = x->title; *t && *t != ' ' && w < 63; t++) word[w++] = *t;
+      word[w] = '\0';
+      char* at = text_at(doc, x->chapter, x->offset, w + 8);
+      int starts = w > 0 && loosely_match(at, word, 1);
+      if (starts) titled++;
+      if (i < 4 || !starts)
+        printf("  %s %d: %d \"%s\" -> %d:%d \"%s\"\n", files[f], (int)i, (int)x->level, x->title, (int)x->chapter,
+               (int)x->offset, at);
+      free(at);
+      if (i > 0 && (x->chapter != a.items[i - 1].chapter || x->offset != a.items[i - 1].offset)) distinct++;
+    }
+    printf("  %s: %d entries, %d start with their title's first word, %d distinct targets\n", files[f], (int)a.count,
+           titled, distinct + 1);
+    CHECK(same);
+    CHECK(titled == a.count);       /* Gutenberg TOC titles are the headings (or captions) they point to */
+    CHECK(distinct + 1 == a.count); /* no two entries share a target */
+    lr_free_outline(&a);
+    lr_free_outline(&b);
+    lr_doc_close(doc);
+  }
+  lr_shutdown();
+  check_all_released();
+}
+
+static void search_validates_arguments(void) {
+  init_or_die();
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(write_text_pdf(), &doc), LR_OK);
+  if (!doc) return;
+  lr_hits h = {7, (lr_hit*)&h};
+  CHECK_FAILS_WITH(lr_search(NULL, "a", 10, &h), LR_E_ARG);
+  CHECK(h.count == 0 && h.hits == NULL);
+  CHECK_FAILS_WITH(lr_search(doc, NULL, 10, &h), LR_E_ARG);
+  CHECK_FAILS_WITH(lr_search(doc, "a", 0, &h), LR_E_ARG);
+  CHECK_FAILS_WITH(lr_search(doc, "a", -1, &h), LR_E_ARG);
+  CHECK_FAILS_WITH(lr_search(doc, "a", 10, NULL), LR_E_ARG);
+  /* Nothing to look for, or nothing found: LR_OK, no hits. */
+  const char* empty[] = {"", "   ", "\xC2\xAD", "nowhere"};
+  for (int i = 0; i < 4; i++) {
+    CHECK_STATUS(lr_search(doc, empty[i], 10, &h), LR_OK);
+    CHECK(h.count == 0 && h.hits == NULL);
+  }
+  lr_free_hits(NULL);
+  lr_free_hits(&h);
+  lr_doc_close(doc);
+  lr_shutdown();
+  check_all_released();
+}
+
+static void check_hits(lr_doc* doc, const char* query, int32_t max, const lr_hit* want, int n) {
+  lr_hits h;
+  CHECK_STATUS(lr_search(doc, query, max, &h), LR_OK);
+  int ok = h.count == n;
+  for (int i = 0; ok && i < n; i++)
+    ok = h.hits[i].chapter == want[i].chapter && h.hits[i].start == want[i].start && h.hits[i].end == want[i].end;
+  if (!ok) {
+    fprintf(stderr, "  search \"%s\": %d hits:", query, (int)h.count);
+    for (int i = 0; i < h.count; i++)
+      fprintf(stderr, " %d:[%d,%d)", (int)h.hits[i].chapter, (int)h.hits[i].start, (int)h.hits[i].end);
+    fprintf(stderr, ", want %d\n", n);
+    g_failures++;
+  }
+  lr_free_hits(&h);
+}
+
+/* Over "Hello World\nSecond line": case-insensitive, whitespace matches either separator, no overlaps, max_hits. */
+static void search_matches_chapter_text(void) {
+  init_or_die();
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(write_text_pdf(), &doc), LR_OK);
+  if (!doc) return;
+  check_hits(doc, "world", 10, (lr_hit[]){{0, 6, 11}}, 1);
+  check_hits(doc, "WORLD", 10, (lr_hit[]){{0, 6, 11}}, 1);
+  check_hits(doc, "  hello \t  world ", 10, (lr_hit[]){{0, 0, 11}}, 1);   /* ' ' separator */
+  check_hits(doc, "world second", 10, (lr_hit[]){{0, 6, 18}}, 1);         /* '\n' separator */
+  check_hits(doc, "wor\xC2\xADld", 10, (lr_hit[]){{0, 6, 11}}, 1);         /* soft hyphen ignored */
+  check_hits(doc, "l", 10, (lr_hit[]){{0, 2, 3}, {0, 3, 4}, {0, 9, 10}, {0, 19, 20}}, 4);
+  check_hits(doc, "l", 2, (lr_hit[]){{0, 2, 3}, {0, 3, 4}}, 2);
+  check_hits(doc, "ll", 10, (lr_hit[]){{0, 2, 4}}, 1);
+  check_hits(doc, "worldsecond", 10, NULL, 0); /* a separator is not nothing */
+  lr_doc_close(doc);
+
+  /* Non-ASCII folding, and a reflowable book. */
+  CHECK_STATUS(lr_doc_open(write_fb2("fold.fb2", "<p>Un CAF\xC3\x89 \xC3\xA0 Paris.</p><p>Caf\xC3\xA9 again.</p>"), &doc),
+               LR_OK);
+  if (doc) {
+    lr_hits h;
+    CHECK_STATUS(lr_search(doc, "caf\xC3\xA9", 10, &h), LR_OK);
+    CHECK(h.count == 2);
+    for (int32_t i = 0; i < h.count; i++) {
+      char* s = text_range(doc, h.hits[i].chapter, h.hits[i].start, h.hits[i].end);
+      CHECK(strcmp(s, "CAF\xC3\x89") == 0 || strcmp(s, "Caf\xC3\xA9") == 0);
+      free(s);
+    }
+    lr_free_hits(&h);
+    CHECK_STATUS(lr_search(doc, "paris. caf\xC3\xA9", 10, &h), LR_OK); /* across a paragraph break */
+    CHECK(h.count == 1);
+    lr_free_hits(&h);
+    lr_doc_close(doc);
+  }
+  lr_shutdown();
+  check_all_released();
+}
+
+/* F-ENG-08: every fixture phrase (expected.json) is found, in EPUB, MOBI, FB2 and PDF, whatever the case, and its
+ * hit's chapter text is the phrase. */
+static void search_finds_fixture_phrases(void) {
+  init_or_die();
+  int found = 0;
+  for (int i = 0; i < LR_FIXTURE_COUNT; i++) {
+    const lr_fixture* fx = &lr_fixtures[i];
+    if (!fx->phrase || fx->password) continue;
+    lr_doc* doc = NULL;
+    CHECK_STATUS(lr_doc_open(fixture(fx->file), &doc), LR_OK);
+    if (!doc) continue;
+    char upper[512];
+    size_t n = strlen(fx->phrase);
+    for (size_t k = 0; k <= n && k < sizeof upper; k++)
+      upper[k] = (char)(fx->phrase[k] >= 'a' && fx->phrase[k] <= 'z' ? fx->phrase[k] - 32 : fx->phrase[k]);
+    upper[sizeof upper - 1] = '\0';
+    for (int pass = 0; pass < 2; pass++) {
+      lr_hits h;
+      CHECK_STATUS(lr_search(doc, pass ? upper : fx->phrase, 500, &h), LR_OK);
+      if (pass == 0) printf("  %-28s %d hit(s)", fx->file, (int)h.count);
+      CHECK(h.count >= 1);
+      for (int32_t k = 0; k < h.count; k++) {
+        char* s = text_range(doc, h.hits[k].chapter, h.hits[k].start, h.hits[k].end);
+        if (k == 0 && pass == 0) printf(", first in chapter %d at %d\n", (int)h.hits[k].chapter, (int)h.hits[k].start);
+        CHECK(loosely_equal(s, fx->phrase));
+        free(s);
+      }
+      if (h.count >= 1) found += pass == 0;
+      lr_free_hits(&h);
+    }
+    lr_doc_close(doc);
+  }
+  CHECK(found >= 4);
+  lr_shutdown();
+  check_all_released();
+}
+
 /* ---------- runner ---------- */
 typedef struct { const char* name; void (*fn)(void); } test_case;
 static const test_case k_cases[] = {
@@ -2268,6 +2558,12 @@ static const test_case k_cases[] = {
   {"page_text_rejects_layouts_that_change_content", page_text_rejects_layouts_that_change_content},
   {"page_text_spells_chapter_text", page_text_spells_chapter_text},
   {"chapter_text_is_stable_across_layouts", chapter_text_is_stable_across_layouts},
+  {"outline_validates_arguments", outline_validates_arguments},
+  {"outline_of_fixtures", outline_of_fixtures},
+  {"outline_of_an_epub_is_stable_across_layouts", outline_of_an_epub_is_stable_across_layouts},
+  {"search_validates_arguments", search_validates_arguments},
+  {"search_matches_chapter_text", search_matches_chapter_text},
+  {"search_finds_fixture_phrases", search_finds_fixture_phrases},
 };
 
 int main(int argc, char** argv) {

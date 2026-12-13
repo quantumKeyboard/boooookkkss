@@ -302,6 +302,12 @@ void main() {
     expect(cover.width, lessThanOrEqualTo(600));
     expect(cover.height, lessThanOrEqualTo(900));
     expect(cover.width == 600 || cover.height == 900, isTrue, reason: '$cover');
+    // Its page 0 is blank in MuPDF's layout: the cover is the first page that is not.
+    var inked = 0;
+    for (var i = 0; i < cover.pixels.length; i += 4) {
+      if (cover.pixels[i] < 200) inked++;
+    }
+    expect(inked, greaterThan(0), reason: 'not blank');
   });
 
   test('cover with a bad box throws argument', () async {

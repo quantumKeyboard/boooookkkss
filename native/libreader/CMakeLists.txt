@@ -66,6 +66,7 @@ add_library(libreader SHARED
   src/lr_dart.c
   src/lr_render.c
   src/lr_text.c
+  src/lr_find.c
   "${LR_DART_SDK_INCLUDE_DIR}/dart_api_dl.c"
 )
 set_target_properties(libreader PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden)

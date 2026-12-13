@@ -143,6 +143,30 @@ void lr_text_forget_layout(lr_doc* doc);
 /* Frees all text state. Caller is the only user of doc. */
 void lr_text_free(lr_doc* doc);
 
+/* 1 for the code points chapter text treats as whitespace (they become separators, never content). */
+int lr_text_is_space(int c);
+
+/* A chapter's text (see lr_text.c): UTF-16 `text`, and content[k] = offset in text of the k-th drawn unit. */
+typedef struct {
+  const uint16_t* text;
+  int             len;
+  const int*      content;
+  int             count;
+  int             owned;   /* built for this view (not cached); lr_text_chapter_drop frees it */
+} lr_chapter_view;
+/* Caller holds doc->mutex; 0 <= chapter < doc->chapter_count. The cached text if there is one, else a copy built now
+ * WITHOUT entering the cache (so a whole-book scan keeps the reader's chapters). Valid until the next text call on
+ * doc; release with lr_text_chapter_drop. Throws. */
+void lr_text_chapter(lr_doc* doc, int chapter, lr_chapter_view* out);
+void lr_text_chapter_drop(lr_doc* doc, lr_chapter_view* view);
+/* Caller holds doc->mutex; reflowable only. The reference-layout instance chapter text comes from. Throws. */
+fz_document* lr_text_reference(lr_doc* doc);
+/* Caller holds doc->mutex. Chapter-text offset of the first character of `chapter` drawn at or below `y` on page
+ * `page` of the chapter in `src` (reflowable: the reference instance; fixed layout: doc->fz, where `chapter` is the
+ * page and `page` is ignored). When nothing is drawn at or below `y` there: the length of the chapter text up to the
+ * end of that page (the chapter length on its last page). Throws. */
+int lr_text_offset_at(lr_doc* doc, fz_document* src, int chapter, int page, float y);
+
 /* Takes a reference for a render job of `page`: LR_E_ARG if the document is closed, LR_E_RANGE if the page is
  * outside the current layout. Takes only doc->state, so it never waits for MuPDF work. */
 lr_status lr_doc_retain_page(lr_doc* doc, int page);

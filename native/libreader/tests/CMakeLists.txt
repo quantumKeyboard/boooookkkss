@@ -36,8 +36,32 @@ if(_count GREATER 0)
     else()
       set(_password_c "\"${_password}\"")
     endif()
+    # First phrase (ASCII, no quotes or backslashes in expected.json) or NULL.
+    string(JSON _phrase ERROR_VARIABLE _err GET "${_json}" files "${_name}" phrases 0)
+    if(_err)
+      set(_phrase_c "NULL")
+    else()
+      set(_phrase_c "\"${_phrase}\"")
+    endif()
+    # Outline titles joined by '\n', or NULL.
+    string(JSON _outline_n ERROR_VARIABLE _err LENGTH "${_json}" files "${_name}" outline)
+    if(_err OR _outline_n EQUAL 0)
+      set(_outline_c "NULL")
+    else()
+      set(_outline_c "\"")
+      math(EXPR _olast "${_outline_n} - 1")
+      foreach(_o RANGE ${_olast})
+        string(JSON _title GET "${_json}" files "${_name}" outline ${_o})
+        if(_o GREATER 0)
+          string(APPEND _outline_c "\\n")
+        endif()
+        string(APPEND _outline_c "${_title}")
+      endforeach()
+      string(APPEND _outline_c "\"")
+    endif()
     string(APPEND LR_FIXTURE_ROWS
-      "  {\"${_name}\", \"${_format}\", ${_htl}, ${_pages}, \"${_expect_open}\", ${_password_c}},\n")
+      "  {\"${_name}\", \"${_format}\", ${_htl}, ${_pages}, \"${_expect_open}\", ${_password_c}, ${_phrase_c},"
+      " ${_outline_c}},\n")
   endforeach()
 endif()
 set(LR_FIXTURE_COUNT ${_count})
@@ -109,6 +133,12 @@ set(LR_TEST_CASES
   page_text_rejects_layouts_that_change_content
   page_text_spells_chapter_text
   chapter_text_is_stable_across_layouts
+  outline_validates_arguments
+  outline_of_fixtures
+  outline_of_an_epub_is_stable_across_layouts
+  search_validates_arguments
+  search_matches_chapter_text
+  search_finds_fixture_phrases
 )
 foreach(_case ${LR_TEST_CASES})
   add_test(NAME lr.${_case} COMMAND lr_tests ${_case})

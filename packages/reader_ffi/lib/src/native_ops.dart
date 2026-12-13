@@ -252,6 +252,58 @@ String nativeChapterTextRange(int doc, int chapter, int start, int end) {
   });
 }
 
+/// Matches of [query] (see `BookDocument.search`). The native array is freed here.
+List<SearchHit> nativeSearch(int doc, String query, int maxHits) {
+  final b = helperBindings;
+  return using((arena) {
+    final out = arena<lr_hits>();
+    _check(
+      b,
+      b.lr_search(
+        _doc(doc),
+        query.toNativeUtf8(allocator: arena).cast(),
+        maxHits,
+        out,
+      ),
+    );
+    try {
+      final h = out.ref;
+      return List<SearchHit>.generate(h.count, (i) {
+        final hit = h.hits[i];
+        return SearchHit(chapter: hit.chapter, start: hit.start, end: hit.end);
+      }, growable: false);
+    } finally {
+      b.lr_free_hits(out);
+    }
+  });
+}
+
+/// One outline entry as libreader returns it: its target is a chapter-text position.
+typedef RawOutlineEntry = ({int level, String title, int chapter, int offset});
+
+/// The outline (see `lr_outline_get`). The native items and titles are freed here.
+List<RawOutlineEntry> nativeOutline(int doc) {
+  final b = helperBindings;
+  return using((arena) {
+    final out = arena<lr_outline>();
+    _check(b, b.lr_outline_get(_doc(doc), out));
+    try {
+      final o = out.ref;
+      return List<RawOutlineEntry>.generate(o.count, (i) {
+        final item = o.items[i];
+        return (
+          level: item.level,
+          title: nativeString(item.title) ?? '',
+          chapter: item.chapter,
+          offset: item.offset,
+        );
+      }, growable: false);
+    } finally {
+      b.lr_free_outline(out);
+    }
+  });
+}
+
 (double, double) nativePageSize(int doc, int page) {
   final b = helperBindings;
   return using((arena) {

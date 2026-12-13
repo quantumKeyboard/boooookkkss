@@ -75,9 +75,21 @@ abstract interface class BookDocument {
   /// Length of [chapter]'s text in UTF-16 code units (the same in every layout).
   Future<int> chapterLength(int chapter);
 
-  /// Page 0 of the current layout fitted into [maxW] × [maxH] pixels, over white. Null when libreader
-  /// cannot make one (no page, or page 0 fails to render); throws `ReaderException(argument)` for a box
-  /// outside 1..8192.
+  /// Up to [maxHits] matches of [query] in the chapter texts, in book order, as UTF-16 ranges of
+  /// chapter text (see [chapterTextRange]); they do not depend on the layout. Case-insensitive (simple
+  /// lower-casing); a whitespace run in [query] matches one separator (`' '` or `'\n'`), so a phrase is
+  /// found across line and paragraph breaks; soft hyphens and leading/trailing whitespace in [query]
+  /// are ignored. Matches do not overlap or span chapters (for fixed-layout documents a chapter is
+  /// a page, so a phrase broken across pages is not found). An empty query finds nothing. Throws
+  /// `ReaderException(argument)` for [maxHits] < 1.
+  ///
+  /// Scans the whole book (a full text extraction) on the helper isolate, so other calls on this
+  /// engine's helper wait for it.
+  Future<List<SearchHit>> search(String query, {int maxHits = 500});
+
+  /// The first page of the current layout that is not blank (looking at most 4 pages in; else page
+  /// 0), fitted into [maxW] × [maxH] pixels, over white. Null when libreader cannot make one (no page,
+  /// or the page fails to render); throws `ReaderException(argument)` for a box outside 1..8192.
   Future<CoverImage?> cover({int maxW = 600, int maxH = 900});
 
   /// Releases the document once calls queued before it have finished. Idempotent.
@@ -276,6 +288,17 @@ final class _NativeBookDocument implements BookDocument {
   }
 
   @override
+  Future<List<SearchHit>> search(String query, {int maxHits = 500}) {
+    _checkOpen();
+    return _search(_helper, _address, query, maxHits);
+  }
+
+  Future<List<RawOutlineEntry>> _rawOutline() {
+    _checkOpen();
+    return _outline(_helper, _address);
+  }
+
+  @override
   Future<void> close() {
     final closed = _closed;
     if (closed != null) return closed;
@@ -329,3 +352,18 @@ Future<String> _chapterTextRange(
   int start,
   int end,
 ) => h.run(() => nativeChapterTextRange(doc, chapter, start, end));
+Future<List<SearchHit>> _search(
+  HelperIsolate h,
+  int doc,
+  String query,
+  int maxHits,
+) => h.run(() => nativeSearch(doc, query, maxHits));
+Future<List<RawOutlineEntry>> _outline(HelperIsolate h, int doc) =>
+    h.run(() => nativeOutline(doc));
+
+/// The book's table of contents as libreader returns it: targets are chapter-text positions
+/// (layout-independent), levels start at 0, entries in reading order of the outline tree. Not public
+/// API: `BookDocument.outline()` (contract: `List<OutlineItem>`, whose `Anchor` needs a book id the
+/// document does not know) waits on harness/proposals/109-outline-book-id.md.
+Future<List<RawOutlineEntry>> debugRawOutline(BookDocument doc) =>
+    (doc as _NativeBookDocument)._rawOutline();
