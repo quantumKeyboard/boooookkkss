@@ -3,7 +3,7 @@ id: 106
 title: "Tracer bullet: show page 1 of an EPUB and a PDF on Windows"
 phase: 1
 type: feature
-status: in-progress
+status: done
 labels: [app, windows]
 milestone: M1
 blocked_by: [105]

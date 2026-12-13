@@ -82,7 +82,7 @@
       "acceptance": [
         "integration test opens an EPUB and a PDF and shows page 1 on Windows"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-ENG-05",
