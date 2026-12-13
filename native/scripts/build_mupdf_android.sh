@@ -10,6 +10,8 @@
 #   native/prebuilt/obj/android-<abi>/              intermediate objects
 #
 # NDK discovery: $ANDROID_NDK_HOME, else the highest version under $ANDROID_SDK_ROOT (or $ANDROID_HOME)/ndk.
+# These may be in Windows form (C:\...\sdk or C:/.../sdk); they are normalised to forward slashes.
+# --clean builds into fresh directories and replaces the libs and objects only if the build succeeds.
 #
 # Why MuPDF's own Makefile and not platform/java/Android.mk (ndk-build)? Android.mk hard-codes
 # -DTOFU_NOTO/-DTOFU_CJK/-DTOFU_SIL and only compiles the URW fonts, i.e. no Noto fallback fonts at all.
@@ -28,15 +30,46 @@ for arg in "$@"; do
   case "$arg" in
     --debug) build="debug" ;;
     --clean) clean=1 ;;
-    -h|--help) sed -n '2,12p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help) sed -n '2,14p' "${BASH_SOURCE[0]}"; exit 0 ;;
     -*) echo "unknown option: $arg" >&2; exit 2 ;;
-    *) abis+=("$arg") ;;
+    arm64-v8a|x86_64) abis+=("$arg") ;;
+    *) echo "unsupported ABI: $arg (supported: arm64-v8a x86_64)" >&2; exit 2 ;;
   esac
 done
 [ ${#abis[@]} -gt 0 ] || abis=(arm64-v8a x86_64)
 
 [ -f "$mupdf/Makefile" ] || {
   echo "third_party/mupdf is empty. Run: git submodule update --init --recursive" >&2; exit 1; }
+
+# The Makefile regenerates generated/*.c (some of which upstream tracks), which would leave the submodule
+# "modified" in the parent repo. The objects are already built, so restore the pinned state of tracked files.
+# Also drop a half-staged lib directory and, after a failed --clean build, put the previous objects back.
+# Runs on every exit, success or failure, and keeps the real exit code.
+staging=()
+aside_obj=""
+on_exit() {
+  local rc=$?
+  git -C "$mupdf" checkout -q -- generated 2>/dev/null || true
+  git -C "$mupdf" update-index -q --refresh >/dev/null 2>&1 || true
+  if [ ${#staging[@]} -gt 0 ]; then rm -rf "${staging[@]}"; fi
+  if [ -n "$aside_obj" ] && [ -d "$aside_obj.old" ]; then
+    rm -rf "$aside_obj"
+    mv "$aside_obj.old" "$aside_obj"
+  fi
+  exit "$rc"
+}
+trap on_exit EXIT
+
+# --- normalise Windows paths ------------------------------------------------------------------------
+# A Windows-form path (C:\Users\...\sdk), as inherited from the user environment, reaches make's /bin/sh
+# and loses its backslashes. Convert to mixed form (C:/Users/.../sdk), which bash, make and clang all accept.
+to_fwd() {
+  if [ -z "$1" ]; then printf '%s' ""; return; fi
+  if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "${1//\\//}"; fi
+}
+ANDROID_NDK_HOME="$(to_fwd "${ANDROID_NDK_HOME:-}")"
+ANDROID_SDK_ROOT="$(to_fwd "${ANDROID_SDK_ROOT:-}")"
+ANDROID_HOME="$(to_fwd "${ANDROID_HOME:-}")"
 
 # --- locate the NDK ---------------------------------------------------------------------------------
 ndk="${ANDROID_NDK_HOME:-}"
@@ -69,7 +102,6 @@ else
 fi
 
 jobs="$(nproc 2>/dev/null || echo 4)"
-trap 'restore_submodule' EXIT
 
 # MuPDF's Makefile writes generated font/hyphenation sources to third_party/mupdf/generated/. Upstream only
 # ignores part of that directory (generated/resources/hyphen/ is not), which would leave the submodule dirty.
@@ -93,8 +125,15 @@ for abi in "${abis[@]}"; do
   out_rel="../../native/prebuilt/obj/android-$abi"
   out_abs="$root/native/prebuilt/obj/android-$abi"
   dest="$root/native/prebuilt/android/$abi"
-  [ "$clean" = 1 ] && rm -rf "$out_abs" "$dest"
-  mkdir -p "$out_abs" "$dest"
+  new_dest="$root/native/prebuilt/android/$abi.new"
+  if [ "$clean" = 1 ]; then
+    # Move the old objects aside (on_exit puts them back if the build fails) and build into an empty OUT.
+    # Building in place, not in a renamed temp dir, keeps the paths inside make's .d files correct.
+    rm -rf "$out_abs.old"
+    if [ -d "$out_abs" ]; then mv "$out_abs" "$out_abs.old"; fi
+    aside_obj="$out_abs"
+  fi
+  mkdir -p "$out_abs"
 
   echo "== MuPDF $abi ($target) =="
   # OS=android: the host OS (e.g. Windows_NT from the environment) must not select host-specific rules.
@@ -107,15 +146,15 @@ for abi in "${abis[@]}"; do
       HAVE_GLUT=no HAVE_X11=no HAVE_LIBCRYPTO=no HAVE_OBJCOPY=no \
       XCFLAGS="$xcflags")
 
-  cp -f "$out_abs/libmupdf.a" "$out_abs/libmupdf-third.a" "$dest/"
+  # The build succeeded. Stage the libs next to dest, then swap them in.
+  staging+=("$new_dest")
+  rm -rf "$new_dest"
+  mkdir -p "$new_dest"
+  cp -f "$out_abs/libmupdf.a" "$out_abs/libmupdf-third.a" "$new_dest/"
+  rm -rf "$dest"
+  mv "$new_dest" "$dest"
+  if [ "$clean" = 1 ]; then rm -rf "$out_abs.old"; aside_obj=""; fi
   echo "-> $dest: $(ls "$dest" | tr '\n' ' ')"
 done
-
-# The Makefile regenerates generated/*.c (some of which upstream tracks), which would leave the submodule
-# "modified" in the parent repo. The objects are already built, so restore the pinned state of tracked files.
-restore_submodule() {
-  git -C "$mupdf" checkout -q -- generated 2>/dev/null || true
-  git -C "$mupdf" update-index -q --refresh || true
-}
 
 echo "NDK $ndk_version, API $api: done."

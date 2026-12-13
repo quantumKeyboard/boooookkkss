@@ -3,7 +3,7 @@ id: 111
 title: "Android MuPDF build script: Windows path normalisation and safe failure path"
 phase: 1
 type: chore
-status: todo
+status: done
 labels: [native, android, bug]
 milestone: M1
 blocked_by: []
@@ -23,10 +23,10 @@ modules: [libreader]
 - docs/adr/0002-mupdf-agpl.md ("Pinned version")
 
 ## Tasks
-- [ ] D1: normalise `ANDROID_NDK_HOME`, `ANDROID_SDK_ROOT` and `ANDROID_HOME` to forward-slash form (`cygpath -m` when available) before any
+- [x] D1: normalise `ANDROID_NDK_HOME`, `ANDROID_SDK_ROOT` and `ANDROID_HOME` to forward-slash form (`cygpath -m` when available) before any
       path reaches make. Accept both `C:\…` and `C:/…` input.
-- [ ] D2: define `restore_submodule` before `trap … EXIT`, so the script exits with the real failure code and always restores the submodule.
-- [ ] D2: `--clean` builds into a temp directory and replaces `native/prebuilt/android/<abi>/` only after the build succeeds.
+- [x] D2: define `restore_submodule` before `trap … EXIT`, so the script exits with the real failure code and always restores the submodule.
+- [x] D2: `--clean` builds into a temp directory and replaces `native/prebuilt/android/<abi>/` only after the build succeeds.
 
 ## Acceptance
 - With `ANDROID_SDK_ROOT='C:\Users\shind\AppData\Local\Android\sdk'` (backslashes) and `ANDROID_NDK_HOME` unset,
