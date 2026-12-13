@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'dev/engine_probe_screen.dart';
 
 void main() {
   runApp(const BoooookkkssApp());
@@ -10,9 +13,13 @@ class BoooookkkssApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
       title: 'boooookkkss',
-      home: Scaffold(body: Center(child: Text('boooookkkss'))),
+      home: const Scaffold(body: Center(child: Text('boooookkkss'))),
+      routes: {
+        // Dev-only tools, never in release builds.
+        if (!kReleaseMode) engineProbeRoute: buildEngineProbeRoute,
+      },
     );
   }
 }
