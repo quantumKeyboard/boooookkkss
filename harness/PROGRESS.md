@@ -382,3 +382,34 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
     in `find_in` were not re-reviewed (a second round could not PASS while outline() is blocked). The cover fallback
     for a later page that throws is not exercised by any test.
   - Full `bash scripts/verify.sh` re-run after all edits: OK.
+
+## 2026-12-13 20:37 · T110 Spike: tall-page continuous layout vs paged + offset table
+- Did: wrote `docs/adr/0009-continuous-layout.md`. The decision is to **fall back**: pagination at the viewport
+  size, plus a page-offset table built lazily per chapter. Continuous scroll stacks the pages, cropped to their
+  content. Tall pages are not adopted.
+  - New `native/libreader/tests/lr_bench.c`, a test-build-only executable (EXCLUDE_FROM_ALL, not in CTest).
+    Modes: `run`, `makeepub` (same text as one `<p>`-per-paragraph spine item) and `maketxt`.
+  - New `native/scripts/bench_layout.sh` builds the bench in Release and runs 13 configurations. Raw output goes to
+    `native/libreader/build/bench/`.
+- Verified: `bash scripts/verify.sh`, `--native` (46/46), and `bash native/scripts/bench_layout.sh`.
+  - Reviewer: round 1 FIX, two wrong claims in the ADR:
+    - The "superlinear" result was really MuPDF's TXT `<pre>` giant-block path. The new one-chapter EPUB shows
+      linear text cost.
+    - "No float problem" was false: 43 pt of drift on a later tall page at 1e6.
+  - Round 2 PASS after a re-measure and rewrite. Should-fixes applied. F-ENG-07 → passes.
+- Decisions:
+  - Fallback, because:
+    - layout costs the same at any height;
+    - forced page breaks leave ~99,600 pt blank pages;
+    - `lr_page_size` returns the layout height, not the content height;
+    - float drift on later tall pages;
+    - first-tile cost and memory grow with chapter length (141 ms vs 3.8 ms; peak 77 vs 22 MB on a one-chapter book).
+  - One layout signature serves both scroll and paged mode. 3000 pt bounded pages gave no clear gain.
+- Next session should know:
+  - **The reference layout is a tall page.** `lr_text.c` uses `LR_REF_PAGE_W/H = 100000`. On a `.txt` book (one
+    `<pre>`), `lr_chapter_length` takes 8.6–12.7 s (Release, desktop); EPUBs take ~0.33 s. Fixing it changes chapter
+    offsets, so decide before Phase 3 persists anchors, or drop TXT (DESIGN §3 lists it "to verify").
+  - `libreader.h`'s `page_height_pt` comment ("use a very large value for tall page") is now wrong advice (FINAL).
+    Fix it at the next allowed contract edit.
+  - DESIGN §8.3 rule 1 is superseded by ADR 0009. Phase 3's reader uses rule 2 (the `layout_cache` table).
+  - Numbers are desktop Release. Re-measure on the S25+ before M3.
