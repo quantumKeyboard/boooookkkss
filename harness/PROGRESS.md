@@ -375,3 +375,10 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
   - A stale test process from an earlier session held `packages/reader_ffi/build/libreader-counting/Release/libreader.dll`
     (LNK1104). I renamed it to `libreader.dll.stale` (git-ignored build dir). If LNK1104 comes back, look for leftover
     flutter_tester processes.
+- Addendum (T109, after the advisor check):
+  - Added C test `outline_of_a_pdf_targets_mid_page`. A synthetic PDF's `/XYZ` destination between two lines targets
+    offset 12 (an ignored y would give 0, a flipped y 23), so the fixed-layout y space is verified. 46 C tests green.
+  - The reviewer saw the code before its should-fixes. `render_fitted`, the cover fallback loop and the in-loop fold
+    in `find_in` were not re-reviewed (a second round could not PASS while outline() is blocked). The cover fallback
+    for a later page that throws is not exercised by any test.
+  - Full `bash scripts/verify.sh` re-run after all edits: OK.

@@ -135,6 +135,7 @@ set(LR_TEST_CASES
   chapter_text_is_stable_across_layouts
   outline_validates_arguments
   outline_of_fixtures
+  outline_of_a_pdf_targets_mid_page
   outline_of_an_epub_is_stable_across_layouts
   search_validates_arguments
   search_matches_chapter_text

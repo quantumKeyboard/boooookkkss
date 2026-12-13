@@ -2352,6 +2352,43 @@ static void outline_of_fixtures(void) {
   check_all_released();
 }
 
+/* A fixed-layout destination's y is in the same space as the text boxes: write_text_pdf's page ("Hello World" at
+ * PDF baseline 150, "Second line" at 110) with one entry whose /XYZ top (130) is between the lines targets the 'S'
+ * of "Second" (offset 12). Ignoring y would give 0, a flipped y 23 (the chapter length). */
+static void outline_of_a_pdf_targets_mid_page(void) {
+  init_or_die();
+  static char path[1024];
+  const char* pdf =
+      "%PDF-1.4\n"
+      "1 0 obj <</Type /Catalog /Pages 2 0 R /Outlines 7 0 R>> endobj\n"
+      "2 0 obj <</Type /Pages /Kids [3 0 R] /Count 1>> endobj\n"
+      "3 0 obj <</Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R"
+      " /Resources <</Font <</F1 6 0 R>>>>>> endobj\n"
+      "4 0 obj <</Length 80>> stream\n"
+      "BT /F1 12 Tf 20 150 Td (Hello  World) Tj 0 -40 Td (Second line) Tj ET\n"
+      "endstream endobj\n"
+      "6 0 obj <</Type /Font /Subtype /Type1 /BaseFont /Helvetica>> endobj\n"
+      "7 0 obj <</Type /Outlines /First 8 0 R /Last 8 0 R /Count 1>> endobj\n"
+      "8 0 obj <</Title (Second) /Parent 7 0 R /Dest [3 0 R /XYZ 0 130 0]>> endobj\n"
+      "trailer <</Root 1 0 R>>\n%%EOF\n";
+  snprintf(path, sizeof path, "%s/outline.pdf", LR_TEST_TMP_DIR);
+  CHECK(write_file(path, pdf, strlen(pdf)));
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(path, &doc), LR_OK);
+  if (!doc) return;
+  check_chapter_text(doc, 0, "Hello World\nSecond line");
+  lr_outline o = checked_outline(doc, "outline.pdf");
+  CHECK(o.count == 1);
+  if (o.count == 1) {
+    printf("  \"%s\" -> chapter %d offset %d\n", o.items[0].title, (int)o.items[0].chapter, (int)o.items[0].offset);
+    CHECK(strcmp(o.items[0].title, "Second") == 0 && o.items[0].chapter == 0 && o.items[0].offset == 12);
+  }
+  lr_free_outline(&o);
+  lr_doc_close(doc);
+  lr_shutdown();
+  check_all_released();
+}
+
 /* F-ENG-08: an EPUB's outline has entries, each targets text starting with its title's first word, and the targets
  * do not depend on the layout. */
 static void outline_of_an_epub_is_stable_across_layouts(void) {
@@ -2560,6 +2597,7 @@ static const test_case k_cases[] = {
   {"chapter_text_is_stable_across_layouts", chapter_text_is_stable_across_layouts},
   {"outline_validates_arguments", outline_validates_arguments},
   {"outline_of_fixtures", outline_of_fixtures},
+  {"outline_of_a_pdf_targets_mid_page", outline_of_a_pdf_targets_mid_page},
   {"outline_of_an_epub_is_stable_across_layouts", outline_of_an_epub_is_stable_across_layouts},
   {"search_validates_arguments", search_validates_arguments},
   {"search_matches_chapter_text", search_matches_chapter_text},
