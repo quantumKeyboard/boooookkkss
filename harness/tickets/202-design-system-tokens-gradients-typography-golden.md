@@ -3,7 +3,7 @@ id: 202
 title: "design_system: tokens, gradients, typography, golden infra"
 phase: 2
 type: feature
-status: todo
+status: done
 labels: [design]
 milestone: M2
 blocked_by: [201]
@@ -22,12 +22,12 @@ The token layer and a golden-test setup that loads the real fonts.
 - docs/design/VISUAL_SPEC.md
 
 ## Tasks
-- [ ] New packages (fonts, Riverpod, …): run the `dependency-vetting` skill and ask the owner before adding. In `app/` and
+- [x] New packages (fonts, Riverpod, …): run the `dependency-vetting` skill and ask the owner before adding. In `app/` and
       `design_system`, import `package:material_ui/material_ui.dart`, never `package:flutter/material.dart`.
-- [ ] Bundle OFL fonts (Oswald, Cormorant Garamond, Manrope, Andada Pro, Lora, Literata, Raleway, OpenDyslexic) with licence files; vet sources (Google Fonts / official repos).
-- [ ] `tokens.dart`, `gradients.dart`, `typography.dart`, `app_theme.dart`.
-- [ ] Golden test helper that loads bundled fonts (so goldens show real type) and renders on `ink`.
-- [ ] Unit test asserting every token equals DESIGN §6.1.
+- [x] Bundle OFL fonts (Oswald, Cormorant Garamond, Manrope, Andada Pro, Lora, Literata, Raleway, OpenDyslexic) with licence files; vet sources (Google Fonts / official repos).
+- [x] `tokens.dart`, `gradients.dart`, `typography.dart`, `app_theme.dart`.
+- [x] Golden test helper that loads bundled fonts (so goldens show real type) and renders on `ink`.
+- [x] Unit test asserting every token equals DESIGN §6.1.
 
 ## Acceptance
 - F-DS-01 acceptance met.

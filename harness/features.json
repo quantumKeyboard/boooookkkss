@@ -134,7 +134,7 @@
         "tokens match DESIGN \u00a76.1 values exactly (unit test)",
         "Oswald, Cormorant Garamond, Manrope and reader fonts load in golden tests"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-DS-02",

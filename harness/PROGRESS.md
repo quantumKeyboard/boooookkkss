@@ -519,3 +519,18 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   sidebar fixed at 248 dp (no rail); tab-bar active pill and Library logo mark kept.
 - Next session should know: F-DS-04's "approved mockups" step = owner checks against VISUAL_SPEC at M2 (features.json
   wording can't change). T203 must switch `probePaperRgba` to the Paper theme.
+
+## 2026-12-14 · T202 design_system: tokens, gradients, typography, golden infra
+- Did: `BkColors/BkRadii/BkSpacing/BkShadows/BkMotion/BkSizes` (tokens.dart), `BkGradients` (brand, brandVertical, hero),
+  `BkText` roles + `BkFonts` + `ReaderFont(s)` (typography.dart), `BkTheme.dark()/light()` stub, `package:design_system/testing.dart`
+  (`loadDesignSystemFonts`, `GoldenSurface`, `goldenApp`). Eight OFL families bundled in `assets/fonts/` with licences and
+  `SOURCES.md` (upstream path, pinned commit, SHA-256). Type-specimen golden checked by eye.
+- Verified: `bash scripts/verify.sh --changed` (33 tests). The colour test parses the §6.1 table out of `docs/DESIGN.md`.
+  F-DS-01 flipped to passing.
+- Decisions: fonts are variable (wght axis via `fontVariations` as well as `fontWeight`), OpenDyslexic static; Barlow Condensed
+  not bundled (DESIGN names it only as a fallback; owner OK'd). Roles carry no colour. Added `material_ui: ^1.1.0` to
+  design_system (same constraint as app, already in the repo); no new packages otherwise. Fonts vetted with the
+  dependency-vetting skill and approved by the owner: Google Fonts official repo + antijingoist/opendyslexic (both OFL).
+- Next session should know: font families resolve as `packages/design_system/<Family>`; `loadDesignSystemFonts` tries the
+  dependent-package asset key first, then the package's own, but the dependent path is untested until T206 (app goldens).
+  The gallery `example/` dir is excluded from `verify.sh`'s package list. Literata's `opsz` axis is left at its default.
