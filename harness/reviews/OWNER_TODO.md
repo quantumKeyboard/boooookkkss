@@ -16,3 +16,16 @@ Items only the owner can do. The supervising session adds to this list as phases
 - minSdk 26 lands with ticket 107.
 - `fixtures/SOURCES.md` accepted: Project Gutenberg public domain + CC0 generated files.
 - Android device checks before Phase 9 run on the emulator; the S25+ is needed only for the local-LLM recap tests (Phase 9).
+
+## From M1 (2026-12-14, phase 1 closed in an interactive session; the loop is retired, see `prompts.md`)
+- [ ] Look at a book on the laptop: `cd app && flutter run -d windows`, tap **Engine probe (dev)**, tap each fixture.
+- [ ] Same on the S25+ (USB debugging): `cd app && flutter run -d <device-id>`. When it shows page 1 of the EPUB and
+      the PDF, flip `F-ENG-05` `passes` to true (its only unverified step) and commit.
+- [ ] Decide proposals 108 and 110 (stale wording in FINAL docs: `docs/modules/libreader.md` "Text", DESIGN §7.3 and
+      §8.3 rule 1, the `page_height_pt` comment in `libreader.h`). The session was not allowed to edit FINAL docs.
+      Approve them in the Phase 2 or 3 chat and the agent applies them.
+- [ ] Decide TXT support before Phase 3 persists anchors: the chapter-text reference layout costs 8.6–12.7 s per
+      `.txt` chapter (ADR 0009). Either change the reference layout or drop TXT (DESIGN §3 says "to verify").
+- [ ] Reopen if you disagree: proposal 109 was applied by the session (`BookDocument.outline({required String bookId})`
+      in the FINAL `docs/modules/reader_ffi.md`), as its recommended option.
+- [ ] Push `main` when you're happy with it.

@@ -1,5 +1,9 @@
 # The build harness
 
+> **2026-12-14: the loop is retired.** The project is now built in interactive chats, one phase per chat: see
+> `prompts.md` at the repo root. `loop.sh`, `prompts/worker.md` and `models.conf` stay for reference; tickets,
+> `features.json`, `PROGRESS.md`, hooks, the reviewer and the evaluator are all still used.
+
 ```
 OUTER LOOP  per milestone  · owner      /milestone-review → evaluator → owner checklist → /feedback or /new-phase
 MIDDLE LOOP per ticket     · loop.sh    fresh `claude -p` session: orient → pick ticket → TDD → verify → reviewer → commit → log

@@ -12,4 +12,4 @@ The owner accepted milestone M<current phase>.
    each naming its module spec(s) and the feature ids it advances. The last ticket is the milestone ticket
    (`type: milestone`, `blocked_by` all others).
 4. Check every feature of this phase in `features.json` is covered by at least one ticket.
-5. Commit `Phase <n>: specs finalised + tickets`. Tell the owner: run `bash harness/loop.sh`.
+5. Commit `Phase <n>: specs finalised + tickets`. Then continue with the first ticket (per-ticket routine in `prompts.md`).

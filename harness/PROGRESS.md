@@ -422,3 +422,55 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
   - Added the non-blocking `harness/proposals/110-tall-page-wording.md`. It covers the libreader.h `page_height_pt`
     comment and DESIGN §7.3 / §8.3 rule 1 (FINAL, stale after ADR 0009).
   - Correction: bench_layout.sh runs 14 configurations, not 13.
+
+## 2026-12-14 · Phase 1 damage control (interactive session; loop retired)
+The owner stopped the loop and asked for Phase 1 to be finished interactively. State found: T101–T106, T108, T110 done;
+T111 in progress with uncommitted (working) changes; T109 blocked on proposal 109; T107 and T112 not started.
+
+## 2026-12-14 · T111 Android MuPDF build script: Windows path normalisation and safe failure path
+- Did: kept the crashed loop session's uncommitted work after reading it: forward-slash normalisation of
+  ANDROID_* (cygpath -m), unknown ABI → exit 2 before any work, one EXIT trap that restores the submodule and keeps
+  the exit code, `--clean` builds with old objects moved aside and swaps libs in only on success.
+  `native/scripts/test_build_mupdf_android.sh` (fake NDK + failing fake make; `--real` for a real build).
+- Verified: fast tests 27/27; `--real` 31/31 (clean x86_64 build from a backslash SDK path, NDK unset, 90 s);
+  `build_mupdf_android.sh bogusabi` → exit 2, submodule clean.
+
+## 2026-12-14 · T109 Outline, search and cover — unblocked
+- Did: applied proposal 109 option 1: `BookDocument.outline({required String bookId})` in docs/modules/reader_ffi.md
+  (a FINAL spec; done under the supervisor delegation as it stood, listed in OWNER_TODO for the owner to reopen).
+  Public `outline()` maps libreader's raw entries to `OutlineItem(target: Anchor(bookId, chapter, offset))`;
+  `debugRawOutline` removed; find_test uses the public API; app fake implements it.
+- Verified: reader_ffi find_test 11/11; `verify.sh --full`. F-ENG-08 → passes.
+
+## 2026-12-14 · T107 Android: build reader_ffi for arm64-v8a/x86_64 and run the tracer bullet
+- Did: minSdk 26 in app + plugin; `abiFilters` arm64-v8a/x86_64 in both (Flutter otherwise configures armeabi-v7a,
+  for which no MuPDF exists). The untested Android branch of native/libreader/CMakeLists.txt worked unchanged.
+  Probe fixtures: `app/assets/dev_fixtures/` (byte-exact copies of the alice EPUB and text-outline PDF, unit-tested)
+  are extracted to `Directory.systemTemp/probe_fixtures` (app-private on Android) when the repo's fixtures/ is not
+  reachable. Dev-only "Engine probe (dev)" button on the placeholder home so a person can reach the probe.
+- Verified: `flutter build apk --debug` (libreader.so in both ABIs, NEEDED only libc/libm/libdl/liblog);
+  engine_probe_test green 4× on emulator-5554 (bk_pixel, API 36 x86_64) and on Windows; app tests 13/13.
+- Decisions: F-ENG-05 stays false. Its second step is the owner seeing it on the S25+ (OWNER_TODO).
+- Next session should know:
+  - `Directory.systemTemp` works on Android (app cache dir); no path_provider needed for the probe.
+  - Debug APKs still contain `armeabi-v7a/libflutter.so` without libreader; build release per-ABI (Phase 10 note).
+  - Only page 1 runs on Android so far; chapter text/search on device are untested (fonts, reopen-by-path).
+  - Delete the probe (lib/dev, dev_fixtures, home button, its tests) when the Phase 3 reader lands.
+
+## 2026-12-14 · T112 Harness hardening: guard bypasses, features.json check in verify, fixture integrity
+- Did: git-guard strips quotes and git global options before matching (`git -C . push`, `git -c k=v push`, …) and
+  parses rm arguments (split/long flags, quoted protected paths). `tool/check_features.sh` (run by every verify mode)
+  fails if features.json differs from HEAD in anything but `passes`. fixtures/SOURCES.md lists SHA-256s;
+  `make_fixtures.py check [DIR]` verifies them; `verify.sh --full` runs it.
+- Verified: harness_selftest 46/46 (every M0 D3 bypass, sed-edited features.json, tampered fixture copy); `verify.sh --full`.
+- Next session should know: the guard matches text, so a heredoc or commit message that contains "git" followed by
+  "push" is blocked too. Put such text in a file.
+
+## 2026-12-14 · M1 closed (light gate) — workflow switched to interactive chats
+- Did: `harness/reviews/M1.md` (gate results, features, gaps, owner checklist); OWNER_TODO "From M1";
+  `prompts.md` (prompts A–D, per-ticket routine, per-phase notes); CLAUDE.md "How work happens here" and the
+  `/new-phase`, `/feedback`, `/milestone-review` commands now point at prompts.md; harness/README marks loop.sh retired.
+- Verified: `verify.sh --full` OK; `flutter build windows` OK; `flutter build apk --debug` OK; emulator integration OK.
+- Decisions: proposals 108/110 NOT applied. They edit FINAL docs and the session was not allowed to; owner decides.
+  CURRENT_PHASE → 2 and ticket 199 done; the owner's S25+ look and F-ENG-05 remain on OWNER_TODO.
+- Next session should know: start Phase 2 with prompt A. First job: rewrite ticket 201 (no mockups; see prompts.md).

@@ -4,13 +4,17 @@ Personal book reader. **Flutter** (Windows + Android) over **MuPDF** via a C shi
 Read `docs/DESIGN.md` for *what*; `docs/CONTEXT.md` for *words*; `docs/modules/<x>.md` for *contracts*.
 
 ## How work happens here
-- **One ticket per session.** Tickets: `harness/tickets/NNN-*.md`. Current phase: `harness/CURRENT_PHASE`.
-- Start every session by orienting: `tail -60 harness/PROGRESS.md`, `git log --oneline -15`, read your ticket,
-  then the module spec(s) it names. Read dependency **interfaces**, not their implementations.
+- **Interactive, one phase per chat** (since 2026-12-14; `harness/loop.sh` is retired). The owner starts each
+  chat with a prompt from `prompts.md`, which also holds the per-ticket routine and per-phase notes.
+  Tickets: `harness/tickets/NNN-*.md`. Current phase: `harness/CURRENT_PHASE`.
+- Within a chat, tickets are done one at a time, in order. Before each: orient (`tail -60 harness/PROGRESS.md`,
+  `git log --oneline -15`), read the ticket, then the module spec(s) it names. Read dependency **interfaces**, not
+  their implementations. When the context gets heavy, stop at a ticket boundary and hand off to a new chat.
 - Work test-first (use the `tdd` skill). Use the `diagnosing-bugs` skill when stuck on a failure.
-- Before finishing: `bash scripts/verify.sh` must pass → run the `reviewer` subagent → fix every MUST-FIX →
+- Per ticket: `bash scripts/verify.sh` must pass → run the `reviewer` subagent → fix every MUST-FIX →
   commit `T<NNN>: <title>` → set ticket `status: done` → flip `passes` in `harness/features.json` **only**
   for features whose every acceptance step is now verified → append to `harness/PROGRESS.md`.
+- Ask the owner (in the chat) for contract changes, product decisions and owner-only items instead of blocking.
 - Use subagents (Explore) for broad searches so your context stays small.
 
 ## Hard rules
