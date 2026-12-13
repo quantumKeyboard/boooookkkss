@@ -5,5 +5,6 @@
 - **All colours, fonts, radii, shadows, gradients come from `packages/design_system`.** No hex literals here.
 - Adaptive: Android → floating tab bar + sheets; Windows → sidebar + side panels. Decide by platform + width, not by `Platform.isX` scattered around (use one `FormFactor` provider).
 - The reader is calm: no gradients, minimal motion, teal only for vocab underlines and the size slider.
-- Every screen gets a widget test; designed screens get golden tests compared with `docs/design/mockups/`.
+- Every screen gets a widget test; designed screens get golden tests (approved golden images, checked against `docs/design/VISUAL_SPEC.md`).
+- Import `package:material_ui/material_ui.dart`, never `package:flutter/material.dart` (analyze fails on the old import).
 - Never call FFI or file IO on the UI isolate.

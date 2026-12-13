@@ -506,3 +506,16 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - The owner dropped the per-ticket `reviewer` subagent. Deleted `.claude/agents/reviewer.md`; CLAUDE.md, prompts.md
   (per-ticket routine step 4 is now a self-check of the diff against the ticket) and ADR 0010 updated. The only
   subagent reviews left are the evaluator at M5 and M10.
+
+## 2026-12-14 · T201 Write VISUAL_SPEC.md (no mockups) and check brand assets
+- Did: ticket 201 rewritten (no mockups); `docs/design/VISUAL_SPEC.md` written from DESIGN §6, INSPIRATIONS and the logo
+  (foundations, components, reader-theme data, every screen, shells, golden conventions) and accepted by the owner.
+  `app/CLAUDE.md`: golden rule now "approved golden images vs VISUAL_SPEC" + `package:material_ui` import rule.
+  `docs/modules/design_system.md`: reader-theme rule (CSS never changes what is drawn), stat-tile 12 / cover 8 radii
+  (owner OK), Tests line reworded. Tickets 202/203 updated (vetting + material_ui; CSS test; probe paper colour from Paper theme).
+- Verified: doc-only change; `bash scripts/verify.sh`.
+- Decisions (owner): logo shown only as its full tile (its teal `#0F6F6A` is asset-only, not a token); reader-theme
+  header/surface/accent values as VISUAL_SPEC §4; detail title in hero, Continue straddles the sheet edge; Windows
+  sidebar fixed at 248 dp (no rail); tab-bar active pill and Library logo mark kept.
+- Next session should know: F-DS-04's "approved mockups" step = owner checks against VISUAL_SPEC at M2 (features.json
+  wording can't change). T203 must switch `probePaperRgba` to the Paper theme.

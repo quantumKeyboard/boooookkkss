@@ -22,6 +22,8 @@ The token layer and a golden-test setup that loads the real fonts.
 - docs/design/VISUAL_SPEC.md
 
 ## Tasks
+- [ ] New packages (fonts, Riverpod, …): run the `dependency-vetting` skill and ask the owner before adding. In `app/` and
+      `design_system`, import `package:material_ui/material_ui.dart`, never `package:flutter/material.dart`.
 - [ ] Bundle OFL fonts (Oswald, Cormorant Garamond, Manrope, Andada Pro, Lora, Literata, Raleway, OpenDyslexic) with licence files; vet sources (Google Fonts / official repos).
 - [ ] `tokens.dart`, `gradients.dart`, `typography.dart`, `app_theme.dart`.
 - [ ] Golden test helper that loads bundled fonts (so goldens show real type) and renders on `ink`.
