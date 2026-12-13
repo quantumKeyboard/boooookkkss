@@ -339,3 +339,39 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
 - Correction (T108 entry above): "green 9 runs in a row" overstates it — most of those runs were before the budget fix
   and never reproduced the flake; ~4 green runs after it. The red run's error text was not captured, so the cause is the
   most likely one (a forced 1 µs budget reproduces the exact `(setUpAll) [E]` attribution and the `+49 -1` shape), not proven.
+
+## 2026-12-13 19:55 · T109 Outline, search and cover — BLOCKED (public outline() needs a book id)
+- Did: `lr_outline_get`/`lr_free_outline` and `lr_search`/`lr_free_hits` in new `native/libreader/src/lr_find.c`.
+  Both use chapter-text offsets, so results don't depend on the layout.
+  - Outline: resolved against the reference layout (fixed layout: the document itself). The target is the first
+    character drawn at or below the destination's y. Levels start at 0. An entry without a target borrows its first
+    descendant's target; if none has one, the entry and its subtree are dropped.
+  - Search: per chapter, with the doc mutex held for one chapter at a time. Case is folded 1:1 per UTF-16 unit, and
+    a whitespace run in the query matches `' '` or `'\n'`. Matches don't overlap. Chapters scanned outside the 4-slot
+    cache don't evict the reader's chapters.
+  - Cover: if page 0 is blank, it uses the first non-blank page among the first 4, and keeps page 0 if those fail.
+  - Dart: `BookDocument.search()`. The outline is a native op behind the test-only `debugRawOutline` (not exported).
+- Verified: `bash scripts/verify.sh`, `--native` (45 C tests; 6 new), `--changed`. New `reader_ffi/test/find_test.dart`
+  has 11 tests: every expected.json phrase in EPUB/MOBI/FB2/PDF, upper case, maxHits, layout independence, the PDF and
+  EPUB outlines, and leak counters. The Dart test now checks that the P&P cover is not blank. All 24 libreader.h
+  functions have a C test and a Dart test.
+  - Reviewer: no code MUST-FIX; agreed blocking is right. Applied should-fixes: cover fallback, search without a
+    folded copy, tighter outline thresholds (63/63 and 16/16), and the doc note that PDF search never crosses pages.
+- Decisions:
+  - BLOCKED, not done. The FINAL `outline()` returns `OutlineItem(target: Anchor)`, and `Anchor.bookId` is `books.id`
+    (UUIDv7, DESIGN §11), which a BookDocument never knows. `harness/proposals/109-outline-book-id.md` recommends
+    `outline({required String bookId})`.
+  - F-ENG-08 stays `passes: false`: 3 of its 4 steps are verified, and "outline returns entries" only at C level and
+    through `debugRawOutline`.
+- Next session should know:
+  - To unblock (supervisor): apply the chosen option to docs/modules/reader_ffi.md, then follow "To unblock" in the
+    proposal (about 15 minutes), then flip F-ENG-08. T110/T111/T112 are not blocked by this.
+  - Outline cost: every entry re-extracts its chapter up to the target page, under the doc mutex. A one-chapter book
+    with N TOC entries means N whole-book extractions. P&P takes about 2 s in Debug. Group entries by (chapter, page)
+    before M5.
+  - Outline tests don't yet exercise nested levels, the borrow/drop paths, external links or a mid-page PDF
+    destination: every fixture entry is level 0 at offset 0 or under a heading. Add a nested-outline fixture or
+    synthetic PDF when finishing.
+  - A stale test process from an earlier session held `packages/reader_ffi/build/libreader-counting/Release/libreader.dll`
+    (LNK1104). I renamed it to `libreader.dll.stale` (git-ignored build dir). If LNK1104 comes back, look for leftover
+    flutter_tester processes.
