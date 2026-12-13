@@ -336,3 +336,6 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
   - Chapter-text cache is count-capped (4), not MB-capped; first pageText of a chapter per layout extracts the whole chapter
     under the doc mutex (stalls that doc's tile list builds) — measure on one-chapter books before M5.
   - U+200B counts as whitespace → becomes `' '` in chapter text (stable, but extra spaces in CJK/Thai recap/export).
+- Correction (T108 entry above): "green 9 runs in a row" overstates it — most of those runs were before the budget fix
+  and never reproduced the flake; ~4 green runs after it. The red run's error text was not captured, so the cause is the
+  most likely one (a forced 1 µs budget reproduces the exact `(setUpAll) [E]` attribution and the `+49 -1` shape), not proven.
