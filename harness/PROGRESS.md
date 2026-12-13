@@ -306,3 +306,33 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
   - `material_ui` replaces `package:flutter/material.dart` (deprecated, analyzer infos fail verify) — import it in app/.
   - The integration test needs the Windows runner build (~20 s first time); verify.sh only runs it with `--full`.
   - The probe is temporary: delete `app/lib/dev/` and the route when the Phase 3 reader lands.
+
+## 2026-12-13 19:25 · T108 Text extraction with stable chapter offsets
+- Did: resumed a crashed session's uncommitted T108 work (inspected, kept, finished; T107 is blocked by T111 so 108 was
+  next). `lr_page_text_get`/`lr_free_page_text`/`lr_chapter_length`/`lr_chapter_text_range`/`lr_free_string` in new
+  `native/libreader/src/lr_text.c`; Dart `pageText`/`chapterLength`/`chapterTextRange` on the helper isolate. Chapter text =
+  drawn chars minus whitespace/U+00AD (flow order, layout-independent) + `' '`/`'\n'` separators from a reference layout
+  (fixed: the page; reflowable: a 2nd `fz_document` laid out at 100000×100000 pt, publisher CSS only). Separator glyphs have
+  empty boxes, so a chapter's page glyphs spell its text exactly. Glossary: "Chapter text" in docs/CONTEXT.md.
+- Fixed a flake: an over-1 ms wall-clock root FFI call (`lr_free_pixels`, ~5–20 µs normally) in the tile port handler is
+  reported to the engine's zone = setUpAll's, so render_test failed `(setUpAll) [E]` at random under parallel load
+  (confirmed by forcing a 1 µs budget). Engine suites now run with `hostTestRootFfiBudget` (50 ms, test/support);
+  engine_test's 1 ms test sets/restores the strict budget. Production `rootFfiBudget` unchanged. Host cmake builds are
+  serialised by a file lock (`build/<cfg>.lock`) since test files run in parallel processes.
+- Verified: `bash scripts/verify.sh`, `--native` (39 C tests incl. `lr.chapter_text_is_stable_across_layouts`: long EPUB at
+  12/22 pt + user CSS, 100 sampled glyphs), `--changed` — all OK; reader_ffi suite green 9 runs in a row. Reviewer: PASS.
+  F-ENG-06 → passes.
+- Decisions: libreader.md's "chapter text = concatenation of pages' text" is NOT stable (MuPDF drops wrap spaces / unused
+  soft hyphens). Implemented the stable definition without editing the FINAL spec; non-blocking wording proposal in
+  `harness/proposals/108-chapter-text-definition.md` (reviewer ruled it contradicts only internal-design prose, not the
+  header/interface). Supervisor should apply it at the phase transition.
+- Next session should know:
+  - The reference doc reopens the book by `doc->path`: on Android/SAF books must be opened from a stable app-private copy,
+    or every reflowable `pageText` fails with LR_E_INTERNAL (relevant to T107 and import tickets).
+  - Theme/user CSS must never change WHAT is drawn (display:none, generated content, text-transform) — page text then fails
+    loudly. Put that rule where theme CSS is written (design_system / layout tickets).
+  - Anchors synced across devices assume the same MuPDF build + fonts (reference lines >~16k chars wrap font-dependently);
+    ADR 0004's quote/prefix/suffix is the fallback.
+  - Chapter-text cache is count-capped (4), not MB-capped; first pageText of a chapter per layout extracts the whole chapter
+    under the doc mutex (stalls that doc's tile list builds) — measure on one-chapter books before M5.
+  - U+200B counts as whitespace → becomes `' '` in chapter text (stable, but extra spaces in CJK/Thai recap/export).
