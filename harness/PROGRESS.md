@@ -501,3 +501,8 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `bash scripts/verify.sh` (incl. hook self-test 60/60) and `--native` (46/46) OK.
 - Next session should know: start Phase 2 with its prompt in prompts.md. TXT support is still an open owner decision
   (the Phase 3 prompt asks).
+
+## 2026-12-14 · Owner decision: no per-ticket reviewer
+- The owner dropped the per-ticket `reviewer` subagent. Deleted `.claude/agents/reviewer.md`; CLAUDE.md, prompts.md
+  (per-ticket routine step 4 is now a self-check of the diff against the ticket) and ADR 0010 updated. The only
+  subagent reviews left are the evaluator at M5 and M10.

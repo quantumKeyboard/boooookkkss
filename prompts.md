@@ -258,7 +258,7 @@ Phase-specific:
    routine. Tell me in one line which ticket you start, and at the end of each what was verified.
 4. **Ask me** (in the chat) when a FINAL contract must change (write `harness/proposals/<ticket>-<slug>.md` first
    and show it to me), when a product decision is needed, when something only I have is needed (a device, an
-   account, an asset), or when a ticket fails review three times.
+   account, an asset), or when a ticket is still failing after three serious attempts.
 5. **Context.** After each ticket, judge whether there is room for the next one. If not: finish the ticket, make sure
    PROGRESS.md says exactly where things stand, and tell me to open a new chat with "Continue a phase".
 6. When only the milestone ticket is left, **close the phase**.
@@ -271,7 +271,7 @@ Phase-specific:
    Stay inside the ticket's scope and its "Out of scope" list.
 3. Verify: `bash scripts/verify.sh` (plus `--native` if native/ changed) and every command in the ticket's "Verify"
    section. Check platform behaviour on the platform (Windows run, or the emulator for Android).
-4. Review: run the `reviewer` subagent on the ticket. Fix every MUST-FIX, re-verify, re-review (max 3 rounds).
+4. Before committing, re-read your own diff against the ticket's Acceptance and "Out of scope" (no review subagent).
 5. Close out:
    - commit the work: `T<NNN>: <ticket title>`;
    - set the ticket `status: done` and tick its tasks; in `harness/features.json` flip `passes` to true **only** for

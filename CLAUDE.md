@@ -12,7 +12,7 @@ Read `docs/DESIGN.md` for *what*; `docs/CONTEXT.md` for *words*; `docs/modules/<
   `git log --oneline -15`), read the ticket, then the module spec(s) it names. Read dependency **interfaces**, not
   their implementations. When the context gets heavy, stop at a ticket boundary and hand off to a new chat.
 - Work test-first (use the `tdd` skill). Use the `diagnosing-bugs` skill when stuck on a failure.
-- Per ticket: `bash scripts/verify.sh` must pass → run the `reviewer` subagent → fix every MUST-FIX →
+- Per ticket: `bash scripts/verify.sh` must pass (no per-ticket review subagent; ADR 0010) →
   commit `T<NNN>: <title>` → set ticket `status: done` → flip `passes` in `harness/features.json` **only**
   for features whose every acceptance step is now verified → append to `harness/PROGRESS.md`.
 - Ask the owner (in the chat) for contract changes, product decisions and owner-only items instead of blocking.
