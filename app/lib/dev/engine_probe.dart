@@ -171,12 +171,16 @@ Future<List<String>> locateProbeFixtures({
     final dir = Directory(
       extractTo ?? '${Directory.systemTemp.path}/probe_fixtures',
     )..createSync(recursive: true);
-    final paths = [
-      for (final (name, data) in files)
-        (File('${dir.path}/$name')
-              ..writeAsBytesSync(data.materialize().asUint8List(), flush: true))
-            .path,
-    ];
+    final paths = <String>[];
+    for (final (name, data) in files) {
+      final file = File('${dir.path}/$name');
+      final bytes = data.materialize().asUint8List();
+      // libreader may still hold an earlier copy open and reopen it by path: rewrite only if it differs.
+      if (!file.existsSync() || file.lengthSync() != bytes.length) {
+        file.writeAsBytesSync(bytes, flush: true);
+      }
+      paths.add(file.path);
+    }
     return paths..sort();
   });
 }

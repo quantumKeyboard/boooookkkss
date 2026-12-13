@@ -18,5 +18,5 @@
 *.mobi binary
 # Fixtures are byte-exact test inputs (PDF xref offsets, truncated archives): never normalise them.
 fixtures/** binary
-fixtures/*.md text
-fixtures/*.json text
+fixtures/*.md text diff
+fixtures/*.json text diff

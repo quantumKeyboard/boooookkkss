@@ -129,7 +129,8 @@ for abi in "${abis[@]}"; do
   if [ "$clean" = 1 ]; then
     # Move the old objects aside (on_exit puts them back if the build fails) and build into an empty OUT.
     # Building in place, not in a renamed temp dir, keeps the paths inside make's .d files correct.
-    rm -rf "$out_abs.old"
+    # A run killed mid-build left the only good objects in .old: restore them before moving aside again.
+    if [ -d "$out_abs.old" ]; then rm -rf "$out_abs"; mv "$out_abs.old" "$out_abs"; fi
     if [ -d "$out_abs" ]; then mv "$out_abs" "$out_abs.old"; fi
     aside_obj="$out_abs"
   fi
@@ -151,8 +152,14 @@ for abi in "${abis[@]}"; do
   rm -rf "$new_dest"
   mkdir -p "$new_dest"
   cp -f "$out_abs/libmupdf.a" "$out_abs/libmupdf-third.a" "$new_dest/"
-  rm -rf "$dest"
-  mv "$new_dest" "$dest"
+  # Swap with the old libs kept until the new ones are in place.
+  rm -rf "$dest.prev"
+  if [ -d "$dest" ]; then mv "$dest" "$dest.prev"; fi
+  if ! mv "$new_dest" "$dest"; then
+    if [ -d "$dest.prev" ]; then mv "$dest.prev" "$dest"; fi
+    echo "could not install $dest" >&2; exit 1
+  fi
+  rm -rf "$dest.prev"
   if [ "$clean" = 1 ]; then rm -rf "$out_abs.old"; aside_obj=""; fi
   echo "-> $dest: $(ls "$dest" | tr '\n' ' ')"
 done

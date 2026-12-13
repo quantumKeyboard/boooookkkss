@@ -474,3 +474,15 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Decisions: proposals 108/110 NOT applied. They edit FINAL docs and the session was not allowed to; owner decides.
   CURRENT_PHASE → 2 and ticket 199 done; the owner's S25+ look and F-ENG-05 remain on OWNER_TODO.
 - Next session should know: start Phase 2 with prompt A. First job: rewrite ticket 201 (no mockups; see prompts.md).
+
+## 2026-12-14 · Phase 1 close-out: reviewer findings
+- Reviewer (50a7de5^..972803d): T111 PASS, T107 PASS, T112 PASS; T109 and the cross-cutting MUST-FIX were the missing
+  PROGRESS entries, already written in da75362 (outside the reviewed range).
+- Applied SHOULD-FIXes: git-guard also catches `/usr/bin/git`/`git.exe`, backticks, tabs, quoted option values
+  (`-C "D:/a b"`), `VAR=1`/`env`/`xargs` before rm, and `find <protected> -delete`; `rm -rf ./build` and `~/x` are no
+  longer false positives (self-test 60/60). Build script: restores objects left in `.old` by a killed run; lib swap
+  keeps the old libs until the new ones are in place (`--real` 31/31). Probe doesn't rewrite an extracted fixture
+  of the same size. `.gitattributes`: fixtures/*.md and *.json diff as text.
+- Not done (noted): dev fixtures ship in release until Phase 3 deletes the probe; check_features.sh compares with HEAD,
+  so a non-`passes` change committed together with a flip is not caught later (post-edit hook + reviewer cover it);
+  `git commit -n` is not blocked (no git hooks exist).

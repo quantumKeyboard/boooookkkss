@@ -6,19 +6,29 @@ cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)"
 
 block() { echo "Blocked by git-guard: $1" >&2; exit 2; }
 
-# Normalise before matching: drop quotes ("push", 'fixtures') and git's global options, so that
-# `git -C dir push`, `git -c k=v push` and `git --no-pager -C x push` all read as `git push`.
-norm="$(printf '%s' "$cmd" | tr -d "\"'")"
-while :; do
-  next="$(printf '%s' "$norm" | sed -E \
-    -e 's/(^|[^[:alnum:]_.-])git +(-C|-c|--git-dir|--work-tree|--namespace|--exec-path|--config-env|--super-prefix) +[^ ]+ +/\1git /g' \
-    -e 's/(^|[^[:alnum:]_.-])git +(--[a-z-]+=[^ ]+|--no-pager|--paginate|--bare|--no-replace-objects|--literal-pathspecs|--glob-pathspecs|--noglob-pathspecs|--icase-pathspecs|--no-optional-locks|-P|-p) +/\1git /g')"
-  [ "$next" = "$norm" ] && break
-  norm="$next"
-done
+# Normalise before matching, so that `git -C dir push`, `git -c k=v push`, `/usr/bin/git push`, `git.exe push`
+# and `git --no-pager -C x push` all read as `git push`: tabs become spaces, `.../git(.exe)` becomes `git`, and
+# git's global options are dropped. Two variants: quotes removed ("push" → push) and quoted strings collapsed
+# to one word (-C "D:/a b" → -C Q). Every rule is checked against both.
+normalise() {
+  local s="$1" next
+  s="$(printf '%s' "$s" | tr '\t' ' ' | sed -E 's#(^|[^[:alnum:]_.-])[^ ;&|()`$]*/git(\.exe)?( )#\1git\3#g; s#(^|[^[:alnum:]_.-])git\.exe( )#\1git\2#g')"
+  while :; do
+    next="$(printf '%s' "$s" | sed -E \
+      -e 's/(^|[^[:alnum:]_.-])git +(-C|-c|--git-dir|--work-tree|--namespace|--exec-path|--config-env|--super-prefix) +[^ ]+ +/\1git /g' \
+      -e 's/(^|[^[:alnum:]_.-])git +(--[a-z-]+=[^ ]+|--no-pager|--paginate|--bare|--no-replace-objects|--literal-pathspecs|--glob-pathspecs|--noglob-pathspecs|--icase-pathspecs|--no-optional-locks|-P|-p) +/\1git /g')"
+    [ "$next" = "$s" ] && break
+    s="$next"
+  done
+  printf '%s' "$s"
+}
+unquoted="$(printf '%s' "$cmd" | tr -d "\"'")"
+collapsed="$(printf '%s' "$cmd" | sed -E "s/\"[^\"]*\"/Q/g; s/'[^']*'/Q/g")"
+norms=("$(normalise "$unquoted")" "$(normalise "$collapsed")")
+norm="${norms[0]}"
 
-m() { printf '%s' "$norm" | grep -qE "$1"; }
-m '(^|[;&|( ])git +push([ ;&|)]|$)'               && block "no git push — the owner pushes."
+m() { local n; for n in "${norms[@]}"; do printf '%s' "$n" | grep -qE "$1" && return 0; done; return 1; }
+m '(^|[^[:alnum:]_.-])git +push([ ;&|)`]|$)'      && block "no git push — the owner pushes."
 m 'git +reset +--hard'                           && block "no hard resets. Use git stash or a new commit."
 m 'git +clean +-[a-zA-Z]*f'                      && block "no git clean -f."
 m 'git +(rebase|filter-branch|filter-repo)'      && block "no history rewriting."
@@ -28,12 +38,21 @@ m 'git +submodule +(deinit|update +--remote)'    && block "MuPDF submodule is pi
 m '(--no-verify|--dangerously)'                  && block "bypass flags are not allowed."
 
 # Recursive rm of a protected path, whatever the flag spelling: -rf, -fr, -r -f, -R, --recursive.
-protected='^(/|~|\.|\*|fixtures|harness|docs|third_party)(/.*)?$'
+# Protected: the root, home or current directory themselves, a bare *, and the repo's protected trees.
+protected='^(/|/\*|~|~/|~/\*|\.|\./|\./\*|\*|(\./)?(fixtures|harness|docs|third_party)(/.*)?)$'
+m '(^|[^[:alnum:]_.-])find +(\./)?(fixtures|harness|docs|third_party)(/[^ ]*)?( .*)? -delete' \
+  && block "find -delete in a protected path."
 while IFS= read -r segment; do
   read -ra words <<<"$segment"
   [ "${#words[@]}" -gt 0 ] || continue
+  # Skip what can come before the command itself: VAR=value assignments and wrapper commands (plus their options).
   i=0
-  case "${words[0]}" in sudo|command|builtin|exec|nohup|time) i=1 ;; esac
+  while [ "$i" -lt "${#words[@]}" ]; do
+    case "${words[$i]}" in
+      [A-Za-z_]*=*|sudo|command|builtin|exec|nohup|time|env|nice|xargs|-*) i=$((i + 1)) ;;
+      *) break ;;
+    esac
+  done
   [[ "${words[$i]:-}" == rm || "${words[$i]:-}" == */rm ]] || continue
   recursive=0
   targets=()
