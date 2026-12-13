@@ -1,0 +1,33 @@
+# Regenerate with (from packages/reader_ffi): dart run ffigen --config ffigen.yaml
+# Then: dart format lib/src/bindings.g.dart
+name: LibReaderBindings
+description: |
+  Bindings for native/libreader/include/libreader.h (the FINAL libreader contract).
+
+  Regenerate with `dart run ffigen --config ffigen.yaml`.
+output: 'lib/src/bindings.g.dart'
+headers:
+  entry-points:
+    - '../../native/libreader/include/libreader.h'
+  include-directives:
+    - '../../native/libreader/include/libreader.h'
+functions:
+  include:
+    - 'lr_.*'
+structs:
+  include:
+    - 'lr_.*'
+enums:
+  include:
+    - 'lr_.*'
+typedefs:
+  include:
+    - 'lr_.*'
+# lr_status / lr_format are plain C enums with small values: `int` (4 bytes) on MSVC x64 and the NDK's clang,
+# which is what ffigen assumes. Both targets we ship are covered.
+silence-enum-warning: true
+preamble: |
+  // ignore_for_file: type=lint
+comments:
+  style: any
+  length: full

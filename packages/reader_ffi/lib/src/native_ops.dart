@@ -1,0 +1,161 @@
+// Blocking libreader calls. Every function here runs on the helper isolate (see helper_isolate.dart): it
+// takes and returns only sendable values, reads lr_last_error() on the failing thread with no await in
+// between, and frees whatever libreader allocated before returning.
+import 'dart:convert';
+import 'dart:ffi';
+
+import 'package:domain/domain.dart';
+import 'package:ffi/ffi.dart';
+
+import 'bindings.g.dart';
+import 'errors.dart';
+import 'helper_isolate.dart';
+
+void _check(LibReaderBindings b, lr_status status) {
+  if (status == lr_status.LR_OK) return;
+  throw ReaderException(_errorOf(status), _string(b.lr_last_error()) ?? '');
+}
+
+ReaderError _errorOf(lr_status s) => switch (s) {
+  lr_status.LR_E_ARG => ReaderError.argument,
+  lr_status.LR_E_OPEN => ReaderError.open,
+  lr_status.LR_E_PASSWORD => ReaderError.password,
+  lr_status.LR_E_RANGE => ReaderError.range,
+  lr_status.LR_E_RENDER => ReaderError.render,
+  lr_status.LR_E_CANCELLED => ReaderError.cancelled,
+  lr_status.LR_E_OOM => ReaderError.outOfMemory,
+  lr_status.LR_OK || lr_status.LR_E_INTERNAL => ReaderError.internal,
+};
+
+BookFormat _formatOf(lr_format f) => switch (f) {
+  lr_format.LR_FMT_PDF => BookFormat.pdf,
+  lr_format.LR_FMT_EPUB => BookFormat.epub,
+  lr_format.LR_FMT_MOBI => BookFormat.mobi,
+  lr_format.LR_FMT_FB2 => BookFormat.fb2,
+  lr_format.LR_FMT_XPS => BookFormat.xps,
+  lr_format.LR_FMT_CBZ => BookFormat.cbz,
+  lr_format.LR_FMT_IMAGE => BookFormat.image,
+  lr_format.LR_FMT_TXT => BookFormat.txt,
+  lr_format.LR_FMT_UNKNOWN => BookFormat.unknown,
+};
+
+Pointer<lr_doc> _doc(int address) => Pointer<lr_doc>.fromAddress(address);
+
+/// Decodes a NUL-terminated UTF-8 string, tolerating bad bytes: lr_last_error() is truncated at a byte
+/// limit (possibly mid-character) and metadata comes from arbitrary files.
+String? _string(Pointer<Char> p) {
+  if (p == nullptr) return null;
+  final bytes = p.cast<Uint8>();
+  final length = p.cast<Utf8>().length;
+  return utf8.decode(bytes.asTypedList(length), allowMalformed: true);
+}
+
+/// `lr_init` with the address returned by `NativeApi.initializeApiDLData`.
+void nativeInit(int apiDlData, int workerThreads, int storeLimitBytes) {
+  final b = helperBindings;
+  _check(
+    b,
+    b.lr_init(
+      Pointer<Void>.fromAddress(apiDlData),
+      workerThreads,
+      storeLimitBytes,
+    ),
+  );
+}
+
+void nativeShutdown() => helperBindings.lr_shutdown();
+
+/// Opens [path]; returns the `lr_doc*` address and its info. Nothing leaks if reading the info fails.
+(int, DocInfo) nativeOpen(String path) {
+  final b = helperBindings;
+  return using((arena) {
+    final out = arena<Pointer<lr_doc>>();
+    _check(b, b.lr_doc_open(path.toNativeUtf8(allocator: arena).cast(), out));
+    final doc = out.value;
+    try {
+      return (doc.address, _info(b, doc));
+    } catch (_) {
+      b.lr_doc_close(doc);
+      rethrow;
+    }
+  });
+}
+
+DocInfo _info(LibReaderBindings b, Pointer<lr_doc> doc) {
+  return using((arena) {
+    final info = arena<lr_doc_info>();
+    _check(b, b.lr_doc_info_get(doc, info));
+    try {
+      final i = info.ref;
+      return DocInfo(
+        format: _formatOf(i.format),
+        reflowable: i.reflowable != 0,
+        chapterCount: i.chapter_count,
+        pageCount: i.page_count,
+        hasTextLayer: i.has_text_layer != 0,
+        title: _string(i.title),
+        author: _string(i.author),
+      );
+    } finally {
+      b.lr_free_doc_info(info);
+    }
+  });
+}
+
+void nativeClose(int doc) => helperBindings.lr_doc_close(_doc(doc));
+
+/// Lays the document out; returns the page count and the info for the new layout.
+(int, DocInfo) nativeLayout(
+  int doc,
+  double width,
+  double height,
+  double fontSize,
+  String? userCss,
+) {
+  final b = helperBindings;
+  return using((arena) {
+    final params = arena<lr_layout_params>();
+    params.ref
+      ..page_width_pt = width
+      ..page_height_pt = height
+      ..font_size_pt = fontSize
+      ..user_css = userCss == null
+          ? nullptr
+          : userCss.toNativeUtf8(allocator: arena).cast();
+    final count = arena<Int32>();
+    _check(b, b.lr_layout(_doc(doc), params, count));
+    return (count.value, _info(b, _doc(doc)));
+  });
+}
+
+(int, int) nativePageToLocation(int doc, int page) {
+  final b = helperBindings;
+  return using((arena) {
+    final out = arena<lr_location>();
+    _check(b, b.lr_page_to_location(_doc(doc), page, out));
+    return (out.ref.chapter, out.ref.page_in_chapter);
+  });
+}
+
+int nativeLocationToPage(int doc, int chapter, int pageInChapter) {
+  final b = helperBindings;
+  return using((arena) {
+    final loc = arena<lr_location>();
+    loc.ref
+      ..chapter = chapter
+      ..page_in_chapter = pageInChapter;
+    final out = arena<Int32>();
+    _check(b, b.lr_location_to_page(_doc(doc), loc.ref, out));
+    return out.value;
+  });
+}
+
+(double, double) nativePageSize(int doc, int page) {
+  final b = helperBindings;
+  return using((arena) {
+    final w = arena<Float>();
+    final h = arena<Float>();
+    _check(b, b.lr_page_size(_doc(doc), page, w, h));
+    return (w.value, h.value);
+  });
+}

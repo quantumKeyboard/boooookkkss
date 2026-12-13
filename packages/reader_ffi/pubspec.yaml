@@ -1,0 +1,28 @@
+name: reader_ffi
+description: Dart bindings and an async Dart API over libreader (MuPDF shim). No UI.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+  flutter: '>=3.3.0'
+
+dependencies:
+  domain:
+  ffi: ^2.1.3
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  ffigen: ^23.0.0
+  flutter_test:
+    sdk: flutter
+  lints: ^6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        ffiPlugin: true
+      windows:
+        ffiPlugin: true

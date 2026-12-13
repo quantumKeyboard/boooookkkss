@@ -14,3 +14,4 @@ workspace:
   - packages/dictionary
   - packages/sync
   - packages/recap
+  - packages/reader_ffi

@@ -1,0 +1,206 @@
+import 'dart:async';
+import 'dart:ffi' show NativeApi;
+import 'dart:ui' show Size;
+
+import 'package:domain/domain.dart';
+
+import 'helper_isolate.dart';
+import 'native_library.dart';
+import 'native_ops.dart';
+import 'root_ffi.dart';
+
+/// The book engine: one per app. Owns the helper isolate that makes every blocking libreader call.
+abstract interface class ReaderEngine {
+  /// Loads libreader and starts its render workers. [workerThreads] and [storeLimitBytes] of 0 pick
+  /// libreader's defaults. Throws `ReaderException` for bad arguments.
+  ///
+  /// libreader is process-wide: while another engine is live, a new one shares it and its
+  /// [workerThreads]/[storeLimitBytes] are ignored. libreader shuts down when the last engine is disposed.
+  static Future<ReaderEngine> start({
+    int workerThreads = 0,
+    int storeLimitBytes = 0,
+  }) => _NativeReaderEngine.start(workerThreads, storeLimitBytes);
+
+  /// Opens a book. Throws `ReaderException` (`open`, `password`, …); throws [StateError] synchronously
+  /// once [dispose] has been called.
+  Future<BookDocument> open(String path);
+
+  /// Closes this engine's open documents and stops its helper; the last live engine also shuts
+  /// libreader down. Idempotent.
+  Future<void> dispose();
+}
+
+/// An open book. After [close] (or the engine's dispose) every method except [info] and [close]
+/// throws [StateError] synchronously.
+abstract interface class BookDocument {
+  /// Format, chapter and page counts for the current layout, metadata. Updated by [layout]. Still
+  /// readable after [close] (it is a cached value, not a native call).
+  DocInfo get info;
+
+  /// Lays a reflowable document out (no-op for fixed ones); returns the page count.
+  Future<int> layout(LayoutParams p);
+
+  Future<Location> pageToLocation(int page);
+
+  Future<int> locationToPage(Location loc);
+
+  /// Page size in points.
+  Future<Size> pageSize(int page);
+
+  /// Releases the document once calls queued before it have finished. Idempotent.
+  Future<void> close();
+}
+
+final class _NativeReaderEngine implements ReaderEngine {
+  _NativeReaderEngine(this._helper);
+
+  final HelperIsolate _helper;
+  final _docs = <_NativeBookDocument>{};
+  final _opening = <Future<void>>{};
+  Future<void>? _disposed;
+
+  // lr_init/lr_shutdown are process-wide. Live engines are counted, and init/shutdown steps run one at a
+  // time in call order (each engine's helper is a different thread, so they could otherwise interleave).
+  static var _live = 0;
+  static Future<void> _lifecycle = Future.value();
+
+  static Future<T> _serially<T>(Future<T> Function() step) {
+    final result = _lifecycle.then((_) => step());
+    _lifecycle = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  static Future<ReaderEngine> start(
+    int workerThreads,
+    int storeLimitBytes,
+  ) async {
+    final path = debugLibreaderPath;
+    configureRootFfi(path);
+    final apiDlData = NativeApi.initializeApiDLData.address;
+    final helper = await HelperIsolate.spawn(path);
+    try {
+      await _serially(() async {
+        await _init(helper, apiDlData, workerThreads, storeLimitBytes);
+        _live++;
+      });
+    } catch (_) {
+      await helper.stop();
+      rethrow;
+    }
+    return _NativeReaderEngine(helper);
+  }
+
+  @override
+  Future<BookDocument> open(String path) {
+    _checkLive();
+    final opening = _openDoc(path);
+    final settled = opening.then<void>((_) {}, onError: (Object _) {});
+    _opening.add(settled);
+    return opening.whenComplete(() => _opening.remove(settled));
+  }
+
+  Future<BookDocument> _openDoc(String path) async {
+    final (address, info) = await _open(_helper, path);
+    final doc = _NativeBookDocument(this, address, info);
+    _docs.add(doc); // even if dispose() started meanwhile: it waits for opens, then closes every doc
+    if (_disposed != null) throw StateError('ReaderEngine was disposed');
+    return doc;
+  }
+
+  @override
+  Future<void> dispose() => _disposed ??= _dispose();
+
+  Future<void> _dispose() async {
+    await Future.wait(_opening.toList());
+    await Future.wait([for (final d in _docs.toList()) d.close()]);
+    try {
+      await _serially(() async {
+        if (--_live == 0) await _shutdown(_helper);
+      });
+    } finally {
+      await _helper.stop();
+    }
+  }
+
+  void _checkLive() {
+    if (_disposed != null) throw StateError('ReaderEngine was disposed');
+  }
+}
+
+final class _NativeBookDocument implements BookDocument {
+  _NativeBookDocument(this._engine, this._address, this._info);
+
+  final _NativeReaderEngine _engine;
+  final int _address;
+  DocInfo _info;
+  Future<void>? _closed;
+
+  HelperIsolate get _helper => _engine._helper;
+
+  @override
+  DocInfo get info => _info;
+
+  @override
+  Future<int> layout(LayoutParams p) async {
+    _checkOpen();
+    final (count, info) = await _layout(_helper, _address, p);
+    _info = info;
+    return count;
+  }
+
+  @override
+  Future<Location> pageToLocation(int page) async {
+    _checkOpen();
+    final (chapter, inChapter) = await _pageToLocation(_helper, _address, page);
+    return Location(chapter: chapter, pageInChapter: inChapter);
+  }
+
+  @override
+  Future<int> locationToPage(Location loc) {
+    _checkOpen();
+    return _locationToPage(_helper, _address, loc.chapter, loc.pageInChapter);
+  }
+
+  @override
+  Future<Size> pageSize(int page) async {
+    _checkOpen();
+    final (w, h) = await _pageSize(_helper, _address, page);
+    return Size(w, h);
+  }
+
+  @override
+  Future<void> close() {
+    final closed = _closed;
+    if (closed != null) return closed;
+    _engine._docs.remove(this);
+    return _closed = _close(_helper, _address);
+  }
+
+  void _checkOpen() {
+    if (_closed != null) throw StateError('BookDocument is closed');
+  }
+}
+
+// Helper tasks are built in top-level functions so each closure captures only sendable values.
+Future<void> _init(HelperIsolate h, int api, int workers, int store) =>
+    h.run(() => nativeInit(api, workers, store));
+Future<void> _shutdown(HelperIsolate h) => h.run(nativeShutdown);
+Future<(int, DocInfo)> _open(HelperIsolate h, String path) =>
+    h.run(() => nativeOpen(path));
+Future<void> _close(HelperIsolate h, int doc) => h.run(() => nativeClose(doc));
+Future<(int, DocInfo)> _layout(HelperIsolate h, int doc, LayoutParams p) {
+  final (w, ht, font, css) = (
+    p.pageWidthPt,
+    p.pageHeightPt,
+    p.fontSizePt,
+    p.userCss,
+  );
+  return h.run(() => nativeLayout(doc, w, ht, font, css));
+}
+
+Future<(int, int)> _pageToLocation(HelperIsolate h, int doc, int page) =>
+    h.run(() => nativePageToLocation(doc, page));
+Future<int> _locationToPage(HelperIsolate h, int doc, int ch, int page) =>
+    h.run(() => nativeLocationToPage(doc, ch, page));
+Future<(double, double)> _pageSize(HelperIsolate h, int doc, int page) =>
+    h.run(() => nativePageSize(doc, page));
