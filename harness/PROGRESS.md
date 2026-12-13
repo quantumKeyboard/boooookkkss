@@ -534,3 +534,22 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Next session should know: font families resolve as `packages/design_system/<Family>`; `loadDesignSystemFonts` tries the
   dependent-package asset key first, then the package's own, but the dependent path is untested until T206 (app goldens).
   The gallery `example/` dir is excluded from `verify.sh`'s package list. Literata's `opsz` axis is left at its default.
+
+## 2026-12-14 · T203 design_system: reader themes + user CSS
+- Did: `ReaderTheme` ×6 (`ReaderThemes.ink/oled/paper/sepia/dusk/moss`, defaults Ink / light Paper), `ReaderTypography`
+  (Literata 20, 1.6, margins 28 pt, indent 1.5 em), `toUserCss(theme, typography)`. `app/lib/dev/engine_probe.dart` no
+  longer has a raw colour: `probePaperRgba` comes from `ReaderThemes.paper.engineBackgroundRgba`. `app` now depends on `design_system`.
+- Verified: `verify.sh --changed` (design_system 47 unit tests: DESIGN §6.4 table parsed from the doc, §6.1-style value
+  checks, forbidden-CSS regex for all 6 themes × 6 fonts). New `app/integration_test/reader_theme_css_test.dart` on Windows
+  (4/4): Ink and Paper pages have the theme background at the corners, the theme text colour, and ≥ 26 px margins; without
+  CSS the text colour differs; and under every theme's CSS a chapter's page glyphs still spell `chapterTextRange` exactly
+  (mutation-checked: a `p::before{content:"X"}` made it fail). Probe integration test still green (6/6). F-DS-02 → passes.
+- Decisions: additive fields beyond the module's `ReaderTheme {…}` list: `headerRule` (nullable; OLED's 1 dp rule, VISUAL_SPEC §4),
+  getters `dim` and `engineBackgroundRgba`; `ReaderFont.isSerif` (generic CSS fallback). The probe test's "ink pixel" check
+  now compares with the Paper background (the old `< 250` threshold would have counted every Paper pixel as ink).
+  Margins/size are in pt: 1 pt = 1 dp at scale 1.
+- Next session should know: **fonts**: `toUserCss` names the font (`"Literata", serif`), but libreader has no font-loading API, so MuPDF
+  can only use fonts it can already find; the bundled TTFs are Flutter assets. The CSS-chosen font is NOT yet proven to render
+  (the tests don't assert the family). Phase 3 (reader) needs a way to hand font files to MuPDF (likely a libreader change,
+  so a proposal). `chapterText` is layout/CSS-independent by design; the drawn-text check uses page glyphs.
+  The integration test is not in `verify.sh --changed`; it runs in `--full` (and by hand: `cd app && flutter test integration_test -d windows`).
