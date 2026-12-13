@@ -25,22 +25,65 @@ get_filename_component(LR_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE
 set(LR_MUPDF_DIR "${LR_REPO_ROOT}/third_party/mupdf" CACHE PATH "MuPDF source tree (submodule)")
 set(LR_MUPDF_PREBUILT_DIR "${LR_REPO_ROOT}/native/prebuilt" CACHE PATH "Root of the prebuilt MuPDF static libraries")
 
+# --- Dart API DL (Dart_PostCObject_DL) ------------------------------------------------------------
+# dart_api_dl.c and its headers ship with the Dart SDK inside Flutter (BSD-3). They are compiled from the SDK
+# rather than vendored. Override LR_DART_SDK_INCLUDE_DIR to point at <dart-sdk>/include directly.
+set(LR_DART_SDK_INCLUDE_DIR "" CACHE PATH "Dart SDK include directory (contains dart_api_dl.c)")
+if(NOT LR_DART_SDK_INCLUDE_DIR)
+  set(_lr_flutter_roots "")
+  if(FLUTTER_ROOT)
+    list(APPEND _lr_flutter_roots "${FLUTTER_ROOT}")
+  endif()
+  if(DEFINED ENV{FLUTTER_ROOT})
+    list(APPEND _lr_flutter_roots "$ENV{FLUTTER_ROOT}")
+  endif()
+  find_program(LR_FLUTTER_EXECUTABLE NAMES flutter.bat flutter)
+  if(LR_FLUTTER_EXECUTABLE)
+    get_filename_component(_lr_flutter_exe "${LR_FLUTTER_EXECUTABLE}" REALPATH)
+    get_filename_component(_lr_flutter_bin "${_lr_flutter_exe}" DIRECTORY)
+    get_filename_component(_lr_flutter_root "${_lr_flutter_bin}/.." ABSOLUTE)
+    list(APPEND _lr_flutter_roots "${_lr_flutter_root}")
+  endif()
+  foreach(_root ${_lr_flutter_roots})
+    if(EXISTS "${_root}/bin/cache/dart-sdk/include/dart_api_dl.c")
+      set(LR_DART_SDK_INCLUDE_DIR "${_root}/bin/cache/dart-sdk/include" CACHE PATH
+          "Dart SDK include directory (contains dart_api_dl.c)" FORCE)
+      break()
+    endif()
+  endforeach()
+endif()
+if(NOT EXISTS "${LR_DART_SDK_INCLUDE_DIR}/dart_api_dl.c")
+  message(FATAL_ERROR "Dart SDK headers not found (need dart_api_dl.c). Put flutter on PATH, set FLUTTER_ROOT, "
+                      "or pass -DLR_DART_SDK_INCLUDE_DIR=<flutter>/bin/cache/dart-sdk/include")
+endif()
+
 # libreader.dll / libreader.so (no extra "lib" prefix on Android).
 add_library(libreader SHARED
   src/lr_error.c
   src/lr_platform.c
   src/lr_lib.c
   src/lr_doc.c
+  src/lr_dart.c
+  src/lr_render.c
+  "${LR_DART_SDK_INCLUDE_DIR}/dart_api_dl.c"
 )
 set_target_properties(libreader PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden)
 target_include_directories(libreader
   PUBLIC  "${CMAKE_CURRENT_SOURCE_DIR}/include"
-  PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${LR_MUPDF_DIR}/include")
+  PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${LR_MUPDF_DIR}/include" "${LR_DART_SDK_INCLUDE_DIR}")
 
 if(MSVC)
   target_compile_options(libreader PRIVATE /W4 /wd4100 /wd4200 /D_CRT_SECURE_NO_WARNINGS)
+  # Dart SDK source (not ours): casts void* to function pointers by design.
+  set_source_files_properties("${LR_DART_SDK_INCLUDE_DIR}/dart_api_dl.c" PROPERTIES COMPILE_OPTIONS "/wd4152")
 else()
   target_compile_options(libreader PRIVATE -Wall -Wextra -Wno-unused-parameter)
+endif()
+
+# Test builds export extra hooks (src/lr_test_api.h): a capture for posted messages instead of Dart, live
+# allocation counters. The Dart posting path is compiled either way; only its destination differs.
+if(LR_BUILD_TESTS)
+  target_compile_definitions(libreader PRIVATE LR_TEST_POST)
 endif()
 
 if(WIN32)

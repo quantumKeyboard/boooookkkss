@@ -46,12 +46,15 @@ configure_file(lr_fixtures_gen.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/lr_fi
 # --- test executable -------------------------------------------------------------------------------
 add_executable(lr_tests lr_tests.c lr_test_threads.c)
 target_link_libraries(lr_tests PRIVATE libreader)
-target_include_directories(lr_tests PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+# lr_test_api.h (test-only exports) and the Dart SDK headers for decoding posted Dart_CObject messages.
+target_include_directories(lr_tests PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated"
+  "${CMAKE_CURRENT_SOURCE_DIR}/../src" "${LR_DART_SDK_INCLUDE_DIR}")
 set(_lr_tmp "${CMAKE_CURRENT_BINARY_DIR}/tmp")
 file(MAKE_DIRECTORY "${_lr_tmp}")
 target_compile_definitions(lr_tests PRIVATE
   LR_FIXTURES_DIR="${LR_FIXTURES_DIR}"
   LR_TEST_TMP_DIR="${_lr_tmp}"
+  LR_TEST_POST
   _CRT_SECURE_NO_WARNINGS)
 if(LR_ASAN)
   if(MSVC)
@@ -85,6 +88,21 @@ set(LR_TEST_CASES
   parallel_documents
   shared_document_across_threads
   utf8_path
+  render_tile_from_every_fixture
+  render_tile_pixels
+  relayout_invalidates_cached_pages
+  invert_text_keeps_images
+  cancel_queued_requests
+  cancel_running_request
+  render_tile_async_does_not_wait_for_document
+  close_document_with_queued_renders
+  shutdown_cancels_pending_renders
+  shutdown_cancels_running_render
+  page_cache_eviction
+  render_tile_validates_arguments
+  failed_post_frees_pixels
+  render_cover_fits_the_box
+  render_stress_threads
 )
 foreach(_case ${LR_TEST_CASES})
   add_test(NAME lr.${_case} COMMAND lr_tests ${_case})

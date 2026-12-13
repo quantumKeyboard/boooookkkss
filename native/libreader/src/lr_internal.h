@@ -19,8 +19,46 @@ void      lr_mutex_free(lr_mutex* m);
 void      lr_mutex_lock(lr_mutex* m);
 void      lr_mutex_unlock(lr_mutex* m);
 
-/* Process-wide mutex guarding the library state; created on first use, never destroyed. NULL only on OOM. */
+/* Process-wide mutex guarding the library state; created on first use, never destroyed. NULL only on OOM.
+ * Lock order: global mutex -> render pool mutex. Never take the global mutex while holding a document mutex
+ * or the pool mutex. */
 lr_mutex* lr_global_mutex(void);
+
+typedef struct lr_cond lr_cond;   /* condition variable, used with an lr_mutex */
+lr_cond* lr_cond_new(void);       /* NULL on allocation failure */
+void     lr_cond_free(lr_cond* c);
+void     lr_cond_wait(lr_cond* c, lr_mutex* m);
+void     lr_cond_signal(lr_cond* c);
+void     lr_cond_broadcast(lr_cond* c);
+
+typedef struct lr_thread lr_thread;
+lr_thread* lr_thread_start(void (*fn)(void*), void* arg); /* NULL if the thread could not start */
+void       lr_thread_join(lr_thread* t);                  /* waits, then frees t */
+
+int     lr_cpu_count(void);
+int64_t lr_atomic_add(volatile int64_t* p, int64_t delta); /* returns the new value */
+
+/* ---------- live-allocation counters (lr_lib.c; read by the test API) ---------- */
+/* The MuPDF block counters only move in test builds (LR_TEST_POST), which install a counting allocator. */
+typedef enum {
+  LR_COUNT_MUPDF_BLOCKS, LR_COUNT_MUPDF_FT_BLOCKS, LR_COUNT_PIXEL_BUFFERS, LR_COUNT_JOBS, LR_COUNT_DOCS,
+  LR_COUNT_MAX
+} lr_counter;
+void lr_count(lr_counter which, int64_t delta);
+
+/* ---------- Dart posting (lr_dart.c) ---------- */
+/* Called by lr_init while holding the global mutex. NULL data is allowed (no async API then). */
+lr_status lr_dart_init(void* dart_api_dl_data);
+/* 1 when results can be posted (Dart API initialised, or a test hook installed). */
+int lr_async_available(void);
+/* Posts [request_id, status, width, height, stride, pixels_address]. Returns 0 if the message was not delivered
+ * (the caller then still owns the pixels). */
+int lr_post_tile_result(int64_t port, int64_t request_id, lr_status status, int32_t width, int32_t height,
+                        int32_t stride, int64_t pixels_address);
+#ifdef LR_TEST_POST
+/* Runs the test's rendered hook (lr_test_api.h), if any. Called by a worker with no lock held. */
+void lr_test_notify_rendered(int64_t request_id);
+#endif
 
 /* ---------- errors (lr_error.c) ---------- */
 /* Stores a message for lr_last_error() on this thread and returns `status`. */
@@ -35,10 +73,46 @@ lr_status lr_fail_caught(fz_context* ctx, lr_status status, const char* what);
 lr_status lr_clone_base_context(fz_context** out);
 void      lr_release_cloned_context(fz_context* clone);
 
+/* ---------- render pool (lr_render.c) ---------- */
+typedef struct lr_pool lr_pool;
+/* Caller holds the global mutex. Starts one worker per context (the pool owns the contexts from now on and
+ * releases them with lr_release_cloned_context). NULL on failure (the contexts are then still the caller's). */
+lr_pool* lr_pool_start(fz_context** worker_ctxs, int count);
+/* Caller holds the global mutex. Makes `pool` the one async requests go to (NULL = none). */
+void     lr_pool_set_current(lr_pool* pool);
+lr_pool* lr_pool_current(void); /* caller holds the global mutex */
+/* Caller must NOT hold the global mutex. Joins the workers, posts LR_E_CANCELLED for every queued request,
+ * releases the worker contexts and frees the pool. */
+void     lr_pool_stop(lr_pool* pool);
+
 /* ---------- documents (lr_doc.c) ---------- */
+/* Display lists of recently rendered pages, per document (built with doc->ctx under doc->mutex). */
+#define LR_LIST_CACHE_SIZE 8
+typedef struct {
+  fz_display_list* list;    /* NULL = empty slot */
+  int              page;
+  fz_rect          bounds;  /* page bounds in points */
+  float*           images;  /* image block rects (4 floats each, page points); valid when images_known */
+  int              image_count;
+  int              images_known;
+  uint64_t         last_used;
+} lr_cached_page;
+
 struct lr_doc {
   fz_context*  ctx;        /* clone owned by this document; used only while holding `mutex` */
-  lr_mutex*    mutex;      /* serialises every call on this document */
+  lr_mutex*    mutex;      /* serialises every call on this document; may be held for long MuPDF work */
+  /* Leaf lock, never held across MuPDF calls, so lr_render_tile_async (called on the UI isolate) never waits
+   * for document work. Lock order: mutex -> state. */
+  lr_mutex*    state;
+  /* Guarded by `state`. Open holds one reference, every queued/running render job one more; the last release
+   * destroys the document (possibly on a worker thread). */
+  int          refs;
+  /* Written holding BOTH `mutex` and `state` (so either lock suffices to read): set by lr_doc_close. */
+  int          closed;
+  /* Copy of page_count for the enqueue-time range check; written holding both locks, like `closed`. */
+  int          published_pages;
+  lr_cached_page cache[LR_LIST_CACHE_SIZE];
+  uint64_t     cache_tick;
   fz_document* fz;
   lr_format    format;
   int          reflowable;
@@ -49,5 +123,17 @@ struct lr_doc {
   int          chapter_count;
   int          page_count;
 };
+
+/* Takes a reference for a render job of `page`: LR_E_ARG if the document is closed, LR_E_RANGE if the page is
+ * outside the current layout. Takes only doc->state, so it never waits for MuPDF work. */
+lr_status lr_doc_retain_page(lr_doc* doc, int page);
+/* Drops a reference; destroys the document when it was the last. Caller does NOT hold doc->mutex. */
+void      lr_doc_release(lr_doc* doc);
+
+/* Caller holds doc->mutex and has checked `page`. Returns (via out params) a new reference to the page's display
+ * list, the page bounds and, when want_images, a malloc'd copy of the image block rects (NULL when none).
+ * Throws MuPDF errors (call inside fz_try on doc->ctx). */
+void lr_doc_page_list(lr_doc* doc, int page, int want_images, fz_display_list** out_list, fz_rect* out_bounds,
+                      float** out_images, int* out_image_count);
 
 #endif

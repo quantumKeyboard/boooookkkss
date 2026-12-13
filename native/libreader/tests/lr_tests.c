@@ -6,7 +6,10 @@
  */
 #include "libreader.h"
 #include "lr_fixtures_gen.h"
+#include "lr_test_api.h"
 #include "lr_test_threads.h"
+
+#include "dart_native_api.h"
 
 #ifdef _WIN32
 #  define WIN32_LEAN_AND_MEAN
@@ -736,6 +739,976 @@ static void shared_document_across_threads(void) {
   lr_shutdown();
 }
 
+/* ---------- async rendering ---------- */
+/* Every result libreader posts lands here (through lr_test_set_post_hook), guarded by the test monitor. */
+typedef struct {
+  int64_t port, id, status, w, h, stride, addr;
+  uint64_t thread;
+} posted;
+
+#define MAX_POSTED 8192
+static posted g_posted[MAX_POSTED];
+static int g_posted_count;
+static int g_posted_malformed;
+static int g_posted_overflow;
+static int64_t g_gate_id = -1; /* a post for this request id blocks until the gate opens */
+static int g_gate_open = 1;
+static int g_gate_reached;
+static int g_post_accepts = 1; /* 0: the hook reports a closed port */
+static uint64_t g_main_thread;
+
+static bool capture_post(int64_t port, Dart_CObject* msg) {
+  posted p;
+  memset(&p, 0, sizeof p);
+  p.port = port;
+  p.thread = lr_test_thread_id();
+  int64_t v[6] = {0};
+  int ok = msg && msg->type == Dart_CObject_kArray && msg->value.as_array.length == 6;
+  for (int i = 0; ok && i < 6; i++) {
+    Dart_CObject* item = msg->value.as_array.values[i];
+    if (!item || item->type != Dart_CObject_kInt64) ok = 0;
+    else v[i] = item->value.as_int64;
+  }
+  p.id = v[0];
+  p.status = v[1];
+  p.w = v[2];
+  p.h = v[3];
+  p.stride = v[4];
+  p.addr = v[5];
+
+  lr_test_lock();
+  if (ok && p.id == g_gate_id) {
+    g_gate_reached = 1;
+    lr_test_notify_all();
+    while (!g_gate_open) lr_test_wait(100);
+  }
+  if (!ok) g_posted_malformed++;
+  else if (g_posted_count < MAX_POSTED) g_posted[g_posted_count++] = p;
+  else g_posted_overflow++;
+  int accepts = g_post_accepts;
+  lr_test_notify_all();
+  lr_test_unlock();
+  return accepts != 0;
+}
+
+static void reset_posts(void) {
+  lr_test_lock();
+  g_posted_count = g_posted_malformed = g_posted_overflow = 0;
+  g_gate_id = -1;
+  g_gate_open = 1;
+  g_gate_reached = 0;
+  g_post_accepts = 1;
+  lr_test_unlock();
+}
+
+/* Waits until at least n results were posted (or timeout); returns the count. */
+static int wait_posts(int n, int timeout_ms) {
+  uint64_t end = lr_test_now_ms() + (uint64_t)timeout_ms;
+  lr_test_lock();
+  while (g_posted_count + g_posted_malformed < n && lr_test_now_ms() < end) lr_test_wait(50);
+  int got = g_posted_count;
+  lr_test_unlock();
+  return got;
+}
+
+static void close_gate(int64_t id) {
+  lr_test_lock();
+  g_gate_id = id;
+  g_gate_open = 0;
+  g_gate_reached = 0;
+  lr_test_unlock();
+}
+
+static int wait_gate_reached(int timeout_ms) {
+  uint64_t end = lr_test_now_ms() + (uint64_t)timeout_ms;
+  lr_test_lock();
+  while (!g_gate_reached && lr_test_now_ms() < end) lr_test_wait(50);
+  int reached = g_gate_reached;
+  lr_test_unlock();
+  return reached;
+}
+
+static void open_gate(void) {
+  lr_test_lock();
+  g_gate_open = 1;
+  lr_test_notify_all();
+  lr_test_unlock();
+}
+
+/* Call only once posting has settled. Returns the single post for id (NULL if none; counts duplicates). */
+static const posted* post_for(int64_t id, int* how_many) {
+  const posted* found = NULL;
+  int n = 0;
+  for (int i = 0; i < g_posted_count; i++)
+    if (g_posted[i].id == id) {
+      found = &g_posted[i];
+      n++;
+    }
+  if (how_many) *how_many = n;
+  return found;
+}
+
+static void free_posted_pixels(void) {
+  for (int i = 0; i < g_posted_count; i++) {
+    lr_free_pixels(g_posted[i].addr);
+    g_posted[i].addr = 0;
+  }
+}
+
+static void check_no_malformed_posts(void) {
+  CHECK(g_posted_malformed == 0);
+  CHECK(g_posted_overflow == 0);
+}
+
+/* HarfBuzz's permanent statics (a few per language/script shaped); anything beyond this is a leak. */
+#define MAX_HARFBUZZ_STATIC_BLOCKS 32
+
+/* After lr_shutdown with every document closed and every buffer freed nothing may be left (but HarfBuzz's
+ * statics, see lr_test_api.h). Returns the FreeType/HarfBuzz residue. */
+static int64_t check_all_released(void) {
+  lr_test_counts c;
+  lr_test_get_counts(&c);
+  printf("  live after shutdown: mupdf_blocks=%lld mupdf_ft_blocks=%lld pixel_buffers=%lld jobs=%lld docs=%lld\n",
+         (long long)c.mupdf_blocks, (long long)c.mupdf_ft_blocks, (long long)c.pixel_buffers, (long long)c.jobs,
+         (long long)c.docs);
+  if (c.mupdf_blocks || c.pixel_buffers || c.jobs || c.docs || c.mupdf_ft_blocks > MAX_HARFBUZZ_STATIC_BLOCKS)
+    fprintf(stderr, "  LEAK: mupdf_blocks=%lld mupdf_ft_blocks=%lld pixel_buffers=%lld jobs=%lld docs=%lld\n",
+            (long long)c.mupdf_blocks, (long long)c.mupdf_ft_blocks, (long long)c.pixel_buffers, (long long)c.jobs,
+            (long long)c.docs);
+  CHECK(c.mupdf_blocks == 0 && c.pixel_buffers == 0 && c.jobs == 0 && c.docs == 0);
+  CHECK(c.mupdf_ft_blocks >= 0 && c.mupdf_ft_blocks <= MAX_HARFBUZZ_STATIC_BLOCKS);
+  return c.mupdf_ft_blocks;
+}
+
+static void init_async(int32_t workers) {
+  reset_posts();
+  g_main_thread = lr_test_thread_id();
+  lr_test_set_post_hook(capture_post);
+  if (lr_init(NULL, workers, 0) != LR_OK) {
+    fprintf(stderr, "lr_init failed: %s\n", lr_last_error());
+    exit(2);
+  }
+}
+
+static lr_tile_request tile(int32_t page, float scale, int32_t x, int32_t y, int32_t w, int32_t h, int invert,
+                            uint32_t bg) {
+  lr_tile_request r;
+  memset(&r, 0, sizeof r);
+  r.page = page;
+  r.scale = scale;
+  r.x = x;
+  r.y = y;
+  r.w = w;
+  r.h = h;
+  r.invert_text = invert;
+  r.background_rgba = bg;
+  return r;
+}
+
+#define TEST_PORT 4242
+
+/* Renders one tile and waits for its result. Returns the pixels (caller frees) or NULL. */
+static const unsigned char* render_sync(lr_doc* doc, lr_tile_request r, int64_t id, const posted** out) {
+  int before = wait_posts(0, 0);
+  CHECK_STATUS(lr_render_tile_async(doc, &r, id, TEST_PORT), LR_OK);
+  CHECK(wait_posts(before + 1, 30000) == before + 1);
+  lr_test_lock();
+  const posted* p = post_for(id, NULL);
+  lr_test_unlock();
+  if (out) *out = p;
+  if (!p) return NULL;
+  if (p->status != LR_OK) {
+    fprintf(stderr, "  render id %lld -> status %lld\n", (long long)id, (long long)p->status);
+    return NULL;
+  }
+  return (const unsigned char*)(intptr_t)p->addr;
+}
+
+static const unsigned char* pixel_at(const unsigned char* px, int stride, int x, int y) {
+  return px + (size_t)y * stride + (size_t)x * 4;
+}
+
+static int within(int got, int want, int tolerance) { return got >= want - tolerance && got <= want + tolerance; }
+
+static int rgba_near(const unsigned char* p, int r, int g, int b, int a, int tolerance) {
+  return within(p[0], r, tolerance) && within(p[1], g, tolerance) && within(p[2], b, tolerance) &&
+         within(p[3], a, tolerance);
+}
+
+static void print_px(const char* what, const unsigned char* p) {
+  fprintf(stderr, "  %s = (%d,%d,%d,%d)\n", what, p[0], p[1], p[2], p[3]);
+}
+
+/* A tile of page 0 of every fixture that opens, rendered on a worker thread and holding visible content. */
+static void render_tile_from_every_fixture(void) {
+  init_async(2);
+  int rendered = 0;
+  for (int i = 0; i < LR_FIXTURE_COUNT; i++) {
+    const lr_fixture* fx = &lr_fixtures[i];
+    lr_doc* doc = NULL;
+    if (lr_doc_open(fixture(fx->file), &doc) != LR_OK) {
+      CHECK(strcmp(fx->expect_open, "error") == 0 || fx->password != NULL);
+      continue;
+    }
+    int32_t pages = is_reflowable_format(format_from_name(fx->format)) ? layout_pages(doc, 300, 450, 12, NULL) : 3;
+    if (pages > 3) pages = 3;
+    int any_ink = 0, all_ok = 1;
+    for (int32_t page = 0; page < pages; page++) {
+      float pw = 0, ph = 0;
+      if (lr_page_size(doc, page, &pw, &ph) != LR_OK) break; /* fewer pages than 3 */
+      float scale = 200.0f / pw;
+      int32_t w = (int32_t)(pw * scale), h = (int32_t)(ph * scale);
+      if (h > 2000) h = 2000;
+      const posted* p = NULL;
+      const unsigned char* px = render_sync(doc, tile(page, scale, 0, 0, w, h, 0, 0xFFFFFFFFu), 100 * i + page, &p);
+      if (!px) {
+        all_ok = 0;
+        continue;
+      }
+      CHECK(p->w == w && p->h == h && p->stride == 4 * w && p->port == TEST_PORT);
+      CHECK(p->thread != g_main_thread);
+      int inked = 0, opaque = 1;
+      for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+          const unsigned char* q = pixel_at(px, (int)p->stride, x, y);
+          if (q[3] != 255) opaque = 0;
+          if (q[0] < 200 || q[1] < 200 || q[2] < 200) inked++;
+        }
+      printf("  %-28s page %d %dx%d scale %.3f inked %d\n", fx->file, (int)page, (int)w, (int)h, scale, inked);
+      CHECK(opaque);
+      if (inked) any_ink = 1;
+      lr_free_pixels(p->addr);
+    }
+    CHECK(all_ok);
+    if (!any_ink) fprintf(stderr, "  %s: the first pages are all blank\n", fx->file);
+    CHECK(any_ink);
+    if (all_ok && any_ink) rendered++;
+    lr_doc_close(doc);
+  }
+  CHECK(rendered == LR_FIXTURE_COUNT - 2); /* all but corrupt.epub and password.pdf */
+  check_no_malformed_posts();
+  lr_shutdown();
+  check_all_released();
+}
+
+/* A 200x200 pt page: a black 40x40 square at (50,110)-(90,150) and a red 2x2 image scaled to (120,40)-(160,80)
+ * (top-left page coordinates). */
+static const char* write_shapes_pdf(void) {
+  static char path[1024];
+  const char* pdf =
+      "%PDF-1.4\n"
+      "1 0 obj <</Type /Catalog /Pages 2 0 R>> endobj\n"
+      "2 0 obj <</Type /Pages /Kids [3 0 R] /Count 1>> endobj\n"
+      "3 0 obj <</Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R"
+      " /Resources <</XObject <</Im1 5 0 R>>>>>> endobj\n"
+      "4 0 obj <</Length 60>> stream\n0 0 0 rg 50 50 40 40 re f q 40 0 0 40 120 120 cm /Im1 Do Q\nendstream endobj\n"
+      "5 0 obj <</Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8"
+      " /Filter /ASCIIHexDecode /Length 25>> stream\nFF0000FF0000FF0000FF0000>\nendstream endobj\n"
+      "trailer <</Root 1 0 R>>\n%%EOF\n";
+  snprintf(path, sizeof path, "%s/shapes.pdf", LR_TEST_TMP_DIR);
+  CHECK(write_file(path, pdf, strlen(pdf)));
+  return path;
+}
+
+static void render_tile_pixels(void) {
+  init_async(2);
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(write_shapes_pdf(), &doc), LR_OK);
+  if (!doc) return;
+  const posted* p = NULL;
+
+  /* Whole page at scale 1 on white. */
+  const unsigned char* full = render_sync(doc, tile(0, 1, 0, 0, 200, 200, 0, 0xFFFFFFFFu), 1, &p);
+  CHECK(full != NULL);
+  if (full) {
+    CHECK(p->w == 200 && p->h == 200 && p->stride == 800);
+    if (!rgba_near(pixel_at(full, 800, 70, 130), 0, 0, 0, 255, 8)) print_px("square", pixel_at(full, 800, 70, 130));
+    CHECK(rgba_near(pixel_at(full, 800, 70, 130), 0, 0, 0, 255, 8));     /* inside the square */
+    CHECK(rgba_near(pixel_at(full, 800, 10, 10), 255, 255, 255, 255, 0)); /* background */
+    CHECK(rgba_near(pixel_at(full, 800, 70, 60), 255, 255, 255, 255, 0)); /* above the square: y is top-down */
+    if (!rgba_near(pixel_at(full, 800, 140, 60), 255, 0, 0, 255, 8)) print_px("image", pixel_at(full, 800, 140, 60));
+    CHECK(rgba_near(pixel_at(full, 800, 140, 60), 255, 0, 0, 255, 8));   /* the red image */
+  }
+
+  /* A tile at an offset holds exactly the same pixels as that region of the full page. */
+  const posted* q = NULL;
+  const unsigned char* part = render_sync(doc, tile(0, 1, 40, 100, 64, 48, 0, 0xFFFFFFFFu), 2, &q);
+  CHECK(part != NULL);
+  if (full && part) {
+    CHECK(q->w == 64 && q->h == 48 && q->stride == 256);
+    int same = 1;
+    for (int y = 0; y < 48; y++)
+      if (memcmp(pixel_at(part, 256, 0, y), pixel_at(full, 800, 40, 100 + y), 64 * 4) != 0) same = 0;
+    CHECK(same);
+  }
+
+  /* Scale 2: the square moves to (100,220)-(180,300). */
+  const unsigned char* big = render_sync(doc, tile(0, 2, 0, 0, 400, 400, 0, 0xFFFFFFFFu), 3, &p);
+  CHECK(big != NULL);
+  if (big) {
+    CHECK(rgba_near(pixel_at(big, 1600, 140, 260), 0, 0, 0, 255, 8));
+    CHECK(rgba_near(pixel_at(big, 1600, 70, 130), 255, 255, 255, 255, 0));
+  }
+
+  /* background_rgba is 0xRRGGBBAA; alpha 0 leaves the page transparent (premultiplied zeros). */
+  const unsigned char* tinted = render_sync(doc, tile(0, 1, 0, 0, 200, 200, 0, 0x336699FFu), 4, &p);
+  CHECK(tinted != NULL);
+  if (tinted) {
+    if (!rgba_near(pixel_at(tinted, 800, 10, 10), 0x33, 0x66, 0x99, 255, 0)) print_px("bg", pixel_at(tinted, 800, 10, 10));
+    CHECK(rgba_near(pixel_at(tinted, 800, 10, 10), 0x33, 0x66, 0x99, 255, 0));
+  }
+  const unsigned char* clear = render_sync(doc, tile(0, 1, 0, 0, 200, 200, 0, 0), 5, &p);
+  CHECK(clear != NULL);
+  if (clear) {
+    CHECK(rgba_near(pixel_at(clear, 800, 10, 10), 0, 0, 0, 0, 0));
+    CHECK(rgba_near(pixel_at(clear, 800, 70, 130), 0, 0, 0, 255, 8));
+  }
+
+  /* A tile beyond the page edge renders background there. */
+  const unsigned char* edge = render_sync(doc, tile(0, 1, 180, 180, 40, 40, 0, 0xFFFFFFFFu), 6, &p);
+  CHECK(edge != NULL);
+  if (edge) CHECK(rgba_near(pixel_at(edge, 160, 39, 39), 255, 255, 255, 255, 0));
+
+  lr_test_lock();
+  free_posted_pixels();
+  lr_test_unlock();
+  check_no_malformed_posts();
+  lr_doc_close(doc);
+  lr_shutdown();
+  check_all_released();
+}
+
+/* Display lists are cached per page: a new layout must not render the old one's pages. */
+static void relayout_invalidates_cached_pages(void) {
+  init_async(1);
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(fixture("alice-in-wonderland.epub"), &doc), LR_OK);
+  if (!doc) return;
+  layout_pages(doc, 300, 450, 12, NULL);
+  const posted *a = NULL, *b = NULL, *c = NULL;
+  const unsigned char* small = render_sync(doc, tile(1, 1, 0, 0, 300, 450, 0, 0xFFFFFFFFu), 1, &a);
+  const unsigned char* again = render_sync(doc, tile(1, 1, 0, 0, 300, 450, 0, 0xFFFFFFFFu), 2, &b);
+  layout_pages(doc, 300, 450, 24, NULL);
+  const unsigned char* large = render_sync(doc, tile(1, 1, 0, 0, 300, 450, 0, 0xFFFFFFFFu), 3, &c);
+  CHECK(small && again && large);
+  if (small && again && large) {
+    CHECK(memcmp(small, again, 300 * 450 * 4) == 0); /* same layout: same pixels (from the cache) */
+    CHECK(memcmp(small, large, 300 * 450 * 4) != 0); /* bigger font: different page */
+  }
+  lr_test_lock();
+  free_posted_pixels();
+  lr_test_unlock();
+  lr_doc_close(doc);
+  lr_shutdown();
+  check_all_released();
+}
+
+/* invert_text inverts everything but image blocks, then lays the result over the (uninverted) background. */
+static void invert_text_keeps_images(void) {
+  init_async(2);
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(write_shapes_pdf(), &doc), LR_OK);
+  if (!doc) return;
+  const posted* p = NULL;
+  const unsigned char* dark = render_sync(doc, tile(0, 1, 0, 0, 200, 200, 1, 0x101010FFu), 1, &p);
+  CHECK(dark != NULL);
+  if (dark) {
+    if (!rgba_near(pixel_at(dark, 800, 70, 130), 255, 255, 255, 255, 8)) print_px("square", pixel_at(dark, 800, 70, 130));
+    CHECK(rgba_near(pixel_at(dark, 800, 70, 130), 255, 255, 255, 255, 8)); /* black square -> white */
+    CHECK(rgba_near(pixel_at(dark, 800, 10, 10), 0x10, 0x10, 0x10, 255, 0)); /* theme background as given */
+    if (!rgba_near(pixel_at(dark, 800, 140, 60), 255, 0, 0, 255, 8)) print_px("image", pixel_at(dark, 800, 140, 60));
+    CHECK(rgba_near(pixel_at(dark, 800, 140, 60), 255, 0, 0, 255, 8));   /* the image keeps its colours */
+  }
+  /* Same through a tile that only partly covers the image (image rects are mapped into tile space). */
+  const unsigned char* part = render_sync(doc, tile(0, 1, 130, 30, 50, 50, 1, 0x101010FFu), 2, &p);
+  CHECK(part != NULL);
+  if (part) CHECK(rgba_near(pixel_at(part, 200, 10, 30), 255, 0, 0, 255, 8)); /* page (140,60) */
+  lr_doc_close(doc);
+
+  /* An image-only page is left alone; a text page changes. */
+  const char* files[] = {"scanned.pdf", "text-outline.pdf"};
+  for (int f = 0; f < 2; f++) {
+    CHECK_STATUS(lr_doc_open(fixture(files[f]), &doc), LR_OK);
+    if (!doc) continue;
+    const posted *a = NULL, *b = NULL;
+    const unsigned char* normal = render_sync(doc, tile(0, 0.5f, 0, 0, 200, 200, 0, 0xFFFFFFFFu), 10 + 2 * f, &a);
+    const unsigned char* inverted = render_sync(doc, tile(0, 0.5f, 0, 0, 200, 200, 1, 0xFFFFFFFFu), 11 + 2 * f, &b);
+    CHECK(normal && inverted);
+    if (normal && inverted) {
+      int differ = memcmp(normal, inverted, 200 * 200 * 4) != 0;
+      printf("  %s: inverted differs = %d\n", files[f], differ);
+      CHECK(differ == (f == 1));
+    }
+    lr_doc_close(doc);
+  }
+  lr_test_lock();
+  free_posted_pixels();
+  lr_test_unlock();
+  check_no_malformed_posts();
+  lr_shutdown();
+  check_all_released();
+}
+
+/* One worker held inside the post of a blocker request: 100 requests queue up behind it and are cancelled. */
+static void cancel_queued_requests(void) {
+  init_async(1);
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(fixture("text-outline.pdf"), &doc), LR_OK);
+  if (!doc) return;
+  lr_tile_request r = tile(0, 0.5f, 0, 0, 64, 64, 0, 0xFFFFFFFFu);
+  close_gate(1000);
+  CHECK_STATUS(lr_render_tile_async(doc, &r, 1000, TEST_PORT), LR_OK);
+  CHECK(wait_gate_reached(30000));
+  for (int64_t id = 1; id <= 100; id++) {
+    r.page = (int32_t)(id % 3);
+    CHECK_STATUS(lr_render_tile_async(doc, &r, id, TEST_PORT), LR_OK);
+  }
+  for (int64_t id = 1; id <= 100; id++) lr_cancel(id);
+  lr_cancel(1000);  /* the blocker is already being posted: its outcome is final */
+  lr_cancel(99999); /* unknown ids are ignored */
+  open_gate();
+  CHECK(wait_posts(101, 30000) == 101);
+  lr_test_lock();
+  int n = 0;
+  const posted* b = post_for(1000, &n);
+  CHECK(n == 1 && b && b->status == LR_OK && b->addr != 0);
+  int all_cancelled = 1;
+  for (int64_t id = 1; id <= 100; id++) {
+    const posted* p = post_for(id, &n);
+    if (n != 1 || !p || p->status != LR_E_CANCELLED || p->w || p->h || p->stride || p->addr) all_cancelled = 0;
+  }
+  CHECK(all_cancelled);
+  free_posted_pixels();
+  lr_test_unlock();
+  lr_cancel(1); /* after completion: a no-op */
+  lr_test_sleep_ms(50);
+  CHECK(wait_posts(0, 0) == 101);
+  check_no_malformed_posts();
+  lr_doc_close(doc);
+  lr_shutdown();
+  check_all_released();
+}
+
+/* Holds the worker after it rasterised request g_held_id until the test releases it. */
+static int64_t g_held_id = -1;
+static int g_held_reached, g_held_release;
+
+static void hold_after_render(int64_t id) {
+  lr_test_lock();
+  if (id == g_held_id) {
+    g_held_reached = 1;
+    lr_test_notify_all();
+    while (!g_held_release) lr_test_wait(100);
+  }
+  lr_test_unlock();
+}
+
+/* A request cancelled while it renders (pixels already drawn) still reports LR_E_CANCELLED, and the pixels are
+ * freed by libreader. */
+static void cancel_running_request(void) {
+  init_async(1);
+  lr_test_lock();
+  g_held_id = 7;
+  g_held_reached = g_held_release = 0;
+  lr_test_unlock();
+  lr_test_set_rendered_hook(hold_after_render);
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(fixture("text-outline.pdf"), &doc), LR_OK);
+  if (!doc) return;
+  lr_tile_request r = tile(0, 0.5f, 0, 0, 64, 64, 0, 0xFFFFFFFFu);
+  CHECK_STATUS(lr_render_tile_async(doc, &r, 7, TEST_PORT), LR_OK);
+  uint64_t end = lr_test_now_ms() + 30000;
+  lr_test_lock();
+  while (!g_held_reached && lr_test_now_ms() < end) lr_test_wait(50);
+  int reached = g_held_reached;
+  lr_test_unlock();
+  CHECK(reached);
+  CHECK(wait_posts(0, 0) == 0);
+  lr_cancel(7);
+  lr_test_lock();
+  g_held_release = 1;
+  lr_test_notify_all();
+  lr_test_unlock();
+  CHECK(wait_posts(1, 30000) == 1);
+  lr_test_lock();
+  int n = 0;
+  const posted* p = post_for(7, &n);
+  CHECK(n == 1 && p && p->status == LR_E_CANCELLED && p->addr == 0 && p->w == 0 && p->h == 0 && p->stride == 0);
+  lr_test_unlock();
+  lr_test_set_rendered_hook(NULL);
+  check_no_malformed_posts();
+  lr_doc_close(doc);
+  lr_shutdown();
+  check_all_released(); /* the drawn pixels were freed without lr_free_pixels */
+}
+
+/* Role 0 holds the document mutex (like a long layout or search) for up to 5 s, or until role 1 has queued a
+ * render and cancelled an unknown id; role 1 must manage both while the mutex is held. */
+static lr_doc* g_busy_doc;
+static int g_busy_held, g_busy_enqueued, g_busy_enqueued_while_held;
+static lr_status g_busy_status = LR_E_INTERNAL;
+
+static void hold_doc_or_enqueue(void* arg) {
+  if (*(int*)arg == 0) {
+    lr_test_lock_doc(g_busy_doc);
+    lr_test_lock();
+    g_busy_held = 1;
+    lr_test_notify_all();
+    uint64_t end = lr_test_now_ms() + 5000;
+    while (!g_busy_enqueued && lr_test_now_ms() < end) lr_test_wait(50);
+    g_busy_enqueued_while_held = g_busy_enqueued;
+    lr_test_unlock();
+    lr_test_unlock_doc(g_busy_doc);
+  } else {
+    lr_test_lock();
+    while (!g_busy_held) lr_test_wait(50);
+    lr_test_unlock();
+    lr_tile_request r = tile(0, 0.5f, 0, 0, 64, 64, 0, 0xFFFFFFFFu);
+    lr_status st = lr_render_tile_async(g_busy_doc, &r, 31, TEST_PORT);
+    lr_cancel(424242);
+    lr_test_lock();
+    g_busy_status = st;
+    g_busy_enqueued = 1;
+    lr_test_notify_all();
+    lr_test_unlock();
+  }
+}
+
+/* lr_render_tile_async runs on the UI isolate: it must not wait for work holding the document. */
+static void render_tile_async_does_not_wait_for_document(void) {
+  init_async(1);
+  CHECK_STATUS(lr_doc_open(fixture("text-outline.pdf"), &g_busy_doc), LR_OK);
+  if (!g_busy_doc) return;
+  g_busy_held = g_busy_enqueued = g_busy_enqueued_while_held = 0;
+  int roles[2] = {0, 1};
+  void* args[2] = {&roles[0], &roles[1]};
+  CHECK(lr_test_run_parallel(2, hold_doc_or_enqueue, args) == 0);
+  CHECK(g_busy_enqueued_while_held);
+  CHECK_STATUS(g_busy_status, LR_OK);
+  CHECK(wait_posts(1, 30000) == 1); /* the request renders once the document is free */
+  lr_test_lock();
+  int n = 0;
+  const posted* p = post_for(31, &n);
+  CHECK(n == 1 && p && p->status == LR_OK);
+  free_posted_pixels();
+  lr_test_unlock();
+  check_no_malformed_posts();
+  lr_doc_close(g_busy_doc);
+  g_busy_doc = NULL;
+  lr_shutdown();
+  check_all_released();
+}
+
+/* Closing a document with renders still queued: they finish as cancelled and the last one frees the document. */
+static void close_document_with_queued_renders(void) {
+  init_async(1);
+  lr_doc *a = NULL, *b = NULL;
+  CHECK_STATUS(lr_doc_open(fixture("text-outline.pdf"), &a), LR_OK);
+  CHECK_STATUS(lr_doc_open(fixture("story.fb2"), &b), LR_OK);
+  if (!a || !b) return;
+  lr_tile_request r = tile(0, 0.5f, 0, 0, 64, 64, 0, 0xFFFFFFFFu);
+  close_gate(500);
+  CHECK_STATUS(lr_render_tile_async(b, &r, 500, TEST_PORT), LR_OK);
+  CHECK(wait_gate_reached(30000));
+  for (int64_t id = 1; id <= 10; id++) CHECK_STATUS(lr_render_tile_async(a, &r, id, TEST_PORT), LR_OK);
+  lr_doc_close(a);
+  lr_test_counts c;
+  lr_test_get_counts(&c);
+  CHECK(c.docs == 2 && c.jobs == 11); /* `a` lives on in its queued jobs */
+  open_gate();
+  CHECK(wait_posts(11, 30000) == 11);
+  lr_test_lock();
+  int ok = 1, n = 0;
+  for (int64_t id = 1; id <= 10; id++) {
+    const posted* p = post_for(id, &n);
+    if (n != 1 || !p || p->status != LR_E_CANCELLED || p->addr) ok = 0;
+  }
+  CHECK(ok);
+  const posted* blocker = post_for(500, &n);
+  CHECK(n == 1 && blocker && blocker->status == LR_OK);
+  free_posted_pixels();
+  lr_test_unlock();
+  for (int i = 0; i < 100; i++) { /* the worker posts, then releases the document */
+    lr_test_get_counts(&c);
+    if (c.docs == 1 && c.jobs == 0) break;
+    lr_test_sleep_ms(10);
+  }
+  CHECK(c.docs == 1 && c.jobs == 0);
+  check_no_malformed_posts();
+  lr_doc_close(b);
+  lr_shutdown();
+  check_all_released();
+}
+
+/* Waits until lr_shutdown has detached the pool, then gives it a moment to mark it stopping (it does so right
+ * after detaching, without waiting for anything). */
+static void wait_pool_detached(void) {
+  uint64_t end = lr_test_now_ms() + 30000;
+  while (lr_test_pool_attached() && lr_test_now_ms() < end) lr_test_sleep_ms(5);
+  lr_test_sleep_ms(100);
+}
+
+/* role 0 shuts down (joining the worker held in the gate); role 1 opens the gate once shutdown has stopped the
+ * pool, so the queued requests are never picked up by the worker. */
+static void shutdown_or_open_gate(void* arg) {
+  if (*(int*)arg == 0) {
+    lr_shutdown();
+  } else {
+    wait_pool_detached();
+    open_gate();
+  }
+}
+
+/* role 0 shuts down while the worker is held after rasterising; role 1 releases it once the pool is stopping. */
+static void shutdown_or_release_render(void* arg) {
+  if (*(int*)arg == 0) {
+    lr_shutdown();
+  } else {
+    wait_pool_detached();
+    lr_test_lock();
+    g_held_release = 1;
+    lr_test_notify_all();
+    lr_test_unlock();
+  }
+}
+
+/* lr_shutdown while a render is running: it finishes as LR_E_CANCELLED and its pixels are freed. */
+static void shutdown_cancels_running_render(void) {
+  init_async(1);
+  lr_test_lock();
+  g_held_id = 9;
+  g_held_reached = g_held_release = 0;
+  lr_test_unlock();
+  lr_test_set_rendered_hook(hold_after_render);
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(fixture("text-outline.pdf"), &doc), LR_OK);
+  if (!doc) return;
+  lr_tile_request r = tile(0, 0.5f, 0, 0, 64, 64, 0, 0xFFFFFFFFu);
+  CHECK_STATUS(lr_render_tile_async(doc, &r, 9, TEST_PORT), LR_OK);
+  uint64_t end = lr_test_now_ms() + 30000;
+  lr_test_lock();
+  while (!g_held_reached && lr_test_now_ms() < end) lr_test_wait(50);
+  int reached = g_held_reached;
+  lr_test_unlock();
+  CHECK(reached);
+  int roles[2] = {0, 1};
+  void* args[2] = {&roles[0], &roles[1]};
+  CHECK(lr_test_run_parallel(2, shutdown_or_release_render, args) == 0);
+  CHECK(wait_posts(1, 30000) == 1);
+  lr_test_lock();
+  int n = 0;
+  const posted* p = post_for(9, &n);
+  CHECK(n == 1 && p && p->status == LR_E_CANCELLED && p->addr == 0);
+  lr_test_unlock();
+  lr_test_set_rendered_hook(NULL);
+  check_no_malformed_posts();
+  lr_doc_close(doc);
+  check_all_released();
+}
+
+/* More pages than the display-list cache holds: evicted pages are rebuilt and render the same pixels. */
+static void page_cache_eviction(void) {
+  init_async(1);
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(fixture("alice-in-wonderland.epub"), &doc), LR_OK);
+  if (!doc) return;
+  int32_t pages = layout_pages(doc, 300, 450, 12, NULL);
+  CHECK(pages >= 12);
+  const posted* p = NULL;
+  const unsigned char* first = render_sync(doc, tile(1, 0.5f, 0, 0, 150, 225, 0, 0xFFFFFFFFu), 1, &p);
+  for (int32_t page = 2; page < 12 && page < pages; page++)
+    CHECK(render_sync(doc, tile(page, 0.5f, 0, 0, 150, 225, 0, 0xFFFFFFFFu), page, &p) != NULL);
+  const unsigned char* again = render_sync(doc, tile(1, 0.5f, 0, 0, 150, 225, 0, 0xFFFFFFFFu), 100, &p);
+  CHECK(first && again);
+  if (first && again) CHECK(memcmp(first, again, 150 * 225 * 4) == 0);
+  lr_test_lock();
+  free_posted_pixels();
+  lr_test_unlock();
+  check_no_malformed_posts();
+  lr_doc_close(doc);
+  lr_shutdown();
+  check_all_released();
+}
+
+/* lr_shutdown with renders queued: each is posted once, as cancelled; the async API then refuses requests. */
+static void shutdown_cancels_pending_renders(void) {
+  init_async(1);
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(fixture("text-outline.pdf"), &doc), LR_OK);
+  if (!doc) return;
+  lr_tile_request r = tile(0, 0.5f, 0, 0, 64, 64, 0, 0xFFFFFFFFu);
+  close_gate(77);
+  CHECK_STATUS(lr_render_tile_async(doc, &r, 77, TEST_PORT), LR_OK);
+  CHECK(wait_gate_reached(30000));
+  for (int64_t id = 1; id <= 20; id++) CHECK_STATUS(lr_render_tile_async(doc, &r, id, TEST_PORT), LR_OK);
+  int roles[2] = {0, 1};
+  void* args[2] = {&roles[0], &roles[1]};
+  CHECK(lr_test_run_parallel(2, shutdown_or_open_gate, args) == 0);
+  CHECK(wait_posts(21, 30000) == 21);
+  lr_test_lock();
+  int ok = 1, n = 0;
+  for (int64_t id = 1; id <= 20; id++) {
+    const posted* p = post_for(id, &n);
+    if (n != 1 || !p || p->status != LR_E_CANCELLED) ok = 0;
+  }
+  CHECK(ok);
+  post_for(77, &n);
+  CHECK(n == 1); /* the blocker was already being posted: once */
+  free_posted_pixels();
+  lr_test_unlock();
+  int before = wait_posts(0, 0);
+  CHECK_FAILS_WITH(lr_render_tile_async(doc, &r, 999, TEST_PORT), LR_E_ARG);
+  lr_test_sleep_ms(20);
+  CHECK(wait_posts(0, 0) == before);
+  check_no_malformed_posts();
+  lr_doc_close(doc);
+  check_all_released();
+}
+
+static void render_tile_validates_arguments(void) {
+  reset_posts();
+  lr_test_set_post_hook(NULL);
+  init_or_die(); /* no Dart API data and no hook: the async API is unavailable */
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(fixture("text-outline.pdf"), &doc), LR_OK);
+  if (!doc) return;
+  lr_tile_request good = tile(0, 1, 0, 0, 32, 32, 0, 0xFFFFFFFFu);
+  CHECK_FAILS_WITH(lr_render_tile_async(doc, &good, 1, TEST_PORT), LR_E_ARG);
+  lr_test_set_post_hook(capture_post);
+
+  CHECK_FAILS_WITH(lr_render_tile_async(NULL, &good, 1, TEST_PORT), LR_E_ARG);
+  CHECK_FAILS_WITH(lr_render_tile_async(doc, NULL, 1, TEST_PORT), LR_E_ARG);
+  lr_tile_request bad[] = {
+    tile(0, 0, 0, 0, 32, 32, 0, 0),         tile(0, -1, 0, 0, 32, 32, 0, 0),
+    tile(0, (float)NAN, 0, 0, 32, 32, 0, 0), tile(0, (float)INFINITY, 0, 0, 32, 32, 0, 0),
+    tile(0, 1, 0, 0, 0, 32, 0, 0),           tile(0, 1, 0, 0, 32, -1, 0, 0),
+    tile(0, 1, 0, 0, 8193, 32, 0, 0),        tile(0, 1, 2147483640, 0, 32, 32, 0, 0),
+  };
+  for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++)
+    CHECK_FAILS_WITH(lr_render_tile_async(doc, &bad[i], 1, TEST_PORT), LR_E_ARG);
+  lr_tile_request out_of_range[] = {tile(-1, 1, 0, 0, 32, 32, 0, 0), tile(3, 1, 0, 0, 32, 32, 0, 0)};
+  for (size_t i = 0; i < 2; i++)
+    CHECK_FAILS_WITH(lr_render_tile_async(doc, &out_of_range[i], 1, TEST_PORT), LR_E_RANGE);
+  lr_test_sleep_ms(50);
+  CHECK(wait_posts(0, 0) == 0); /* refused requests post nothing */
+
+  const posted* p = NULL;
+  CHECK(render_sync(doc, good, 2, &p) != NULL);
+  lr_test_sleep_ms(50);
+  CHECK(wait_posts(0, 0) == 1);
+  lr_test_lock();
+  free_posted_pixels();
+  lr_test_unlock();
+  lr_free_pixels(0); /* no-op */
+  lr_cancel(12345);  /* unknown id: no-op */
+
+  int32_t w = -1, h = -1, stride = -1;
+  int64_t px = -1;
+  CHECK_FAILS_WITH(lr_render_cover(NULL, 10, 10, &w, &h, &stride, &px), LR_E_ARG);
+  CHECK_FAILS_WITH(lr_render_cover(doc, 0, 10, &w, &h, &stride, &px), LR_E_ARG);
+  CHECK_FAILS_WITH(lr_render_cover(doc, 10, -1, &w, &h, &stride, &px), LR_E_ARG);
+  CHECK(px == 0 && w == 0 && h == 0 && stride == 0);
+  CHECK_FAILS_WITH(lr_render_cover(doc, 10, 10, NULL, &h, &stride, &px), LR_E_ARG);
+  CHECK_FAILS_WITH(lr_render_cover(doc, 10, 10, &w, &h, &stride, NULL), LR_E_ARG);
+  lr_shutdown();
+  /* Documents outlive lr_shutdown, but there are no workers any more. */
+  CHECK_FAILS_WITH(lr_render_tile_async(doc, &good, 3, TEST_PORT), LR_E_ARG);
+  lr_test_sleep_ms(20);
+  CHECK(wait_posts(0, 0) == 1);
+  lr_doc_close(doc);
+  check_no_malformed_posts();
+  check_all_released();
+}
+
+/* If the result cannot be delivered (port closed), libreader frees the pixels itself. */
+static void failed_post_frees_pixels(void) {
+  init_async(2);
+  lr_test_lock();
+  g_post_accepts = 0;
+  lr_test_unlock();
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(fixture("text-outline.pdf"), &doc), LR_OK);
+  if (!doc) return;
+  lr_tile_request r = tile(0, 1, 0, 0, 100, 100, 0, 0xFFFFFFFFu);
+  for (int64_t id = 1; id <= 5; id++) CHECK_STATUS(lr_render_tile_async(doc, &r, id, TEST_PORT), LR_OK);
+  CHECK(wait_posts(5, 30000) == 5);
+  lr_doc_close(doc);
+  lr_shutdown();
+  check_no_malformed_posts();
+  check_all_released(); /* no lr_free_pixels was called */
+}
+
+static void render_cover_fits_the_box(void) {
+  init_or_die();
+  const char* files[] = {"pride-and-prejudice.epub", "text-outline.pdf", "comic.cbz", "scanned.pdf"};
+  for (int f = 0; f < 4; f++) {
+    lr_doc* doc = NULL;
+    CHECK_STATUS(lr_doc_open(fixture(files[f]), &doc), LR_OK);
+    if (!doc) continue;
+    float pw = 0, ph = 0;
+    CHECK_STATUS(lr_page_size(doc, 0, &pw, &ph), LR_OK);
+    int32_t w = 0, h = 0, stride = 0;
+    int64_t px = 0;
+    CHECK_STATUS(lr_render_cover(doc, 120, 160, &w, &h, &stride, &px), LR_OK);
+    printf("  %-28s page %.0fx%.0f -> cover %dx%d\n", files[f], pw, ph, (int)w, (int)h);
+    CHECK(px != 0 && stride == 4 * w);
+    CHECK(w >= 1 && w <= 120 && h >= 1 && h <= 160);
+    CHECK(w == 120 || h == 160); /* fills the box in one direction */
+    CHECK(fabsf((float)w / (float)h - pw / ph) < 0.03f * (pw / ph) + 1.0f / (float)h);
+    if (px) {
+      int opaque = 1, inked = 0;
+      const unsigned char* p = (const unsigned char*)(intptr_t)px;
+      for (int i = 0; i < w * h; i++) {
+        if (p[4 * i + 3] != 255) opaque = 0;
+        if (p[4 * i] < 200) inked++;
+      }
+      CHECK(opaque);
+      /* The Gutenberg EPUB's page 0 is blank in MuPDF's layout (its content starts on page 1): lr_render_cover is
+       * "page 0, fitted"; picking the real cover image is ticket 109. */
+      if (f != 0) CHECK(inked > 0);
+    }
+    lr_free_pixels(px);
+    lr_doc_close(doc);
+  }
+  lr_shutdown();
+  check_all_released();
+}
+
+/* ---------- render stress ---------- */
+typedef struct {
+  int id;
+  lr_doc* shared;
+  int accepted;
+  int64_t first_id;
+  int failures;
+  char first_error[256];
+} client;
+
+static void client_fail(client* c, const char* what, lr_status st) {
+  if (c->failures++ == 0)
+    snprintf(c->first_error, sizeof c->first_error, "%s -> %d (%s)", what, (int)st, lr_last_error());
+}
+
+static unsigned int next_rand(unsigned int* seed) {
+  *seed = *seed * 1103515245u + 12345u;
+  return *seed >> 16;
+}
+
+/* Renders, cancels, re-layouts and closes-while-queued on its own document and on one shared by all clients. */
+static void stress_client(void* arg) {
+  static const char* files[] = {"text-outline.pdf", "story.fb2",        "comic.cbz",
+                                "alice-in-wonderland.mobi", "scanned.pdf", "pride-and-prejudice.epub"};
+  client* c = (client*)arg;
+  unsigned int seed = 777u + 31u * (unsigned int)c->id;
+  char path[1024];
+  int file = c->id % 6;
+  snprintf(path, sizeof path, "%s/%s", LR_FIXTURES_DIR, files[file]);
+  lr_doc* own = NULL;
+  lr_status st = lr_doc_open(path, &own);
+  if (st != LR_OK) {
+    client_fail(c, "open", st);
+    return;
+  }
+  for (int it = 0; it < 60; it++) {
+    int use_shared = next_rand(&seed) % 3 == 0;
+    lr_doc* doc = use_shared ? c->shared : own;
+    lr_doc_info info;
+    st = lr_doc_info_get(doc, &info);
+    if (st != LR_OK) {
+      client_fail(c, "info", st);
+      continue;
+    }
+    int32_t pages = info.page_count;
+    lr_free_doc_info(&info);
+    int32_t size = 48 + (int32_t)(next_rand(&seed) % 160);
+    lr_tile_request r = tile((int32_t)(next_rand(&seed) % (unsigned)pages), 0.25f + (next_rand(&seed) % 8) * 0.25f,
+                             (int32_t)(next_rand(&seed) % 200), (int32_t)(next_rand(&seed) % 300), size, size,
+                             (int)(next_rand(&seed) % 2), 0xFFFFFFFFu);
+    int64_t id = c->first_id + c->accepted;
+    st = lr_render_tile_async(doc, &r, id, TEST_PORT);
+    if (st == LR_OK) c->accepted++;
+    else if (!(use_shared && st == LR_E_RANGE)) client_fail(c, "render_tile_async", st); /* shared: re-layout race */
+
+    if (it % 5 == 4 && c->accepted > 0) lr_cancel(c->first_id + (int64_t)(next_rand(&seed) % (unsigned)c->accepted));
+    if (it % 11 == 10) {
+      lr_layout_params lp = {(float)(250 + next_rand(&seed) % 200), (float)(350 + next_rand(&seed) % 200),
+                             (float)(9 + next_rand(&seed) % 8), NULL};
+      int32_t n = 0;
+      st = lr_layout(next_rand(&seed) % 2 ? c->shared : own, &lp, &n);
+      if (st != LR_OK) client_fail(c, "layout", st);
+    }
+    if (it % 17 == 16) { /* close with renders queued, then reopen (another file) */
+      lr_doc_close(own);
+      file = (file + 1) % 6;
+      snprintf(path, sizeof path, "%s/%s", LR_FIXTURES_DIR, files[file]);
+      own = NULL;
+      st = lr_doc_open(path, &own);
+      if (st != LR_OK) {
+        client_fail(c, "reopen", st);
+        return;
+      }
+    }
+  }
+  lr_doc_close(own);
+}
+
+static void render_stress_threads(void) {
+  int64_t first_round_harfbuzz = -1;
+  for (int round = 0; round < 3; round++) {
+    init_async(4);
+    lr_doc* shared = NULL;
+    CHECK_STATUS(lr_doc_open(fixture("alice-in-wonderland.epub"), &shared), LR_OK);
+    if (!shared) return;
+    client clients[4];
+    void* args[4];
+    for (int i = 0; i < 4; i++) {
+      memset(&clients[i], 0, sizeof clients[i]);
+      clients[i].id = i + 4 * round;
+      clients[i].shared = shared;
+      clients[i].first_id = (int64_t)(i + 1) * 1000000;
+      args[i] = &clients[i];
+    }
+    CHECK(lr_test_run_parallel(4, stress_client, args) == 0);
+    int total = 0;
+    for (int i = 0; i < 4; i++) {
+      if (clients[i].failures)
+        fprintf(stderr, "  client %d: %d failures, first: %s\n", i, clients[i].failures, clients[i].first_error);
+      CHECK(clients[i].failures == 0);
+      total += clients[i].accepted;
+    }
+    CHECK(wait_posts(total, 120000) == total);
+    lr_test_sleep_ms(50);
+    lr_test_lock();
+    CHECK(g_posted_count == total); /* exactly one post per accepted request */
+    int ok = 0, cancelled = 0, range = 0, other = 0, missing = 0;
+    for (int i = 0; i < 4; i++)
+      for (int k = 0; k < clients[i].accepted; k++) {
+        int n = 0;
+        const posted* p = post_for(clients[i].first_id + k, &n);
+        if (n != 1 || !p) {
+          missing++;
+          continue;
+        }
+        if (p->status == LR_OK && p->addr && p->w > 0 && p->stride == 4 * p->w) ok++;
+        else if (p->status == LR_E_CANCELLED && !p->addr) cancelled++;
+        else if (p->status == LR_E_RANGE && !p->addr) range++;
+        else other++;
+      }
+    printf("  round %d: %d requests -> ok %d, cancelled %d, range %d, other %d, missing/duplicate %d\n", round,
+           total, ok, cancelled, range, other, missing);
+    CHECK(missing == 0 && other == 0);
+    CHECK(ok > 0 && cancelled > 0);
+    free_posted_pixels();
+    lr_test_unlock();
+    check_no_malformed_posts();
+    lr_doc_close(shared);
+    lr_shutdown();
+    int64_t harfbuzz = check_all_released();
+    if (round == 0) first_round_harfbuzz = harfbuzz;
+    else CHECK(harfbuzz == first_round_harfbuzz); /* HarfBuzz's statics do not grow with more work */
+  }
+}
+
 /* ---------- runner ---------- */
 typedef struct { const char* name; void (*fn)(void); } test_case;
 static const test_case k_cases[] = {
@@ -757,6 +1730,21 @@ static const test_case k_cases[] = {
   {"parallel_documents", parallel_documents},
   {"shared_document_across_threads", shared_document_across_threads},
   {"utf8_path", utf8_path},
+  {"render_tile_from_every_fixture", render_tile_from_every_fixture},
+  {"render_tile_pixels", render_tile_pixels},
+  {"relayout_invalidates_cached_pages", relayout_invalidates_cached_pages},
+  {"invert_text_keeps_images", invert_text_keeps_images},
+  {"cancel_queued_requests", cancel_queued_requests},
+  {"cancel_running_request", cancel_running_request},
+  {"render_tile_async_does_not_wait_for_document", render_tile_async_does_not_wait_for_document},
+  {"close_document_with_queued_renders", close_document_with_queued_renders},
+  {"shutdown_cancels_pending_renders", shutdown_cancels_pending_renders},
+  {"shutdown_cancels_running_render", shutdown_cancels_running_render},
+  {"page_cache_eviction", page_cache_eviction},
+  {"render_tile_validates_arguments", render_tile_validates_arguments},
+  {"failed_post_frees_pixels", failed_post_frees_pixels},
+  {"render_cover_fits_the_box", render_cover_fits_the_box},
+  {"render_stress_threads", render_stress_threads},
 };
 
 int main(int argc, char** argv) {

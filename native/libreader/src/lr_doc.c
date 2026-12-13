@@ -11,6 +11,7 @@
  *    global page of each chapter and is rebuilt by every lr_layout.
  */
 #include "lr_internal.h"
+#include "lr_test_api.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -36,6 +37,13 @@ static lr_format format_from_mupdf(const char* f) {
   return LR_FMT_UNKNOWN; /* e.g. HTML5, XHTML, SVG: not formats libreader supports */
 }
 
+/* Copies page_count for lr_doc_retain_page. Caller holds doc->mutex (or is the only user). */
+static void publish_page_count(lr_doc* doc) {
+  lr_mutex_lock(doc->state);
+  doc->published_pages = doc->page_count;
+  lr_mutex_unlock(doc->state);
+}
+
 /* After a failed layout MuPDF may already hold the new layout: forget the old table so no call maps pages
  * against it (every page/location call returns LR_E_RANGE until a later lr_layout succeeds). */
 static void forget_page_table(lr_doc* doc) {
@@ -43,6 +51,7 @@ static void forget_page_table(lr_doc* doc) {
   doc->chapter_first_page = NULL;
   doc->chapter_count = 0;
   doc->page_count = 0;
+  publish_page_count(doc);
 }
 
 /* Rebuilds chapter/page counts for the current layout. Caller holds doc->mutex. */
@@ -76,20 +85,60 @@ static lr_status load_page_table(lr_doc* doc, const char* what) {
   doc->chapter_first_page = first;
   doc->chapter_count = chapters;
   doc->page_count = pages;
+  publish_page_count(doc);
   return LR_OK;
+}
+
+/* Caller holds doc->mutex (or is the only user). */
+static void drop_cached_page(lr_doc* doc, lr_cached_page* entry) {
+  fz_drop_display_list(doc->ctx, entry->list); /* workers rendering from it hold their own reference */
+  free(entry->images);
+  memset(entry, 0, sizeof *entry);
+}
+
+/* The page cache belongs to one layout: every lr_layout starts afresh. Caller holds doc->mutex. */
+static void drop_page_cache(lr_doc* doc) {
+  for (int i = 0; i < LR_LIST_CACHE_SIZE; i++)
+    if (doc->cache[i].list) drop_cached_page(doc, &doc->cache[i]);
 }
 
 static void destroy_doc(lr_doc* doc) {
   fz_context* ctx = doc->ctx;
+  drop_page_cache(doc);
   fz_try(ctx)
     fz_drop_document(ctx, doc->fz);
   fz_catch(ctx)
     fz_convert_error(ctx, NULL); /* nothing useful to report from a close */
   fz_free(ctx, doc->chapter_first_page);
   lr_release_cloned_context(ctx);
+  lr_mutex_free(doc->state);
   lr_mutex_free(doc->mutex);
   free(doc);
+  lr_count(LR_COUNT_DOCS, -1);
 }
+
+lr_status lr_doc_retain_page(lr_doc* doc, int page) {
+  lr_mutex_lock(doc->state);
+  int closed = doc->closed, pages = doc->published_pages;
+  int ok = !closed && page >= 0 && page < pages;
+  if (ok) doc->refs++;
+  lr_mutex_unlock(doc->state);
+  if (closed) return lr_fail(LR_E_ARG, "document is closed");
+  if (!ok) return lr_fail(LR_E_RANGE, "page %d out of range [0, %d)", page, pages);
+  return LR_OK;
+}
+
+void lr_doc_release(lr_doc* doc) {
+  lr_mutex_lock(doc->state);
+  int last = --doc->refs == 0;
+  lr_mutex_unlock(doc->state);
+  if (last) destroy_doc(doc);
+}
+
+#ifdef LR_TEST_POST
+LR_API void lr_test_lock_doc(lr_doc* doc) { lr_mutex_lock(doc->mutex); }
+LR_API void lr_test_unlock_doc(lr_doc* doc) { lr_mutex_unlock(doc->mutex); }
+#endif
 
 LR_API lr_status lr_doc_open(const char* utf8_path, lr_doc** out_doc) {
   if (!out_doc) return lr_fail(LR_E_ARG, "lr_doc_open: out_doc is NULL");
@@ -102,14 +151,19 @@ LR_API lr_status lr_doc_open(const char* utf8_path, lr_doc** out_doc) {
 
   lr_doc* doc = (lr_doc*)calloc(1, sizeof *doc);
   lr_mutex* mutex = lr_mutex_new();
-  if (!doc || !mutex) {
+  lr_mutex* state = lr_mutex_new();
+  if (!doc || !mutex || !state) {
     free(doc);
     lr_mutex_free(mutex);
+    lr_mutex_free(state);
     lr_release_cloned_context(ctx);
     return lr_fail(LR_E_OOM, "lr_doc_open: out of memory");
   }
+  lr_count(LR_COUNT_DOCS, 1);
   doc->ctx = ctx;
   doc->mutex = mutex;
+  doc->state = state;
+  doc->refs = 1;
   doc->has_text_layer = -1;
 
   char format[64] = "";
@@ -150,10 +204,16 @@ LR_API lr_status lr_doc_open(const char* utf8_path, lr_doc** out_doc) {
 LR_API void lr_doc_close(lr_doc* doc) {
   if (!doc) return;
   /* Waits for a call already running on another thread. It cannot protect calls that start after close:
-   * the caller must not use the document concurrently with (or after) lr_doc_close. */
+   * the caller must not use the document concurrently with (or after) lr_doc_close.
+   * Render requests still queued or running keep the document alive and the last one destroys it. Those that
+   * had not yet taken their page's display list finish as LR_E_CANCELLED; one already past that point may still
+   * post LR_OK pixels (the Dart side drops results for closed documents). */
   lr_mutex_lock(doc->mutex);
+  lr_mutex_lock(doc->state);
+  doc->closed = 1;
+  lr_mutex_unlock(doc->state);
   lr_mutex_unlock(doc->mutex);
-  destroy_doc(doc);
+  lr_doc_release(doc);
 }
 
 /* True if the structured-text blocks contain any non-whitespace character. With default options MuPDF
@@ -261,6 +321,7 @@ LR_API lr_status lr_layout(lr_doc* doc, const lr_layout_params* params, int32_t*
   lr_mutex_lock(doc->mutex);
   if (doc->reflowable) {
     fz_context* ctx = doc->ctx;
+    drop_page_cache(doc);
     fz_try(ctx) {
       fz_style_document(ctx, doc->fz, 1, params->user_css);
       fz_layout_document(ctx, doc->fz, params->page_width_pt, params->page_height_pt, params->font_size_pt);
@@ -326,6 +387,111 @@ LR_API lr_status lr_location_to_page(lr_doc* doc, lr_location loc, int32_t* out_
   }
   lr_mutex_unlock(doc->mutex);
   return status;
+}
+
+/* Collects image block rects (page points) from structured text, descending into structure blocks. */
+static void collect_image_blocks(fz_context* ctx, fz_stext_block* block, float** rects, int* count, int* cap) {
+  for (; block; block = block->next) {
+    if (block->type == FZ_STEXT_BLOCK_STRUCT && block->u.s.down) {
+      collect_image_blocks(ctx, block->u.s.down->first_block, rects, count, cap);
+    } else if (block->type == FZ_STEXT_BLOCK_IMAGE && !fz_is_empty_rect(block->bbox)) {
+      if (*count == *cap) {
+        int grown = *cap ? *cap * 2 : 8;
+        *rects = fz_realloc_array(ctx, *rects, (size_t)grown * 4, float);
+        *cap = grown;
+      }
+      float* r = *rects + 4 * (*count)++;
+      r[0] = block->bbox.x0;
+      r[1] = block->bbox.y0;
+      r[2] = block->bbox.x1;
+      r[3] = block->bbox.y1;
+    }
+  }
+}
+
+/* Finds or builds the cache entry for `page`. Caller holds doc->mutex. Throws. */
+static lr_cached_page* cached_page(lr_doc* doc, int page, int want_images) {
+  fz_context* ctx = doc->ctx;
+  lr_cached_page* entry = NULL;
+  for (int i = 0; i < LR_LIST_CACHE_SIZE && !entry; i++)
+    if (doc->cache[i].list && doc->cache[i].page == page) entry = &doc->cache[i];
+
+  if (!entry) {
+    entry = &doc->cache[0]; /* an empty slot, else the least recently used */
+    for (int i = 0; i < LR_LIST_CACHE_SIZE; i++) {
+      lr_cached_page* e = &doc->cache[i];
+      if (!e->list) { entry = e; break; }
+      if (e->last_used < entry->last_used) entry = e;
+    }
+    if (entry->list) drop_cached_page(doc, entry);
+
+    fz_page* fzpage = NULL;
+    fz_var(fzpage);
+    fz_try(ctx) {
+      fzpage = fz_load_page(ctx, doc->fz, page);
+      entry->bounds = fz_bound_page(ctx, fzpage);
+      entry->list = fz_new_display_list_from_page(ctx, fzpage);
+      entry->page = page;
+    }
+    fz_always(ctx)
+      fz_drop_page(ctx, fzpage);
+    fz_catch(ctx) {
+      memset(entry, 0, sizeof *entry);
+      fz_rethrow(ctx);
+    }
+  }
+  entry->last_used = ++doc->cache_tick;
+
+  if (want_images && !entry->images_known) {
+    fz_stext_page* text = NULL;
+    float* rects = NULL;
+    int count = 0, cap = 0;
+    fz_var(text);
+    fz_var(rects);
+    fz_try(ctx) {
+      fz_stext_options opts;
+      fz_init_stext_options(ctx, &opts);
+      opts.flags |= FZ_STEXT_PRESERVE_IMAGES;
+      text = fz_new_stext_page_from_display_list(ctx, entry->list, &opts);
+      collect_image_blocks(ctx, text->first_block, &rects, &count, &cap);
+    }
+    fz_always(ctx)
+      fz_drop_stext_page(ctx, text);
+    fz_catch(ctx) {
+      fz_free(ctx, rects);
+      fz_rethrow(ctx);
+    }
+    /* Keep a malloc'd copy so that entries are freed the same way whoever built them. */
+    if (count > 0) {
+      entry->images = (float*)malloc((size_t)count * 4 * sizeof(float));
+      if (!entry->images) {
+        fz_free(ctx, rects);
+        fz_throw(ctx, FZ_ERROR_SYSTEM, "out of memory (image blocks)");
+      }
+      memcpy(entry->images, rects, (size_t)count * 4 * sizeof(float));
+    }
+    fz_free(ctx, rects);
+    entry->image_count = count;
+    entry->images_known = 1;
+  }
+  return entry;
+}
+
+void lr_doc_page_list(lr_doc* doc, int page, int want_images, fz_display_list** out_list, fz_rect* out_bounds,
+                      float** out_images, int* out_image_count) {
+  fz_context* ctx = doc->ctx;
+  lr_cached_page* entry = cached_page(doc, page, want_images);
+  float* images = NULL;
+  int count = want_images ? entry->image_count : 0;
+  if (count > 0) {
+    images = (float*)malloc((size_t)count * 4 * sizeof(float));
+    if (!images) fz_throw(ctx, FZ_ERROR_SYSTEM, "out of memory (image blocks)");
+    memcpy(images, entry->images, (size_t)count * 4 * sizeof(float));
+  }
+  *out_list = fz_keep_display_list(ctx, entry->list);
+  *out_bounds = entry->bounds;
+  *out_images = images;
+  *out_image_count = count;
 }
 
 LR_API lr_status lr_page_size(lr_doc* doc, int32_t page, float* out_w_pt, float* out_h_pt) {
