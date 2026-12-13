@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:ui' as ui;
 
+import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -24,9 +25,11 @@ const probeTileSize = 256;
 /// Device pixels per point.
 const probeScale = 1.0;
 
-/// Paper behind the page (opaque white, RGBA). An engine render parameter, not a UI colour; the
-/// design system's reader themes (T203) will supply it.
-const probePaperRgba = 0xFFFFFFFF;
+/// The reader theme whose background the probe's pages are drawn on.
+const probeTheme = ReaderThemes.paper;
+
+/// Paper behind the page, for libreader's `background_rgba` (`0xRRGGBBAA`), from the reader theme.
+final probePaperRgba = probeTheme.engineBackgroundRgba;
 
 /// Book files the probe lists.
 const probeExtensions = {'.epub', '.pdf', '.mobi', '.fb2', '.cbz'};

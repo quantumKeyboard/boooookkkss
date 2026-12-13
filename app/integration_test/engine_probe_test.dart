@@ -90,13 +90,19 @@ Future<void> _expectShownPage(WidgetTester tester, ProbedPage page) async {
   expect(find.text('page 1 of ${page.pageCount}'), findsOneWidget);
 }
 
-/// Pixels that are not the probe's white paper.
+/// Pixels that are not the probe's paper colour (the [probeTheme] background).
 Future<int> _inkPixels(ui.Image image) async {
   final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
   final bytes = Uint8List.sublistView(data!);
+  final paper = probeTheme.background.toARGB32();
+  final pr = (paper >> 16) & 0xFF, pg = (paper >> 8) & 0xFF, pb = paper & 0xFF;
   var ink = 0;
   for (var i = 0; i < bytes.length; i += 4) {
-    if (bytes[i] < 250 || bytes[i + 1] < 250 || bytes[i + 2] < 250) ink++;
+    if ((bytes[i] - pr).abs() > 4 ||
+        (bytes[i + 1] - pg).abs() > 4 ||
+        (bytes[i + 2] - pb).abs() > 4) {
+      ink++;
+    }
   }
   return ink;
 }

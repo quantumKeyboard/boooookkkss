@@ -144,7 +144,7 @@
         "six reader themes with DESIGN \u00a76.4 values",
         "toUserCss produces CSS applying font family, size, line height, margins, colours (unit test)"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-DS-03",

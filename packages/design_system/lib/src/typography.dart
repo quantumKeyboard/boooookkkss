@@ -125,6 +125,7 @@ final class ReaderFont {
     required this.id,
     required this.label,
     required this.family,
+    required this.isSerif,
   });
 
   /// Stable id, persisted in settings.
@@ -135,6 +136,9 @@ final class ReaderFont {
 
   /// Family name as in `pubspec.yaml` (without the package prefix); also the CSS `font-family` name.
   final String family;
+
+  /// Serif or sans: picks the generic fallback in user CSS.
+  final bool isSerif;
 
   /// A text style in this font. [color] is left to the caller.
   TextStyle style({
@@ -162,31 +166,37 @@ abstract final class ReaderFonts {
     id: 'andada-pro',
     label: 'Andada Pro',
     family: BkFonts.andadaPro,
+    isSerif: true,
   );
   static const lora = ReaderFont(
     id: 'lora',
     label: 'Lora',
     family: BkFonts.lora,
+    isSerif: true,
   );
   static const literata = ReaderFont(
     id: 'literata',
     label: 'Literata',
     family: BkFonts.literata,
+    isSerif: true,
   );
   static const manrope = ReaderFont(
     id: 'manrope',
     label: 'Manrope',
     family: BkFonts.manrope,
+    isSerif: false,
   );
   static const raleway = ReaderFont(
     id: 'raleway',
     label: 'Raleway',
     family: BkFonts.raleway,
+    isSerif: false,
   );
   static const openDyslexic = ReaderFont(
     id: 'open-dyslexic',
     label: 'OpenDyslexic',
     family: BkFonts.openDyslexic,
+    isSerif: false,
   );
 
   static const all = <ReaderFont>[
