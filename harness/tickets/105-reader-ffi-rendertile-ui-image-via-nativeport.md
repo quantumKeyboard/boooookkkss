@@ -3,7 +3,7 @@ id: 105
 title: "reader_ffi: renderTile → ui.Image via NativePort"
 phase: 1
 type: feature
-status: in-progress
+status: done
 labels: [ffi, engine]
 milestone: M1
 blocked_by: [103, 104]

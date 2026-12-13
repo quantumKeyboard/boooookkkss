@@ -73,7 +73,7 @@
         "reader_ffi tests open each fixture and obtain a ui.Image of the expected size",
         "no FFI call over 1 ms runs on the UI isolate (asserted in debug)"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-ENG-04",
