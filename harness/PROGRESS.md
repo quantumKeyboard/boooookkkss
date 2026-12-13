@@ -255,3 +255,30 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
     template (AGP 9.3.1, compileSdk 36, minSdk 24) — T107 must fix (minSdk 26, NDK, 16k pages already in src/CMakeLists.txt).
   - Engine dispose with a dead helper isolate: dispose fails (helper stops anyway); _live already decremented. Fine until T105.
   - `app/assets/brand/logo x2.png` is still modified in the working tree (pre-existing, owner's); left uncommitted again.
+
+## 2026-12-13 14:23 · T105 reader_ffi: renderTile → ui.Image via NativePort
+- Did: resumed a crashed session's uncommitted T105 work (inspected, kept, finished). `BookDocument.renderTile` →
+  `TileRequestHandle` (`image`, `cancel()`); one `TileRouter` per engine owns a single RawReceivePort dispatching by
+  request id and frees every posted pixel buffer exactly once. ui.Image via `ImmutableBuffer.fromUint8List` over the
+  native view + `ImageDescriptor.raw` (rowBytes = stride), then `lr_free_pixels`. `cover()` runs `lr_render_cover` on the
+  helper isolate → `CoverImage` (reader_ffi type, RGBA, opaque). Reflowable `layout` cancels tiles in flight; tiles asked
+  for during a layout wait for it. Doc close cancels its tiles; engine dispose waits for every result before closing the port.
+- Verified: `bash scripts/verify.sh` OK, `--changed` OK (reader_ffi 43 tests); seeds 1–4, 7, 11, 23 green. New
+  `render_test.dart` runs against libreader's test build (`buildHostLibreader(counting: true)`, `build/libreader-counting`)
+  and asserts pixel buffers/jobs/docs return to 0 after every test (`lr_test_get_counts`). Cancel storm (300 tiles), every
+  fixture's tile size, premultiplied pixels, range/argument errors, close/dispose/layout races, cover box 1..8192.
+  Zone test was RED before the fix below. Reviewer: FIX → PASS.
+- Decisions:
+  - `debugTimedRootCall` now REPORTS an over-budget call to `Zone.current.handleUncaughtError` instead of throwing (the
+    native call already happened; throwing would corrupt bookkeeping). The port handler is bound with
+    `Zone.current.bindUnaryCallbackGuarded` — RawReceivePort handlers otherwise run in the root zone and a slow
+    `lr_free_pixels` report would escape the test/app zone. `debugRootFfiBudget` (src, test override) feeds rootFfiCall.
+  - `warmUpRootFfi()` at engine start makes 4 untimed no-op calls so lazy symbol lookup doesn't count against 1 ms.
+  - Request ids: random 31-bit prefix << 32 per isolate (lr_cancel ids are process-wide; hot restart keeps the pool).
+  - `layout/pageSize/pageToLocation/locationToPage` are no longer `async` so a closed doc throws StateError synchronously,
+    as the interface docs say (4 T104 assertions tightened accordingly).
+- Next session should know:
+  - `ImmutableBuffer.fromUint8List` copies into the engine — "no extra copy" means none on the Dart heap only.
+  - Cover pixels are copied twice (Dart list on helper, then isolate hop); TransferableTypedData would save ~2 MB. Unfixed.
+  - Two test builds of libreader now exist (libreader-host, libreader-counting); first run of each takes ~25 s.
+  - Stale-result tagging by layout generation is handled by cancelling on layout (reflowable only); fixed-layout keeps tiles.
