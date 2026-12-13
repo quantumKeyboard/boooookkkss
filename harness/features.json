@@ -63,7 +63,7 @@
         "C tests render a tile from every fixture on worker threads",
         "cancelled requests post LR_E_CANCELLED and leak nothing (ASan or allocation counter)"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-ENG-03",

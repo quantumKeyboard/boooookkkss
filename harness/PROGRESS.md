@@ -178,3 +178,39 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
   - Debug MuPDF's lock checker tracks at most 100 contexts per process (Debug-only). Review SHOULD-FIX still open: `parallel_documents`
     catches missing MuPDF locks as a hang (CTest timeout), which is timing-dependent — strengthen when T103 adds rendering.
   - Unverified surviving mutations: the whitespace filter in the text probe and the has_text_layer cache (no fixture tells them apart).
+
+## 2026-12-13 08:57 · T103 libreader: worker pool, async tile render, cancellation
+- Did: resumed a crashed session's dirty tree (most of T103 written; build broken by an undeclared
+  `lr_test_notify_job_started` call — removed). `src/lr_render.c`: FIFO worker pool (one `fz_clone_context` per worker),
+  `lr_render_tile_async` / `lr_cancel` / `lr_free_pixels` / `lr_render_cover`, invert_text outside image blocks, compositing
+  over `background_rgba`. `src/lr_dart.c`: posting via `Dart_PostCObject_DL`; `LR_TEST_POST` builds route messages to a test hook.
+  `lr_doc.c`: per-page display-list LRU cache (8 slots, dropped on every `lr_layout`), document refcount (jobs keep a closed doc alive).
+  Test builds use a counting MuPDF allocator + live counters (`src/lr_test_api.h`, test-only exports).
+- Verified: `bash scripts/verify.sh --native` 33/33, three consecutive runs; `bash scripts/verify.sh` OK. Hand mutations all red:
+  queued-cancel flag, post-render cancel checks (only `cancel_running_request` catches), free on failed post, cache drop on
+  relayout, invert keep-mask, leaked display-list ref (counters → 11 tests), retain taking doc->mutex, lr_pool_stop's
+  cancel-running loop. No-op MuPDF lock callbacks → caught only by 300 s CTest timeouts (parallel_documents,
+  failed_post_frees_pixels, render_stress_threads), still timing-based as in T102. Reviewer: FIX → fixed → PASS.
+- Decisions:
+  - Reviewer MUST-FIX: `lr_render_tile_async` (UI isolate) must never wait on `doc->mutex` (held for long MuPDF work). Added a
+    leaf `doc->state` lock guarding `refs`; `closed` and a `published_pages` copy are written holding both locks. Enqueue
+    takes only `state`; the worker re-checks page range/closed under `doc->mutex`.
+  - Every accepted request posts exactly once; refused ones post nothing. Cancel is final once the worker clears its `active`
+    slot. Results for closed docs may still be LR_OK if past the display-list step.
+  - `background_rgba` is 0xRRGGBBAA straight alpha; alpha 0 → transparent tile. Covers are page 0 fitted, over opaque white.
+  - Build input: `dart_api_dl.c` + headers are compiled from the Flutter SDK's `bin/cache/dart-sdk/include` (BSD-3, ships
+    with Flutter; not vendored, no new package). CMake now FATAL_ERRORs unless flutter is on PATH / FLUTTER_ROOT /
+    `-DLR_DART_SDK_INCLUDE_DIR` is set.
+- Next session should know:
+  - T104/T107: the Gradle/plugin CMake build must find the Dart SDK headers (see above) — consider vendoring dart_api_dl.c
+    under third_party if Android's CMake can't see Flutter.
+  - The shipped configuration (no `LR_TEST_POST`) has never been built; only the test build has.
+  - A tile queued before a re-layout renders the NEW layout's page if that index still exists — the Dart side must tag
+    requests with a layout generation and drop stale results.
+  - Display-list cache is bounded by count (8/doc), not MB (DESIGN wants MB budgets); scanned/comic lists pin images
+    outside the MuPDF store and aren't flushed on Android pause. Needs a flush/trim entry point later.
+  - Not tested: a worker posting LR_E_RENDER (no fixture fails to interpret). NITs left: display-list build takes no cookie;
+    `cookie.abort` read unlocked by MuPDF (by design; TSan would flag); `lr_doc_close` doesn't abort its running jobs.
+    Shutdown tests still use a 100 ms grace after the pool detaches (can fail, never pass, falsely under load).
+  - ASan/TSan never run. `app/assets/brand/logo x2.png` was modified in the working tree before this session (110 KB →
+    22 KB, origin unknown); left uncommitted and untouched for the owner.

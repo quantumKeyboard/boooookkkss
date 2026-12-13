@@ -3,7 +3,7 @@ id: 103
 title: "libreader: worker pool, async tile render, cancellation"
 phase: 1
 type: feature
-status: in-progress
+status: done
 labels: [native, engine]
 milestone: M1
 blocked_by: [102]
