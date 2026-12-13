@@ -553,3 +553,18 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   (the tests don't assert the family). Phase 3 (reader) needs a way to hand font files to MuPDF (likely a libreader change,
   so a proposal). `chapterText` is layout/CSS-independent by design; the drawn-text check uses page glyphs.
   The integration test is not in `verify.sh --changed`; it runs in `--full` (and by hand: `cd app && flutter test integration_test -d windows`).
+
+## 2026-12-14 · T204 Components batch 1 with goldens
+- Did: `RoundIconButton`, `SectionCaps` (+`.section`), `OrnamentDivider` + `OrnamentIcon` {spectacles, openBook, quill, bookmark}
+  (original stroke painters), `GradientProgressBar`, `Ribbon`, `CoverCard` (image / fallback tile / ribbon + % / `lifted`), and a
+  shared `Pressable` (press, hover, keyboard focus ring, 48 dp hit area, disabled, reduce-motion helpers). Goldens in
+  `packages/design_system/test/goldens/` (round_icon_button, section_caps, ornament_divider, ornament_icons_large,
+  gradient_progress_bar, ribbon, cover_card), each checked by eye against VISUAL_SPEC §3. 24 component tests.
+- Verified: `verify.sh --changed` green. Goldens are generated with `flutter test --update-goldens` and must be reviewed by eye.
+- Decisions: components take `Icons.*` from `package:material_ui` (design_system now has `uses-material-design: true`).
+  `GoldenSurface` no longer centres; pump with `goldenApp(...)` (top-left aligned, so it wraps its child).
+  `makeTestCover` (in `testing.dart`, inside `tester.runAsync`) draws a synthetic cover for goldens.
+- Next session should know: `flutter test` does not register the SDK's `MaterialIcons` font, so icons were tofu boxes in the
+  first golden; `loadDesignSystemFonts()` now loads it too, so call it in `setUpAll` of every golden test (also in `app/`).
+  Pressed/hover states are tested by `tester.startGesture`. `Pressable` once expanded to fill loose constraints (a `Center`);
+  fixed with `widthFactor/heightFactor: 1`: keep that in mind for any new tappable wrapper.
