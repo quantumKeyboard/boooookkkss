@@ -3,6 +3,7 @@
 // between, and frees whatever libreader allocated before returning.
 import 'dart:convert';
 import 'dart:ffi';
+import 'dart:typed_data';
 
 import 'package:domain/domain.dart';
 import 'package:ffi/ffi.dart';
@@ -13,10 +14,13 @@ import 'helper_isolate.dart';
 
 void _check(LibReaderBindings b, lr_status status) {
   if (status == lr_status.LR_OK) return;
-  throw ReaderException(_errorOf(status), _string(b.lr_last_error()) ?? '');
+  throw ReaderException(
+    readerErrorOf(status),
+    nativeString(b.lr_last_error()) ?? '',
+  );
 }
 
-ReaderError _errorOf(lr_status s) => switch (s) {
+ReaderError readerErrorOf(lr_status s) => switch (s) {
   lr_status.LR_E_ARG => ReaderError.argument,
   lr_status.LR_E_OPEN => ReaderError.open,
   lr_status.LR_E_PASSWORD => ReaderError.password,
@@ -43,7 +47,7 @@ Pointer<lr_doc> _doc(int address) => Pointer<lr_doc>.fromAddress(address);
 
 /// Decodes a NUL-terminated UTF-8 string, tolerating bad bytes: lr_last_error() is truncated at a byte
 /// limit (possibly mid-character) and metadata comes from arbitrary files.
-String? _string(Pointer<Char> p) {
+String? nativeString(Pointer<Char> p) {
   if (p == nullptr) return null;
   final bytes = p.cast<Uint8>();
   final length = p.cast<Utf8>().length;
@@ -93,8 +97,8 @@ DocInfo _info(LibReaderBindings b, Pointer<lr_doc> doc) {
         chapterCount: i.chapter_count,
         pageCount: i.page_count,
         hasTextLayer: i.has_text_layer != 0,
-        title: _string(i.title),
-        author: _string(i.author),
+        title: nativeString(i.title),
+        author: nativeString(i.author),
       );
     } finally {
       b.lr_free_doc_info(info);
@@ -147,6 +151,45 @@ int nativeLocationToPage(int doc, int chapter, int pageInChapter) {
     final out = arena<Int32>();
     _check(b, b.lr_location_to_page(_doc(doc), loc.ref, out));
     return out.value;
+  });
+}
+
+/// Renders page 0 to fit [maxW] × [maxH]; returns its size and a Dart copy of the pixels (the native
+/// buffer is freed here). Null when libreader cannot make a cover: no page, or page 0 fails to render.
+(int, int, Uint8List)? nativeCover(int doc, int maxW, int maxH) {
+  final b = helperBindings;
+  return using((arena) {
+    final w = arena<Int32>();
+    final h = arena<Int32>();
+    final stride = arena<Int32>();
+    final pixels = arena<Int64>();
+    final status = b.lr_render_cover(
+      _doc(doc),
+      maxW,
+      maxH,
+      w,
+      h,
+      stride,
+      pixels,
+    );
+    if (status == lr_status.LR_E_RANGE || status == lr_status.LR_E_RENDER) {
+      return null;
+    }
+    _check(b, status);
+    try {
+      final out = Uint8List(w.value * h.value * 4);
+      for (var row = 0; row < h.value; row++) {
+        out.setRange(
+          row * w.value * 4,
+          (row + 1) * w.value * 4,
+          Pointer<Uint8>.fromAddress(pixels.value + row * stride.value)
+              .asTypedList(w.value * 4),
+        );
+      }
+      return (w.value, h.value, out);
+    } finally {
+      b.lr_free_pixels(pixels.value);
+    }
   });
 }
 

@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'dart:ffi' show NativeApi;
+import 'dart:typed_data';
 import 'dart:ui' show Size;
 
 import 'package:domain/domain.dart';
 
+import 'cover.dart';
 import 'helper_isolate.dart';
 import 'native_library.dart';
 import 'native_ops.dart';
 import 'root_ffi.dart';
+import 'tiles.dart';
 
 /// The book engine: one per app. Owns the helper isolate that makes every blocking libreader call.
 abstract interface class ReaderEngine {
@@ -47,6 +50,17 @@ abstract interface class BookDocument {
   /// Page size in points.
   Future<Size> pageSize(int page);
 
+  /// Queues an async render of one tile; never blocks. The tile shows the layout from the latest
+  /// [layout] call made before it: for a reflowable document, tiles still in flight when [layout] is
+  /// called are cancelled, and tiles requested while a layout runs wait for it. [close] cancels the
+  /// document's tiles.
+  TileRequestHandle renderTile(TileRequest r);
+
+  /// Page 0 of the current layout fitted into [maxW] × [maxH] pixels, over white. Null when libreader
+  /// cannot make one (no page, or page 0 fails to render); throws `ReaderException(argument)` for a box
+  /// outside 1..8192.
+  Future<CoverImage?> cover({int maxW = 600, int maxH = 900});
+
   /// Releases the document once calls queued before it have finished. Idempotent.
   Future<void> close();
 }
@@ -55,6 +69,7 @@ final class _NativeReaderEngine implements ReaderEngine {
   _NativeReaderEngine(this._helper);
 
   final HelperIsolate _helper;
+  final _tiles = TileRouter();
   final _docs = <_NativeBookDocument>{};
   final _opening = <Future<void>>{};
   Future<void>? _disposed;
@@ -87,6 +102,8 @@ final class _NativeReaderEngine implements ReaderEngine {
       await helper.stop();
       rethrow;
     }
+    // After the helper has loaded libreader, so opening it here is only a reference-count bump.
+    warmUpRootFfi();
     return _NativeReaderEngine(helper);
   }
 
@@ -111,14 +128,19 @@ final class _NativeReaderEngine implements ReaderEngine {
   Future<void> dispose() => _disposed ??= _dispose();
 
   Future<void> _dispose() async {
-    await Future.wait(_opening.toList());
-    await Future.wait([for (final d in _docs.toList()) d.close()]);
     try {
-      await _serially(() async {
-        if (--_live == 0) await _shutdown(_helper);
-      });
+      await Future.wait(_opening.toList()); // settled futures: never fail
+      await Future.wait([for (final d in _docs.toList()) d.close()]);
     } finally {
-      await _helper.stop();
+      // Even if a close failed: close() cancels the document's tiles before it can fail.
+      await _tiles.close();
+      try {
+        await _serially(() async {
+          if (--_live == 0) await _shutdown(_helper);
+        });
+      } finally {
+        await _helper.stop();
+      }
     }
   }
 
@@ -134,6 +156,8 @@ final class _NativeBookDocument implements BookDocument {
   final int _address;
   DocInfo _info;
   Future<void>? _closed;
+  final _tiles = <Tile>{}; // not yet completed
+  Future<void>? _layingOut; // the latest layout, settled (never fails)
 
   HelperIsolate get _helper => _engine._helper;
 
@@ -141,18 +165,65 @@ final class _NativeBookDocument implements BookDocument {
   DocInfo get info => _info;
 
   @override
-  Future<int> layout(LayoutParams p) async {
+  Future<int> layout(LayoutParams p) {
     _checkOpen();
-    final (count, info) = await _layout(_helper, _address, p);
+    final run = _layout(_helper, _address, p);
+    // A fixed-layout document ignores layout: its tiles stay valid.
+    if (!_info.reflowable) return _adopt(run);
+    _cancelTiles(); // they were requested for the old layout
+    final settled = run.then<void>((_) {}, onError: (Object _) {});
+    _layingOut = settled;
+    return _adopt(run).whenComplete(() {
+      if (identical(_layingOut, settled)) _layingOut = null;
+    });
+  }
+
+  Future<int> _adopt(Future<(int, DocInfo)> run) async {
+    final (count, info) = await run;
     _info = info;
     return count;
   }
 
   @override
-  Future<Location> pageToLocation(int page) async {
+  TileRequestHandle renderTile(TileRequest r) {
     _checkOpen();
-    final (chapter, inChapter) = await _pageToLocation(_helper, _address, page);
-    return Location(chapter: chapter, pageInChapter: inChapter);
+    final router = _engine._tiles;
+    final tile = Tile(r, router, _tiles.remove);
+    _tiles.add(tile);
+    final layingOut = _layingOut;
+    if (layingOut == null) {
+      router.submit(tile, _address);
+    } else {
+      // Rendering now would race the layout on the worker threads; a cancel meanwhile settles the tile.
+      layingOut.then((_) => router.submit(tile, _address));
+    }
+    return tile;
+  }
+
+  @override
+  Future<CoverImage?> cover({int maxW = 600, int maxH = 900}) {
+    _checkOpen();
+    return _cover(_helper, _address, maxW, maxH).then(
+      (c) => c == null
+          ? null
+          : CoverImage(width: c.$1, height: c.$2, pixels: c.$3),
+    );
+  }
+
+  void _cancelTiles() {
+    for (final t in _tiles.toList()) {
+      t.cancel();
+    }
+  }
+
+  @override
+  Future<Location> pageToLocation(int page) {
+    _checkOpen();
+    return _pageToLocation(
+      _helper,
+      _address,
+      page,
+    ).then((l) => Location(chapter: l.$1, pageInChapter: l.$2));
   }
 
   @override
@@ -162,10 +233,9 @@ final class _NativeBookDocument implements BookDocument {
   }
 
   @override
-  Future<Size> pageSize(int page) async {
+  Future<Size> pageSize(int page) {
     _checkOpen();
-    final (w, h) = await _pageSize(_helper, _address, page);
-    return Size(w, h);
+    return _pageSize(_helper, _address, page).then((s) => Size(s.$1, s.$2));
   }
 
   @override
@@ -173,6 +243,7 @@ final class _NativeBookDocument implements BookDocument {
     final closed = _closed;
     if (closed != null) return closed;
     _engine._docs.remove(this);
+    _cancelTiles();
     return _closed = _close(_helper, _address);
   }
 
@@ -202,5 +273,11 @@ Future<(int, int)> _pageToLocation(HelperIsolate h, int doc, int page) =>
     h.run(() => nativePageToLocation(doc, page));
 Future<int> _locationToPage(HelperIsolate h, int doc, int ch, int page) =>
     h.run(() => nativeLocationToPage(doc, ch, page));
+Future<(int, int, Uint8List)?> _cover(
+  HelperIsolate h,
+  int doc,
+  int w,
+  int ht,
+) => h.run(() => nativeCover(doc, w, ht));
 Future<(double, double)> _pageSize(HelperIsolate h, int doc, int page) =>
     h.run(() => nativePageSize(doc, page));

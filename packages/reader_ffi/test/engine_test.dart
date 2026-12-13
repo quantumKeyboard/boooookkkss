@@ -2,6 +2,7 @@
 @Timeout(Duration(minutes: 15))
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -112,6 +113,23 @@ void main() {
               expect(size.height, closeTo(792, 0.5));
             }
           }
+          // A tile of page 0, smaller than the page so the rect matters (F-ENG-03).
+          final tile = doc.renderTile(
+            const TileRequest(
+              page: 0,
+              scale: 1.5,
+              x: 10,
+              y: 20,
+              w: 300,
+              h: 200,
+              invertText: false,
+              backgroundRgba: 0xFFFFFFFF,
+            ),
+          );
+          final image = await tile.image;
+          expect((image.width, image.height), (300, 200));
+          image.dispose();
+
           await expectLater(
             doc.pageToLocation(count),
             throwsA(
@@ -187,8 +205,19 @@ void main() {
     expect(await loc, const Location(chapter: 0, pageInChapter: 0));
     await closed;
     await doc.close(); // idempotent
-    expect(() => doc.pageSize(0), throwsStateError);
-    expect(() => doc.layout(_phone), throwsStateError);
+    // Synchronously, as BookDocument documents (a failed Future would not throw inside these blocks).
+    expect(() {
+      doc.pageSize(0);
+    }, throwsStateError);
+    expect(() {
+      doc.layout(_phone);
+    }, throwsStateError);
+    expect(() {
+      doc.pageToLocation(0);
+    }, throwsStateError);
+    expect(() {
+      doc.locationToPage(const Location(chapter: 0, pageInChapter: 0));
+    }, throwsStateError);
   });
 
   test('several documents stay independent', () async {
@@ -234,14 +263,16 @@ void main() {
     // A real, non-blocking call passes …
     final msg = rootFfiCall('lr_last_error', (b) => b.lr_last_error());
     expect(msg.address, isNot(0));
-    // … one that blocks fails the test.
-    expect(
+    // … one that blocks is reported (and would fail the test outside this guarded zone).
+    final errors = <Object>[];
+    runZonedGuarded(
       () => rootFfiCall('slow', (b) {
         b.lr_last_error();
         sleep(const Duration(milliseconds: 5));
       }),
-      throwsA(isA<AssertionError>()),
+      (e, _) => errors.add(e),
     );
+    expect(errors, [isA<AssertionError>()]);
   });
 
   test('bad start arguments throw ReaderException(argument)', () async {

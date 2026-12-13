@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,20 +10,25 @@ void main() {
     expect(rootFfiBudget, const Duration(milliseconds: 1));
   });
 
-  test('a call on the calling isolate over budget fails (debug assertion)', () {
-    expect(
-      () => debugTimedRootCall(
-        'slow call',
-        () => sleep(const Duration(milliseconds: 5)),
-      ),
-      throwsA(
-        isA<AssertionError>().having(
-          (e) => e.message,
-          'message',
-          contains('slow call'),
-        ),
-      ),
+  test('a call over budget still returns its result, then reports an assertion to the zone', () {
+    // The native call has already happened: throwing through the caller would leave its bookkeeping
+    // half-done, so the violation goes to the zone (a test failure, or the app's error handler).
+    final errors = <Object>[];
+    final result = runZonedGuarded(
+      () => debugTimedRootCall('slow call', () {
+        sleep(const Duration(milliseconds: 5));
+        return 7;
+      }),
+      (e, _) => errors.add(e),
     );
+    expect(result, 7);
+    expect(errors, [
+      isA<AssertionError>().having(
+        (e) => e.message,
+        'message',
+        contains('slow call'),
+      ),
+    ]);
   });
 
   test('a call within budget returns its result', () {

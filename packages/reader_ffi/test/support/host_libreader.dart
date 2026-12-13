@@ -11,14 +11,34 @@ final Directory fixturesDir = Directory('${repoRoot.path}/fixtures');
 /// `flutter test` does not build plugin native code, and `native/libreader/build` holds the C test
 /// build (`LR_TEST_POST`, which routes posts to a C hook instead of Dart). So the Dart tests configure
 /// their own build directory, `packages/reader_ffi/build/libreader-host` (git-ignored). Fails loudly.
-Future<String> buildHostLibreader() async {
+///
+/// [counting] builds the test configuration instead (`build/libreader-counting`): it also exports
+/// `lr_test_get_counts` (live pixel buffers, jobs, docs) and, with no C hook installed, posts to Dart
+/// exactly like the shipped library. Each configuration has its own directory because test files run
+/// in parallel.
+Future<String> buildHostLibreader({bool counting = false}) async {
   if (!Platform.isWindows) {
     throw UnsupportedError('reader_ffi host tests run on Windows only');
   }
   final source = '${repoRoot.path}/native/libreader';
-  final build = '${Directory.current.path}/build/libreader-host';
-  await _run('cmake', ['-S', source, '-B', build, '-DLR_BUILD_TESTS=OFF']);
-  await _run('cmake', ['--build', build, '--config', 'Release']);
+  final build =
+      '${Directory.current.path}/build/'
+      '${counting ? 'libreader-counting' : 'libreader-host'}';
+  await _run('cmake', [
+    '-S',
+    source,
+    '-B',
+    build,
+    '-DLR_BUILD_TESTS=${counting ? 'ON' : 'OFF'}',
+  ]);
+  await _run('cmake', [
+    '--build',
+    build,
+    '--config',
+    'Release',
+    '--target',
+    'libreader',
+  ]);
   final dll = File('$build/Release/libreader.dll');
   if (!dll.existsSync()) {
     throw StateError('libreader build succeeded but ${dll.path} is missing');
