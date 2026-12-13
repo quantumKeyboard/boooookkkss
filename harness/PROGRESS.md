@@ -282,3 +282,27 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
   - Cover pixels are copied twice (Dart list on helper, then isolate hop); TransferableTypedData would save ~2 MB. Unfixed.
   - Two test builds of libreader now exist (libreader-host, libreader-counting); first run of each takes ~25 s.
   - Stale-result tagging by layout generation is handled by cancelling on layout (reflowable only); fixed-layout keeps tiles.
+
+## 2026-12-13 14:49 · T106 Tracer bullet: show page 1 of an EPUB and a PDF on Windows
+- Did: dev-only route `/dev/engine-probe` (registered when `!kReleaseMode`) → `app/lib/dev/engine_probe_screen.dart`
+  lists the repo's fixtures; a tap opens one, lays it out (400×600 pt, 16 pt), renders page 1 (index 0) as 256 px tiles
+  (edge tiles cropped) and shows them. Logic lives in `app/lib/dev/engine_probe.dart` (`EngineProbeController`,
+  `renderFirstPage`, `locateProbeFixtures` via `Isolate.run`). One open at a time, serialised; stale results disposed;
+  a failed tile cancels the rest; `shutdown()` closes the doc and disposes the engine.
+- Verified: `cd app && flutter test integration_test/engine_probe_test.dart -d windows` green 7 runs (real app →
+  route → libreader; asserts tiles cover the page exactly, >1 tile, ink pixels > 0, page count). Widget tests with a fake
+  engine (`app/test/dev/engine_probe_screen_test.dart`, 8 cases incl. quick re-pick and tile failure).
+  `bash scripts/verify.sh` OK. Reviewer: PASS (should-fixes applied: eager `_owned`, stale-pick test, fixture-locator error shown).
+- Decisions:
+  - App deps: `domain`, `reader_ffi` (workspace) + `integration_test` (Flutter SDK, dev) — no third-party packages, no Riverpod
+    for this temporary probe. `app/windows/flutter/generated_plugins.cmake` now lists reader_ffi (generated).
+  - `probePaperRgba = 0xFFFFFFFF` is the one raw colour value in app/ (engine render param; design_system is empty). T203's
+    reader themes should supply it.
+  - EPUB case uses alice-in-wonderland.epub: pride-and-prejudice.epub page 0 renders fully blank at this layout (cover is
+    page 1). T109's cover (renders page 0) must handle this — lr_tests.c already notes it.
+- Next session should know:
+  - Under flutter_test fake async, create controllers/futures inside the test body, not setUp (setUp futures belong to the
+    real zone and never complete under pump). Fake ui.Images: `PictureRecorder` + `Canvas` + `toImageSync`.
+  - `material_ui` replaces `package:flutter/material.dart` (deprecated, analyzer infos fail verify) — import it in app/.
+  - The integration test needs the Windows runner build (~20 s first time); verify.sh only runs it with `--full`.
+  - The probe is temporary: delete `app/lib/dev/` and the route when the Phase 3 reader lands.
