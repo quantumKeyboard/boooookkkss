@@ -2,7 +2,7 @@
 
 A calm, fast personal book reader for Windows and Android. Flutter over MuPDF. AGPL-3.0.
 
-**Start here:** open `checklist.html` in a browser and follow it top to bottom.
+**Start here:** `prompts.md`. Each phase has a prompt to paste into a fresh Claude Code chat.
 
 | You want… | Go to |
 |---|---|
@@ -10,16 +10,10 @@ A calm, fast personal book reader for Windows and Android. Flutter over MuPDF. A
 | Words we use | `docs/CONTEXT.md` |
 | Why decisions were made | `docs/adr/` |
 | Module contracts | `docs/modules/` |
-| Intro to harnesses, loops and models | `GUIDE.md` |
-| How the AI build loop works | `harness/README.md` |
+| The prompt for the next phase | `prompts.md` |
+| Tickets, features, progress log | `harness/` (see `harness/README.md`) |
+| Things only you can do | `harness/reviews/OWNER_TODO.md` |
 | Agent rules | `CLAUDE.md` (+ scoped ones in `app/`, `packages/`, `native/libreader/`) |
-
-Quick loop:
-```bash
-claude                      # first time only: paste harness/prompts/initializer.md
-bash harness/loop.sh        # runs tickets until the next milestone
-claude                      # /milestone-review → test → /feedback "…" or /new-phase
-```
 
 ## Workspace
 Dart pub workspace (see `pubspec.yaml`): `app/` plus `packages/*`. Run `flutter pub get` at the root, then `bash scripts/verify.sh`.

@@ -1,6 +1,6 @@
 # Owner TODO
 
-Items only the owner can do. The supervising session adds to this list as phases finish; tick items off when done.
+Items only the owner can do. Each phase chat adds to this list when it closes; tick items off when done.
 
 ## From M0
 - [ ] Push `main` to GitHub when you want (agents never push).
@@ -21,10 +21,8 @@ Items only the owner can do. The supervising session adds to this list as phases
 - [ ] Look at a book on the laptop: `cd app && flutter run -d windows`, tap **Engine probe (dev)**, tap each fixture.
 - [ ] Same on the S25+ (USB debugging): `cd app && flutter run -d <device-id>`. When it shows page 1 of the EPUB and
       the PDF, flip `F-ENG-05` `passes` to true (its only unverified step) and commit.
-- [ ] Decide proposals 108 and 110 (stale wording in FINAL docs: `docs/modules/libreader.md` "Text", DESIGN §7.3 and
-      §8.3 rule 1, the `page_height_pt` comment in `libreader.h`). The session was not allowed to edit FINAL docs.
-      Approve them in the Phase 2 or 3 chat and the agent applies them.
-- [ ] Decide TXT support before Phase 3 persists anchors: the chapter-text reference layout costs 8.6–12.7 s per
+- [x] Proposals 108 and 110 approved and applied (2026-12-14).
+- [ ] Decide TXT support before Phase 3 persists anchors (the Phase 3 prompt asks you): the chapter-text reference layout costs 8.6–12.7 s per
       `.txt` chapter (ADR 0009). Either change the reference layout or drop TXT (DESIGN §3 says "to verify").
 - [ ] Reopen if you disagree: proposal 109 was applied by the session (`BookDocument.outline({required String bookId})`
       in the FINAL `docs/modules/reader_ffi.md`), as its recommended option.

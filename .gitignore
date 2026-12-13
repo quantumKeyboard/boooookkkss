@@ -14,7 +14,6 @@ native/libreader/build/
 .env
 .env.*
 # Harness
-harness/logs/*.log
-.claude/skip-stop-gate
+
 .claude/settings.local.json
 __pycache__/

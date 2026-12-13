@@ -233,10 +233,10 @@ Dart **pub workspace** at the root (`pubspec.yaml` with `workspace:`).
 - Heavy Dart work (scan, export, sync merge) runs in background isolates.
 - State: **Riverpod**. DB: **drift** (SQLite). Folder watch: `watcher` (desktop); Android uses SAF tree URI + rescan on resume.
 
-### 7.3 Continuous scroll for reflowable books (to validate in Phase 1)
-Lay out EPUB with a very tall page height so **each chapter becomes one long page**; render it in tiles.
-Then `chapter + char offset` maps directly to a scroll position. If the spike fails, fall back to normal
-pagination plus a cached per-chapter page-offset table (§8.3).
+### 7.3 Continuous scroll for reflowable books (decided: ADR 0009)
+Decided in ADR 0009 (T110 spike): normal pagination at the viewport size plus a cached per-chapter
+page-offset table (first offset, content top, content bottom per page). Continuous scroll stacks pages
+cropped to their content. The "one tall page per chapter" layout was measured and rejected.
 
 ---
 
@@ -257,7 +257,7 @@ Any annotation system must (1) identify a text span — minimum two integers; (2
 Our scheme: ~12 bytes + optional quote; O(log n) lookup; reuses visible-page text. It is within a small constant of the lower bound.
 
 ### 8.3 Efficiency rules
-1. Continuous-scroll tall-page layout → anchors map straight to scroll offsets.
+1. Anchors map to scroll offsets through the page-offset table (rule 2; ADR 0009).
 2. **Layout cache keyed by signature** `hash(font, size, width, lineSpacing, margins, themeCss)` → per-chapter page-offset table in SQLite. Reopen = zero layout work. **Device-local, never synced.**
 3. **Partial hash book identity:** `sha256(size ‖ first 64 KB ‖ last 64 KB)`.
 4. Annotations loaded lazily per chapter (`WHERE book_id=? AND chapter=?`, indexed).

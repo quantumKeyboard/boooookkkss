@@ -1,5 +1,7 @@
 # Proposal 110 — FINAL wording made stale by ADR 0009 (non-blocking)
 
+**Status:** APPLIED 2026-12-14 (owner approved): libreader.h comment, DESIGN §7.3 and §8.3 rule 1.
+
 ADR 0009 rejects the tall-page continuous layout. Three FINAL texts still recommend it. Nothing is broken: no code
 depends on the wording. Apply at the next phase transition, or with any allowed edit to these files.
 

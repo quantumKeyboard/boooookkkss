@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Single entry point for checks. Used by agents, hooks, the loop and the evaluator.
+# Single entry point for checks. Used by agents, hooks and the evaluator.
 #   bash scripts/verify.sh            format check + analyze + unit/widget tests (all packages)
 #   bash scripts/verify.sh --changed  same, only for packages with uncommitted changes
 #   bash scripts/verify.sh --native   build + run native C tests

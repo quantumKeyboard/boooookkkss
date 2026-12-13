@@ -668,7 +668,7 @@ final class lr_layout_params extends ffi.Struct {
   @ffi.Float()
   external double page_width_pt;
 
-  /// use a very large value for "tall page" continuous mode
+  /// the viewport height; continuous scroll stacks pages (ADR 0009)
   @ffi.Float()
   external double page_height_pt;
 

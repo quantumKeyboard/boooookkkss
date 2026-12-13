@@ -1,6 +1,6 @@
 # Proposal (from T108): amend the chapter-text definition in docs/modules/libreader.md
 
-**Status:** proposed. This is not blocking: T108 shipped without editing the FINAL spec, and `libreader.h` is unchanged.
+**Status:** APPLIED 2026-12-14 to docs/modules/libreader.md (phase 1 close). Was: proposed, not blocking: T108 shipped without editing the FINAL spec, and `libreader.h` is unchanged.
 
 ## What the spec says now
 `docs/modules/libreader.md` § Internal design, "Text":

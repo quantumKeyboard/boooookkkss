@@ -1,114 +1,282 @@
-# Prompts for building boooookkkss, one phase per chat
+# Prompts for building boooookkkss
 
-From Phase 2 on, the project is built in ordinary interactive Claude Code sessions, not by `harness/loop.sh`.
-**One phase per chat.** If a phase is too big for one chat, stop at a ticket boundary and continue in a new chat
-(prompt B). The repo stays the memory: tickets, `harness/features.json`, `harness/PROGRESS.md`, git history.
+One phase per chat, in interactive Claude Code (ADR 0010). For each phase:
 
-## How to use this file
-1. Open a fresh terminal in the repo root and run `claude`. Pick the model for the phase (table at the end): `/model opus` or `/model sonnet`.
-2. Paste the prompt below that fits, with `<N>` replaced by the phase number.
-3. Answer the questions it asks. It stops for your decisions on contracts, product questions and the milestone.
-4. When the context gets heavy (roughly 3–4 tickets in, or after a long debugging session), the session should
-   stop at a ticket boundary and hand off. Start a new chat with prompt B.
+1. Open a fresh terminal in the repo root, run `claude`, and set the model the phase names (`/model opus` or
+   `/model sonnet`).
+2. Copy that phase's prompt (the block under its heading) and paste it as the first message.
+3. Stay with it: the chat asks you about interfaces, product decisions and owner-only items, and ends the phase by
+   giving you a checklist to try by hand.
+4. If the chat gets long before the phase is done, it stops at a ticket boundary and tells you. Open a new chat and
+   paste **Continue a phase** (bottom of this file).
 
-What stays the same (enforced by `.claude/` hooks and CLAUDE.md, whatever the prompt says):
-- `scripts/verify.sh` is the single check. The Stop hook runs `verify.sh --changed` when Dart/C/YAML changed.
-- The git guard blocks push, hard reset, clean, rebase, amend and recursive deletes of protected paths. **You push.**
-- `features.json`: only `passes` may change (checked by `verify.sh`), and only when every acceptance step is verified.
-- FINAL contracts (`libreader.h`, FINAL module specs, `docs/DESIGN.md`, ADRs) change only with your OK.
+Project reviews happen twice: at **M5** (core reading app) and **M10** (finished app), using the `evaluator`
+subagent. Every other phase closes with the gate and your own check, with no review report.
+
+The repo is the memory: `harness/tickets/`, `harness/features.json`, `harness/PROGRESS.md`, git history.
 
 ---
 
-## A. Start a phase (paste at the start of a fresh chat)
+## Phase 2 · Design system · `/model sonnet`
 
 ```text
-We are starting Phase <N> of boooookkkss, working interactively (no loop). Read prompts.md, section
-"Phase notes" for Phase <N>, and follow this:
+We are starting Phase 2 (Design system, milestone M2) of boooookkkss. Work with me interactively in this chat.
 
-1. Orient: `cat harness/CURRENT_PHASE`, `tail -80 harness/PROGRESS.md`, `git log --oneline -20`, `git status`,
-   harness/reviews/OWNER_TODO.md, files in harness/proposals/ not marked APPLIED, and the previous milestone's review.
-   If CURRENT_PHASE is still <N-1>, close that phase first (section D of prompts.md), with my OK.
-   Run `bash scripts/verify.sh` and report if it is red on a clean tree before doing anything else.
-2. Kickoff (skip any step that is already done):
-   - Read docs/DESIGN.md §14 and the module specs for this phase (docs/modules/README.md lists them).
-     Finalise DRAFT specs: tighten the interfaces, write them in code as abstract classes/stubs, set status FINAL.
-     Show me the interface changes and ask before you freeze them; ask me only about product decisions not
-     already settled in DESIGN.md.
-   - If harness/tickets/ has no tickets for phase <N>, break the phase into tracer-bullet tickets in the existing
-     frontmatter format, numbered <N>01..<N>98, each about one focused session of work, each naming its module
-     spec(s) and the feature ids it advances; the milestone ticket is <N>99 (type: milestone, blocked_by all).
-     Check every phase-<N> feature in harness/features.json is covered by a ticket.
+First read prompts.md: "How every phase chat runs", "Per-ticket routine" and "Closing a phase". Follow them.
+
+Phase 2 scope (DESIGN §5, §6, §14): tokens, fonts, gradients, reader themes as data + user CSS, core components with
+goldens, the adaptive app shell, the app icon and splash. Features: F-DS-01..F-DS-05.
+Specs: docs/modules/design_system.md is already FINAL; tickets 201–207 and 299 already exist. No spec kickoff.
+
+Phase-specific:
+1. Before ticket 201: there are no mockups and there will be none (my decision). Rewrite ticket 201 so it writes
+   docs/design/VISUAL_SPEC.md from DESIGN §6, docs/design/INSPIRATIONS.md and the logo in app/assets/brand/
+   (per screen: spacing, sizes, type roles, colours by token name). Change app/CLAUDE.md's "golden tests compared
+   with docs/design/mockups/" to "approved golden images, checked against docs/design/VISUAL_SPEC.md". Show me
+   VISUAL_SPEC.md before the component tickets use it.
+2. F-DS-04's last step says "matches the approved mockups": I will confirm it against VISUAL_SPEC.md at M2.
+3. app/lib/dev/engine_probe.dart has the only raw colour in app/ (probePaperRgba). T203's reader themes supply the
+   paper colour; switch the probe to it.
+4. Write this rule into design_system's reader-theme docs: theme/user CSS must never change WHAT is drawn (no
+   display:none, generated content or text-transform); libreader's page text fails if it does (T108).
+5. In app/ import package:material_ui, not package:flutter/material.dart (the old import fails analyze).
+6. Any new package (fonts, Riverpod, etc.): use the dependency-vetting skill and ask me before adding it.
+```
+
+## Phase 3 · Reader · `/model sonnet` (switch to opus for tile/scroll performance work)
+
+```text
+We are starting Phase 3 (Reader, milestone M3: I read a real book for 30 minutes) of boooookkkss. Work with me
+interactively in this chat.
+
+First read prompts.md: "How every phase chat runs", "Per-ticket routine" and "Closing a phase". Follow them.
+
+Phase 3 scope (DESIGN §4.1, §6.4–6.5, §7.3, §8, §14): reader screen with tiles, continuous scroll and paged mode, the reader
+sheet (typography + themes), TOC, search, go-to, position saved as an anchor, dark themes that keep PDF images.
+Features: F-RDR-01..F-RDR-06. Budgets: DESIGN §12 (scroll, open-to-first-page, tile cache cap).
+Specs to finalise at kickoff (DRAFT): docs/modules/data.md, docs/modules/reader.md (+ domain types they need).
+No tickets exist yet: write 301..398 and the milestone 399.
+
+Phase-specific:
+1. Ask me first, before anchors are persisted: TXT books. The chapter-text reference layout is a 100000 pt tall
+   page, and a .txt book takes 8.6–12.7 s per lr_chapter_length (ADR 0009). Options: change the reference layout
+   (changes offsets; must happen now or never), or drop TXT (DESIGN §3 lists it "to verify").
+2. Layout is decided by ADR 0009: pagination at the viewport size + a per-chapter page-offset table (first offset,
+   content top, content bottom per page) cached in layout_cache by signature. Continuous scroll stacks pages
+   cropped to their content. Add a test that cropped page heights add up to the content height (unmeasured so far).
+3. BookDocument.outline({required String bookId}) needs books.id. Until Phase 4's library exists, decide with me what
+   id the reader uses for a book opened by path.
+4. Outline cost: each entry re-extracts its chapter (a one-chapter book with N TOC entries = N full extractions;
+   Pride and Prejudice ~2 s in Debug). Group entries by (chapter, page) in libreader if the TOC screen is slow.
+5. pride-and-prejudice.epub lays out with a blank page 0; cover() already skips it.
+6. Android is still only proven for page 1 (T107). The reader's integration test must also run on the emulator and
+   cover page text and search there (fonts, reopen-by-path).
+7. When the reader works, delete the dev probe: app/lib/dev/, its route and home button in app/lib/main.dart,
+   app/assets/dev_fixtures/ (+ pubspec entry), app/test/dev/, app/integration_test/engine_probe_test.dart.
+8. Measure open-to-first-page and first-tile time on the emulator as well as the desktop (ADR 0009's numbers are
+   desktop Release only).
+```
+
+## Phase 4 · Library · `/model sonnet`
+
+```text
+We are starting Phase 4 (Library, milestone M4: my real folders appear as shelves) of boooookkkss. Work with me
+interactively in this chat.
+
+First read prompts.md: "How every phase chat runs", "Per-ticket routine" and "Closing a phase". Follow them.
+
+Phase 4 scope (DESIGN §4.2–4.3, §5, §7.2, §8.3, §11, §14): watched folders become shelves, the indexer (partial hash, metadata,
+cover, dominant colour), library grid with sections, the pull-out interaction, book detail, collections and tags.
+Features: F-LIB-01..F-LIB-06. Budget: 1,000 books indexed in < 60 s on desktop (DESIGN §12).
+Specs to finalise at kickoff (DRAFT): docs/modules/indexer.md, docs/modules/library.md (+ data/domain additions).
+No tickets exist yet: write 401..498 and the milestone 499.
+
+Phase-specific:
+1. Book identity: books.id is a UUIDv7 assigned at import; the partial hash is sha256(size ‖ first 64 KB ‖ last 64 KB)
+   (DESIGN §8.3). Moving a file between folders must keep its identity. Replace whatever temporary id Phase 3 used.
+2. Android: folders come from a persisted SAF tree grant, but books must be OPENED from a stable app-private copy,
+   never a SAF fd or temporary path. libreader reopens reflowable books by path for chapter text (T108); a vanished
+   path makes every pageText fail with LR_E_INTERNAL.
+3. Indexing runs in background isolates; covers via BookDocument.cover() (it already skips blank first pages).
+4. Test the indexer budget with a generated 1,000-file library (do not commit it; generate it in the test).
+```
+
+## Phase 5 · Annotations + project review #1 · `/model opus`
+
+```text
+We are starting Phase 5 (Annotations, milestone M5: highlights survive font changes) of boooookkkss. Work with me
+interactively in this chat. M5 is project review #1 (evaluator), covering phases 2–5.
+
+First read prompts.md: "How every phase chat runs", "Per-ticket routine" and "Closing a phase". Follow them.
+
+Phase 5 scope (DESIGN §4.4, §8, §14, ADR 0004): highlights and notes, anchors that survive relayout, bookmarks, Markdown
+export with auto-sync. Features: F-ANN-01..F-ANN-04.
+Specs to finalise at kickoff (DRAFT): docs/modules/annotations.md (+ data/domain additions).
+No tickets exist yet: write 501..598 and the milestone 599.
+
+Phase-specific:
+1. Anchors are (bookId, chapter, UTF-16 offset in chapter text). Chapter text is defined in docs/modules/libreader.md
+   ("Text"). ADR 0004's quote/prefix/suffix is the re-anchoring fallback; test re-anchoring at several font sizes,
+   margins and themes on EPUB, PDF and a one-chapter book.
+2. The chapter-text cache is count-capped (4 chapters), not MB-capped, and the first pageText of a chapter per layout
+   extracts the whole chapter under the doc mutex. Measure on a one-chapter book and decide an MB cap with me.
+3. If the outline grouping from Phase 3 (note 4) was not done, do it in this phase.
+4. U+200B counts as whitespace and becomes ' ' in chapter text; make sure exports don't show stray spaces in CJK/Thai.
+5. Closing: after the gate, run the evaluator subagent (it writes harness/reviews/M5.md). Turn every defect it
+   reports into a ticket (5xx, blocking 599), fix them in this chat or the next, then give me the owner checklist.
+```
+
+## Phase 6 · Vocabulary · `/model sonnet`
+
+```text
+We are starting Phase 6 (Vocabulary, milestone M6) of boooookkkss. Work with me interactively in this chat.
+
+First read prompts.md: "How every phase chat runs", "Per-ticket routine" and "Closing a phase". Follow them.
+
+Phase 6 scope (DESIGN §4.5, §14): offline dictionary + thesaurus from WordNet, the lookup popup with save-to-vault, dotted
+underlines for saved words, the Vocabulary Vault and Obsidian export. Features: F-VOC-01..F-VOC-04.
+Specs to finalise at kickoff (DRAFT): docs/modules/dictionary.md (+ data/domain additions).
+No tickets exist yet: write 601..698 and the milestone 699.
+
+Phase-specific:
+1. WordNet → a prebuilt SQLite database (tool/build_wordnet_db.dart). Ship WordNet's licence file with it. Ask me
+   before committing a large binary; prefer building it in a script.
+2. Underlines are anchored ranges (same anchors as annotations) and use the teal accent, the only teal in the reader
+   (app/CLAUDE.md).
+3. Lookups never block the UI isolate (SQLite queries off the UI isolate).
+```
+
+## Phase 7 · Stats · `/model sonnet`
+
+```text
+We are starting Phase 7 (Stats, milestone M7) of boooookkkss. Work with me interactively in this chat.
+
+First read prompts.md: "How every phase chat runs", "Per-ticket routine" and "Closing a phase". Follow them.
+
+Phase 7 scope (DESIGN §4.6, §6.6, §14): reading session tracking, time remaining, the stats page. Features: F-STA-01..F-STA-03.
+Specs to finalise at kickoff (DRAFT): docs/modules/stats.md (+ data/domain additions).
+No tickets exist yet: write 701..798 and the milestone 799.
+
+Phase-specific:
+1. Sessions start when the reader is in the foreground, pause after 2 min without input, end on leaving
+   (docs/modules/stats.md). Test with a fake clock, not real waiting.
+2. Time remaining comes from chapter-text length and the reader's measured pace; keep it layout-independent.
+3. Stats data must merge cleanly in Phase 8 sync: design rows as per-device, append-only where possible.
+```
+
+## Phase 8 · Sync · `/model opus`
+
+```text
+We are starting Phase 8 (Sync, milestone M8: laptop ↔ phone round trip) of boooookkkss. Work with me interactively
+in this chat.
+
+First read prompts.md: "How every phase chat runs", "Per-ticket routine" and "Closing a phase". Follow them.
+
+Phase 8 scope (DESIGN §4.8, §9, §14, ADR 0005): R2 credentials and a connection test, metadata sync with conflict-free
+merge, book file sync, remove-from-device vs cloud delete, progress handoff. Features: F-SYN-01..F-SYN-05.
+Budget: sync no-op < 2 R2 list calls (DESIGN §12).
+Specs to finalise at kickoff (DRAFT): docs/modules/sync.md (+ data/domain additions).
+No tickets exist yet: write 801..898 and the milestone 899.
+
+Phase-specific:
+1. R2 credentials come from me. Ask me for them when needed; they go in secure storage / the git-ignored .env.local,
+   never in the repo, logs or test output. Tests use a local fake S3 server or recorded fixtures, not my bucket.
+2. Merge rules (HLC, per-device op logs) are the risky part: property-test them (random op orders converge).
+3. Synced anchors assume the same MuPDF build and fonts on every device (reference lines over ~16k characters wrap
+   at a font-dependent point); the quote/prefix/suffix fallback (ADR 0004) must handle a mismatch.
+4. The M8 round trip needs the laptop and the S25+ (or the emulator for automated tests) against a real bucket:
+   prepare exact steps for me in the closing checklist.
+```
+
+## Phase 9 · Recap · `/model opus`
+
+```text
+We are starting Phase 9 (Recap, milestone M9: a real recap on my S25+) of boooookkkss. Work with me interactively
+in this chat.
+
+First read prompts.md: "How every phase chat runs", "Per-ticket routine" and "Closing a phase". Follow them.
+
+Phase 9 scope (DESIGN §4.7, §10, §14, ADR 0006): on-device LLM recap engine on the S25+, incremental chunked recap, the
+recap UX, recap display on Windows. Features: F-REC-01..F-REC-04.
+Specs to finalise at kickoff (DRAFT): docs/modules/recap.md (+ data/domain additions).
+No tickets exist yet: write 901..998 and the milestone 999.
+
+Phase-specific:
+1. This phase needs my S25+ (USB debugging). Tell me before the first ticket that needs it; everything else runs on
+   the emulator or Windows.
+2. Model files are large: never commit them. Ask me where they are downloaded from and check the source and licence
+   (dependency-vetting skill).
+3. Recap input is chapter text by anchor range; long-running work runs in an Android foreground service and must
+   survive the app going to the background.
+4. Disk is tight on this laptop (check free space before downloading models or emulator images).
+```
+
+## Phase 10 · Polish + project review #2 · `/model sonnet`
+
+```text
+We are starting Phase 10 (Polish, milestone M10: daily use) of boooookkkss. Work with me interactively in this chat.
+M10 is project review #2 (evaluator), covering phases 6–10, and the end of the plan.
+
+First read prompts.md: "How every phase chat runs", "Per-ticket routine" and "Closing a phase". Follow them.
+
+Phase 10 scope (DESIGN §6.7, §12, §14): motion and transitions, performance budgets met, packaging.
+Features: F-POL-01..F-POL-03. No module spec; tickets 1001..1098 and the milestone 1099.
+
+Phase-specific:
+1. Check every budget in DESIGN §12 with a test or a recorded measurement (desktop and emulator; S25+ by me).
+2. Packaging: Windows installer/zip and an Android release APK or AAB. Build Android release per ABI
+   (--target-platform android-arm64,android-x64 or split-per-abi): debug APKs still contain armeabi-v7a
+   libflutter.so with no libreader. Ask me about signing keys; never commit them.
+3. MuPDF still links tesseract/zxing/barcode libs. Measure the binary size and drop them if nothing uses them
+   (that changes native/scripts/build_mupdf_*; rebuild both platforms and rerun all tests).
+4. AGPL: the packaged app must offer its source (LICENSE, a source link in About).
+5. Closing: after the gate, run the evaluator subagent (it writes harness/reviews/M10.md). Turn every defect into a
+   ticket and fix them, then give me the final owner checklist for daily use.
+```
+
+---
+
+## How every phase chat runs
+
+1. **Orient.** `cat harness/CURRENT_PHASE`, `tail -80 harness/PROGRESS.md`, `git log --oneline -20`,
+   `git status --porcelain -uall`, `harness/reviews/OWNER_TODO.md`, and any file in `harness/proposals/` not marked
+   APPLIED. Then `bash scripts/verify.sh`; if it is red on a clean tree, tell me and fix that first.
+   - CURRENT_PHASE should be this phase. If it is the previous one, that phase was never closed: tell me, then close it
+     ("Closing a phase") with my OK before starting.
+   - A dirty tree means an earlier chat stopped mid-ticket: inspect it and the in-progress ticket, then finish it or
+     tell me why it should be stashed.
+2. **Kickoff** (skip what the prompt says is done).
+   - Read DESIGN §14 and the phase's module specs. Finalise the DRAFT specs: tighten the interfaces, write them in
+     code as abstract classes/stubs, set **Status: FINAL**, update the table in docs/modules/README.md. Show me the
+     interfaces and wait for my OK before freezing them. Ask me only about product decisions DESIGN.md leaves open.
+   - Write the phase's tickets in `harness/tickets/` (format in `harness/README.md`): small tracer-bullet tickets,
+     each about one focused piece of work, each naming its module spec(s) and the feature ids it advances; the last
+     one is the milestone ticket (`type: milestone`, `blocked_by` all the others). Check every feature of the phase
+     in `harness/features.json` is covered by a ticket. Show me the list.
    - Commit `Phase <N>: specs finalised + tickets`.
-3. Then work the tickets in order (lowest number whose blocked_by are all done), one at a time, with the
-   per-ticket routine in prompts.md section "Per-ticket routine". Tell me in one line which ticket you are
-   starting and, at the end of each, what was verified.
-4. Stop and ask me when: a FINAL contract must change (write harness/proposals/<ticket>-<slug>.md first and show
-   me), a product decision is needed, a device/account/asset only I have is needed, or a ticket fails review 3 times.
-5. Context: after each ticket, judge whether there is room for the next. If not, finish the ticket, make sure
-   PROGRESS.md says exactly where things stand, and tell me to open a new chat with prompt B.
-6. When only the milestone ticket is left, do section D (close the phase) and give me the owner checklist.
-```
+3. **Build.** Work the tickets in order (the lowest number whose `blocked_by` are all done) with the per-ticket
+   routine. Tell me in one line which ticket you start, and at the end of each what was verified.
+4. **Ask me** (in the chat) when a FINAL contract must change (write `harness/proposals/<ticket>-<slug>.md` first
+   and show it to me), when a product decision is needed, when something only I have is needed (a device, an
+   account, an asset), or when a ticket fails review three times.
+5. **Context.** After each ticket, judge whether there is room for the next one. If not: finish the ticket, make sure
+   PROGRESS.md says exactly where things stand, and tell me to open a new chat with "Continue a phase".
+6. When only the milestone ticket is left, **close the phase**.
 
-## B. Continue a phase in a new chat
-
-```text
-Continue Phase <N> of boooookkkss interactively (no loop). Read prompts.md (the "Per-ticket routine" and the
-Phase <N> notes). Orient: `cat harness/CURRENT_PHASE`, `tail -80 harness/PROGRESS.md`, `git log --oneline -20`,
-`git status --porcelain -uall`. If the tree is dirty, a previous chat stopped mid-ticket: inspect the changes
-and the ticket marked in-progress, then either finish it or tell me why it should be stashed.
-List this phase's tickets by status, then continue with the next ticket using the per-ticket routine.
-Same stopping rules as before: ask me about contract changes, product decisions and owner-only items; hand off to a
-new chat when the context gets heavy; close the phase (prompts.md section D) when only the milestone ticket is left.
-```
-
-## C. Fix a bug or act on my feedback (any time)
-
-```text
-In boooookkkss (interactive, no loop): <describe the bug or feedback, with steps to reproduce>.
-Orient briefly (`cat harness/CURRENT_PHASE`, `tail -40 harness/PROGRESS.md`, `git log --oneline -10`).
-If this is more than a quick fix, create a ticket in harness/tickets/ for the current phase (next free number,
-type: feedback or feature, the milestone ticket blocked_by it) before starting. Use the diagnosing-bugs skill for
-anything not obvious, fix it test-first, then follow the per-ticket routine in prompts.md.
-```
-
-## D. Close a phase (milestone)
-
-Usually the end of prompt A/B. To do it on its own in a fresh chat:
-
-```text
-Close Phase <N> of boooookkkss (milestone M<N>), interactively. Read prompts.md section D and do it.
-```
-
-What "close the phase" means:
-1. Every non-milestone ticket of the phase is `done` (list any that aren't and stop).
-2. Gate: `bash scripts/verify.sh --full`; `cd app && flutter build windows`; `cd app && flutter build apk --debug`;
-   the app's integration tests on the Android emulator (`emulator -avd bk_pixel`, then
-   `cd app && flutter test integration_test -d emulator-5554`). Note durations and anything flaky.
-3. Review depth: M5, M8 and M10 get the full `evaluator` subagent (`/milestone-review`). The other milestones get a
-   light review: write `harness/reviews/M<N>.md` yourself, with the gate results, features of the phase and their
-   `passes`, known gaps, and an **Owner checklist** (what I should try by hand, ≤10 items, each a concrete action
-   with what I should see).
-4. Add owner-only items to `harness/reviews/OWNER_TODO.md`.
-5. Show me the checklist and wait. When I accept: set the milestone ticket `status: done`, append
-   "M<N> accepted" to PROGRESS.md, write `<N+1>` to harness/CURRENT_PHASE, commit `M<N>: accepted`.
-   If I report problems: turn them into tickets (prompt C) and loop.
-
----
-
-## Per-ticket routine (every ticket, every phase)
+## Per-ticket routine
 
 1. Set the ticket `status: in-progress`. Read its "Read first" list, the module spec(s) it names, and only the
-   **interfaces** of dependencies. Use an Explore subagent for broad searches.
-2. Build test-first (`tdd` skill): failing test → minimal code → refactor. `diagnosing-bugs` skill when stuck.
+   **interfaces** of its dependencies. Use an Explore subagent for broad searches.
+2. Build test-first (`tdd` skill): failing test → minimal code → refactor. Use the `diagnosing-bugs` skill when stuck.
    Stay inside the ticket's scope and its "Out of scope" list.
 3. Verify: `bash scripts/verify.sh` (plus `--native` if native/ changed) and every command in the ticket's "Verify"
-   section. Platform behaviour is checked on the platform (Windows run, or emulator for Android).
+   section. Check platform behaviour on the platform (Windows run, or the emulator for Android).
 4. Review: run the `reviewer` subagent on the ticket. Fix every MUST-FIX, re-verify, re-review (max 3 rounds).
-5. Close out, in this order:
+5. Close out:
    - commit the work: `T<NNN>: <ticket title>`;
-   - ticket `status: done`, tasks ticked; in `harness/features.json` flip `passes` to true **only** for features
-     whose every acceptance step is now verified;
-   - append to `harness/PROGRESS.md`, then commit (`T<NNN>: progress log`):
+   - set the ticket `status: done` and tick its tasks; in `harness/features.json` flip `passes` to true **only** for
+     features whose every acceptance step is now verified;
+   - append to `harness/PROGRESS.md` and commit (`T<NNN>: progress log`):
      ```
      ## <YYYY-MM-DD HH:MM> · T<NNN> <title>
      - Did: <2–4 bullets>
@@ -116,86 +284,48 @@ What "close the phase" means:
      - Decisions: <any, with the reason>
      - Next session should know: <gotchas, half-truths, follow-ups>
      ```
-6. New dependency? Use the `dependency-vetting` skill first and name it in the PROGRESS entry.
+6. A new dependency: use the `dependency-vetting` skill first, ask me, and name it in the PROGRESS entry.
 
-Never: push, rewrite history, delete fixtures or tickets, edit a FINAL contract without my OK, use raw
-colours/fonts in `app/` (use `design_system`), or do FFI/file IO on the UI isolate.
+Never: push, rewrite history, delete fixtures or tickets, edit a FINAL contract without my OK, use raw colours/fonts in
+`app/` (use `design_system`), or do FFI/file IO on the UI isolate.
 
----
+## Closing a phase
 
-## Phase notes
-
-Carry these into the phase's chat. They come from PROGRESS.md "Next session should know" entries and the M0/M1
-reviews. Strike items out here when they are done.
-
-### Phase 2 — Design system (M2: gallery + shell look right) · model: sonnet
-- Tickets 201–207 and 299 already exist, and `design_system.md` is already FINAL, so the kickoff is mostly done.
-- **Rewrite ticket 201 first.** There are no mockups and there will be none (owner decision, 2026-12-13). 201 must build
-  `docs/design/VISUAL_SPEC.md` from DESIGN §6, `docs/design/INSPIRATIONS.md` and the logo in `app/assets/brand/`
-  instead of blocking on `docs/design/mockups/`. Goldens are then compared with approved golden images, not mockups;
-  `app/CLAUDE.md` and ticket 299 say "mockups": ask me to confirm the wording change before editing them.
-- `probePaperRgba = 0xFFFFFFFF` in `app/lib/dev/engine_probe.dart` is the one raw colour in app/; T203's reader themes
-  should supply the paper colour.
-- Reader theme CSS must never change *what* is drawn (no `display:none`, generated content, `text-transform`), or
-  page text fails loudly (T108). Write this rule into design_system's theme docs.
-- Use `package:material_ui` instead of `package:flutter/material.dart` in app/ (deprecated import fails analyze).
-
-### Phase 3 — Reader (M3: read a real book for 30 min) · model: sonnet (opus for tile/scroll performance)
-- Kickoff finalises `data.md` and `reader.md` (DRAFT).
-- Continuous scroll is decided by **ADR 0009**: pagination at the viewport size + a per-chapter page-offset table
-  (first offset, content top, content bottom per page) in `layout_cache`; continuous mode stacks pages cropped to content.
-  Check that cropped page heights add up to the tall content height (the "gap ≤ one line" claim is unmeasured).
-- **Decide before anchors are persisted:** TXT books. The chapter-text reference layout is a 100000 pt tall page; for a
-  `.txt` book `lr_chapter_length` takes 8.6–12.7 s. Options: change the reference layout (changes offsets), or drop TXT
-  (DESIGN §3 lists it "to verify"). Ask me.
-- Pending owner decision: proposals 108 and 110 (stale wording in `libreader.md`, DESIGN §7.3 / §8.3 rule 1,
-  `libreader.h`'s `page_height_pt` comment). Ask me to approve before the reader relies on those texts.
-- Delete the dev probe when the reader lands: `app/lib/dev/`, its route and home button in `app/lib/main.dart`,
-  `app/assets/dev_fixtures/` (+ the pubspec entry), `app/test/dev/`, `app/integration_test/engine_probe_test.dart`
-  (replace it with a reader integration test that also runs on the emulator).
-- Pride-and-prejudice.epub lays out with a blank page 0 (cover is page 1); `cover()` already skips blank pages.
-- `outline()` now takes `bookId` (proposal 109). Outline cost: each entry re-extracts its chapter; a one-chapter book
-  with N TOC entries is N whole-book extractions (P&P ~2 s Debug). Group entries by (chapter, page) before M5.
-- Re-measure layout/first-tile numbers on a phone-class device before M3 (ADR 0009 numbers are desktop Release).
-
-### Phase 4 — Library (M4: real folders appear as shelves) · model: sonnet
-- Kickoff finalises `indexer.md` and `library.md`.
-- Android: books must be opened from a stable app-private copy, never a SAF fd/temporary path. libreader reopens
-  reflowable books by path for chapter text (T108), so a vanished path → every `pageText` fails with LR_E_INTERNAL.
-- Partial hash identity: `sha256(size ‖ first 64 KB ‖ last 64 KB)` (DESIGN §8.3). `books.id` is a UUIDv7 assigned at
-  import and is what `outline(bookId:)` and every `Anchor` carry.
-
-### Phase 5 — Annotations (M5: highlights survive font changes) · model: opus · full evaluator review
-- Kickoff finalises `annotations.md`. ADR 0004 (quote/prefix/suffix) is the re-anchoring fallback.
-- Chapter-text cache is count-capped (4), not MB-capped; first `pageText` of a chapter per layout extracts the whole
-  chapter under the doc mutex. Measure on one-chapter books; decide the MB cap.
-- U+200B counts as whitespace → `' '` in chapter text (stable, but adds spaces in CJK/Thai exports).
-- The outline grouping item from Phase 3 must be done by M5.
-
-### Phase 6 — Vocabulary (M6) · model: sonnet
-- Kickoff finalises `dictionary.md` (WordNet → prebuilt SQLite; check the licence file is shipped).
-
-### Phase 7 — Stats (M7) · model: sonnet
-- Kickoff finalises `stats.md`.
-
-### Phase 8 — Sync (M8: laptop ↔ phone round trip) · model: opus · full evaluator review
-- Kickoff finalises `sync.md`. R2 credentials come from me: git-ignored `.env.local` / secure storage. Never commit them.
-- Synced anchors assume the same MuPDF build and fonts on every device (reference lines > ~16k chars wrap at a
-  font-dependent point); ADR 0004's quote/prefix/suffix is the fallback.
-
-### Phase 9 — Recap (M9: real recap on the S25+) · model: opus
-- Kickoff finalises `recap.md`. The S25+ (USB debugging) is needed here; everything earlier runs on the emulator.
-
-### Phase 10 — Polish (M10: daily use) · model: sonnet · full evaluator review
-- Debug APKs still contain `armeabi-v7a/libflutter.so` without libreader: build release with
-  `--target-platform android-arm64,android-x64` (or split per ABI) so no 32-bit APK without the engine ships.
-- tesseract/zxing/barcode libs are still linked into MuPDF; measure binary size and drop them if unused.
+1. Every non-milestone ticket of the phase is `done` (list any that aren't and stop).
+2. **Gate:** `bash scripts/verify.sh --full`; `cd app && flutter build windows`; `cd app && flutter build apk --debug`;
+   the app's integration tests on the emulator (start it with
+   `"$LOCALAPPDATA/Android/sdk/emulator/emulator.exe" -avd bk_pixel -no-snapshot-save`, then
+   `cd app && flutter test integration_test -d emulator-5554`). Note anything slow or flaky.
+3. **Review:** only at M5 and M10 (the `evaluator` subagent writes `harness/reviews/M<N>.md`; its defects become
+   tickets that block the milestone). At every other milestone there is no review report.
+4. **Owner checklist** in the chat: up to 10 concrete things for me to try on the laptop/emulator/phone, each with what
+   I should see. Put anything only I can do in `harness/reviews/OWNER_TODO.md`.
+5. Wait for me. When I accept: milestone ticket `status: done`, append `M<N> accepted` (with the gate results) to
+   PROGRESS.md, write `<N+1>` to `harness/CURRENT_PHASE`, commit `M<N>: accepted`. If I report problems, turn each
+   into a ticket (as in "Fix a bug or act on feedback") and fix them first.
 
 ---
 
-## Models per phase
-From `harness/models.conf`: phases 1, 5, 8, 9 → **opus**; 2, 3, 4, 6, 7, 10 → **sonnet** (opus for hard
-performance or concurrency work). Switch with `/model` at the start of the chat.
+## Continue a phase (new chat, mid-phase)
+
+```text
+Continue the current phase of boooookkkss with me interactively. Read prompts.md: "How every phase chat runs",
+"Per-ticket routine", "Closing a phase", and the current phase's prompt (harness/CURRENT_PHASE says which) for its
+phase-specific notes. Orient as described there, list this phase's tickets by status, then continue with the next
+ticket.
+```
+
+## Fix a bug or act on feedback (any time)
+
+```text
+In boooookkkss (interactive): <describe the bug or the feedback, with steps to reproduce>.
+Orient briefly (cat harness/CURRENT_PHASE, tail -40 harness/PROGRESS.md, git log --oneline -10). If this is more than
+a quick fix, first create a ticket in harness/tickets/ for the current phase (next free number, type: feedback or
+feature, and make the milestone ticket blocked_by it). Use the diagnosing-bugs skill for anything not obvious, fix it
+test-first, then follow the per-ticket routine in prompts.md.
+```
+
+---
 
 ## Useful commands
 | What | Command |
@@ -203,8 +333,8 @@ performance or concurrency work). Switch with `/model` at the start of the chat.
 | Where are we? | `/status` |
 | Fast checks / only changed packages | `bash scripts/verify.sh` / `bash scripts/verify.sh --changed` |
 | Native C tests | `bash scripts/verify.sh --native` |
-| Everything + Windows integration + fixtures | `bash scripts/verify.sh --full` |
-| Run the app | `cd app && flutter run -d windows` / `-d emulator-5554` |
+| Everything + fixtures + Windows integration | `bash scripts/verify.sh --full` |
+| Run the app | `cd app && flutter run -d windows` / `-d emulator-5554` / `-d <phone id>` |
 | Start the emulator | `"$LOCALAPPDATA/Android/sdk/emulator/emulator.exe" -avd bk_pixel -no-snapshot-save` |
 | Rebuild MuPDF for Android | `bash native/scripts/build_mupdf_android.sh [--clean] [arm64-v8a x86_64]` |
-| Full milestone evaluation | `/milestone-review` (M5, M8, M10) |
+| Test the hooks | `bash tool/harness_selftest.sh` |

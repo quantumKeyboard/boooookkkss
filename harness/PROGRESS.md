@@ -486,3 +486,18 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Not done (noted): dev fixtures ship in release until Phase 3 deletes the probe; check_features.sh compares with HEAD,
   so a non-`passes` change committed together with a flip is not caught later (post-edit hook + reviewer cover it);
   `git commit -n` is not blocked (no git hooks exist).
+
+## 2026-12-14 · Owner decisions: proposals applied, harness/loop removed, two project reviews (ADR 0010)
+- Did: the owner approved proposals 108 and 110. Applied them to docs/modules/libreader.md ("Text": the stable
+  chapter-text definition and its caveats), DESIGN §7.3 and §8.3 rule 1 (ADR 0009 wording), the `page_height_pt`
+  comment in libreader.h, and the same comment in bindings.g.dart.
+- Did: removed the loop and what only served it: harness/loop.sh, models.conf, prompts/, logs/, the /next-ticket,
+  /new-phase, /feedback and /milestone-review commands, the Stop hook (stop-gate.sh), GUIDE.md and checklist.html.
+  ADR 0010 records this and supersedes ADR 0008. Kept: tickets, features.json, PROGRESS.md, proposals,
+  git-guard + post-edit hooks, verify.sh, the reviewer and evaluator subagents, /status.
+- Did: prompts.md now has one copy-paste prompt per phase (2–10) plus the shared routine, closing steps, and
+  "Continue a phase" / "Fix a bug" prompts. The evaluator runs only at M5 (covers phases 2–5) and M10 (6–10).
+  Ticket 299 (M2) no longer expects the evaluator or mockups.
+- Verified: `bash scripts/verify.sh` (incl. hook self-test 60/60) and `--native` (46/46) OK.
+- Next session should know: start Phase 2 with its prompt in prompts.md. TXT support is still an open owner decision
+  (the Phase 3 prompt asks).

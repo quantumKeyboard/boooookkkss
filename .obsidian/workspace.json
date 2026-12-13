@@ -1,0 +1,206 @@
+{
+  "main": {
+    "id": "b1f78373c7edbf86",
+    "type": "split",
+    "children": [
+      {
+        "id": "0f81d8f446b048ab",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "a9123096cf335cb1",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "prompts.md",
+                "mode": "preview",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "prompts"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "6dfff9c410583630",
+    "type": "split",
+    "children": [
+      {
+        "id": "1b1dd6416704bc11",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "e857b6c8c3b323c3",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "f1a864b2b2f8f2b6",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "b84c0feafe3fc522",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "576b0fde7a55afe9",
+    "type": "split",
+    "children": [
+      {
+        "id": "2f766d6a33549d14",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "a441f142e993afba",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "prompts.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks"
+            }
+          },
+          {
+            "id": "7208cd0421426ec6",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "prompts.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links"
+            }
+          },
+          {
+            "id": "c03075ff0fe3d581",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "772b0c2423724d14",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "0d456a4c3ef002c8",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "prompts.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "a9123096cf335cb1",
+  "lastOpenFiles": [
+    "native/libreader/build/Testing/Temporary/CTestCheckpoint.txt",
+    "native/libreader/build/Testing/Temporary/LastTest.log.tmpcbe4c",
+    "native/libreader/build/tests/lr_tests.dir/Debug/lr_tests.tlog/link.read.2.tlog",
+    "native/libreader/build/libreader.dir/Debug/libreader.tlog/link.read.2.tlog",
+    "native/libreader/build/libreader.dir/Debug/libreader.tlog/unsuccessfulbuild",
+    "native/libreader/build/x64/Debug/ZERO_CHECK/ZERO_CHECK.tlog/unsuccessfulbuild",
+    "native/libreader/build/ZERO_CHECK.vcxproj.tmp8e96a",
+    "native/libreader/build/CMakeCache.txt.tmpf58a9",
+    "packages/reader_ffi/build/libreader-host/libreader.dir/Release/libreader.tlog/link.10760-cvtres.write.1.tlog",
+    "packages/reader_ffi/build/libreader-host/libreader.dir/Release/libreader.tlog/link.10760-cvtres.read.1.tlog",
+    "packages/reader_ffi/build/libreader-host/libreader.dir/Release/libreader.tlog/link.10760-rc.write.1.tlog",
+    "docs/adr/0010-interactive-phases.md"
+  ]
+}

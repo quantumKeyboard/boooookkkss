@@ -4,8 +4,9 @@ Personal book reader. **Flutter** (Windows + Android) over **MuPDF** via a C shi
 Read `docs/DESIGN.md` for *what*; `docs/CONTEXT.md` for *words*; `docs/modules/<x>.md` for *contracts*.
 
 ## How work happens here
-- **Interactive, one phase per chat** (since 2026-12-14; `harness/loop.sh` is retired). The owner starts each
-  chat with a prompt from `prompts.md`, which also holds the per-ticket routine and per-phase notes.
+- **Interactive, one phase per chat** (ADR 0010). The owner starts each chat with that phase's prompt from
+  `prompts.md`, which also holds the per-ticket routine and how a phase is closed. Project reviews (the `evaluator`
+  subagent) happen only at M5 and M10; other milestones close with the gate and the owner's check.
   Tickets: `harness/tickets/NNN-*.md`. Current phase: `harness/CURRENT_PHASE`.
 - Within a chat, tickets are done one at a time, in order. Before each: orient (`tail -60 harness/PROGRESS.md`,
   `git log --oneline -15`), read the ticket, then the module spec(s) it names. Read dependency **interfaces**, not

@@ -1,6 +1,6 @@
 # ADR 0008 — Autonomous loop, owner reviews at milestones only
 
-**Status:** accepted · 2026-12-12
+**Status:** superseded by ADR 0010 (2026-12-14) · was accepted 2026-12-12
 
 ## Decision
 Within a phase, `harness/loop.sh` runs one fresh headless Claude Code session per ticket until the phase's milestone

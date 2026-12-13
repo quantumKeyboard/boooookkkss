@@ -1,6 +1,6 @@
 ---
 id: 299
-title: "Milestone M2 — design system and shell match the mockups"
+title: "Milestone M2 — design system and shell look right"
 phase: 2
 type: milestone
 status: todo
@@ -11,15 +11,16 @@ features: []
 modules: []
 ---
 
-# 299 · Milestone M2 — design system and shell match the mockups
+# 299 · Milestone M2 — design system and shell look right
 
 ## Goal
 Owner gate for Phase 2.
 
 ## Acceptance
-- Evaluator READY (design fidelity ≥ 3); owner compares gallery + shell to mockups and accepts.
+- Gate green (no evaluator at M2; ADR 0010): `bash scripts/verify.sh --full`, `cd app && flutter build windows`,
+  `cd app && flutter build apk --debug`, app integration tests on the emulator.
+- Owner looks at the component gallery and the shell on Windows and Android, compares them with
+  `docs/design/VISUAL_SPEC.md` (there are no mockups), and accepts in the chat.
 
 ## Verify
-```bash
-/milestone-review
-```
+See prompts.md, "Closing a phase".

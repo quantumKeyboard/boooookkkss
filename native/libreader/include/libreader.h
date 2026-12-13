@@ -68,7 +68,7 @@ LR_API void      lr_free_doc_info(lr_doc_info* info);
 /* ---------- layout (reflowable only; no-op OK for fixed) ---------- */
 typedef struct {
   float       page_width_pt;
-  float       page_height_pt;   /* use a very large value for "tall page" continuous mode */
+  float       page_height_pt;   /* the viewport height; continuous scroll stacks pages (ADR 0009) */
   float       font_size_pt;
   const char* user_css;         /* fonts, colours, margins, line-height; may be NULL */
 } lr_layout_params;

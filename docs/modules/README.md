@@ -20,4 +20,4 @@ abstract classes / headers) *before* it is implemented. An agent working on modu
 | [sync](sync.md) | DRAFT | 8 |
 | [recap](recap.md) | DRAFT | 9 |
 
-DRAFT specs are finalised by `/new-phase` at the start of their phase (it may refine interfaces, then freezes them).
+DRAFT specs are finalised at the start of their phase (the phase prompt in `/prompts.md`): interfaces may be refined, then frozen.

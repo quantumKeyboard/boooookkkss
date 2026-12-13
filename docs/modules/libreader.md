@@ -17,9 +17,19 @@ per-thread cloned `fz_context`, the render queue, cancellation, and posting resu
 - Cancellation: request ids in a set; workers check before and after rasterising.
 - Async results: `Dart_PostCObject_DL` with a `Dart_CObject` array (see header).
 - `invert_text`: render normally, then invert pixels outside `image_blocks` rectangles.
-- Text: `fz_new_stext_page_from_page` with `FZ_STEXT_PRESERVE_IMAGES`; compute chapter-relative UTF-16 offsets.
-  For reflowable docs, chapter text = concatenation of its pages' text in layout order (stable across layouts
-  because it comes from the same HTML flow). **Verify this stability in ticket 108.**
+- Text: stext pages from the cached display list (`fz_new_stext_page_from_display_list`) with
+  `FZ_STEXT_PRESERVE_IMAGES` (`FZ_STEXT_CLIP` off for reflowable docs); compute chapter-relative UTF-16 offsets.
+  **Chapter text** (decided in T108, proposal 108) = the chapter's drawn characters minus whitespace and U+00AD,
+  in flow order, joined by `' '`/`'\n'` separators taken from a reference layout (fixed docs: the page;
+  reflowable: a second `fz_document` laid out at 100000×100000 pt with publisher CSS only). `lr_page_text_get`
+  maps the current layout's characters onto it by index and fails with LR_E_INTERNAL if they do not match.
+  Separator glyphs have an empty box. Plain concatenation of page text is NOT stable (MuPDF drops wrap spaces
+  and unused soft hyphens).
+  - User/theme CSS must not change *what* is drawn (no `display:none`, generated content, `text-transform`).
+  - The reference document reopens the book by `doc->path`: the path must stay valid while the doc is open
+    (Android/SAF: open from a stable app-private copy).
+  - Chapter-text cache: 4 chapters (count-capped, like the 8-entry display-list cache): an explicit exception
+    to "caches are MB-capped" until measured.
 
 ## Build
 - `native/libreader/CMakeLists.txt` builds `libreader` (shared) linking MuPDF static libs.
