@@ -3,7 +3,7 @@ id: 104
 title: "reader_ffi plugin: bindings + open/info on Windows"
 phase: 1
 type: feature
-status: in-progress
+status: done
 labels: [ffi, engine, windows]
 milestone: M1
 blocked_by: [101, 102]
