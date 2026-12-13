@@ -102,7 +102,7 @@
         "pageText returns glyphs with chapter + offset + boxes",
         "for an EPUB, the chapter text from pages is identical across two different layouts (font sizes)"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-ENG-07",
