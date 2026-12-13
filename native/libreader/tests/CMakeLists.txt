@@ -92,6 +92,17 @@ endif()
 add_custom_command(TARGET lr_tests POST_BUILD
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:libreader>" "$<TARGET_FILE_DIR:lr_tests>")
 
+# --- lr_bench: measurements for ADR 0009 (not a test; never registered with CTest; run it in Release) ------------
+add_executable(lr_bench EXCLUDE_FROM_ALL lr_bench.c lr_test_threads.c)
+target_link_libraries(lr_bench PRIVATE libreader)
+target_include_directories(lr_bench PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../src" "${LR_DART_SDK_INCLUDE_DIR}")
+target_compile_definitions(lr_bench PRIVATE LR_TEST_POST _CRT_SECURE_NO_WARNINGS)
+if(WIN32)
+  target_link_libraries(lr_bench PRIVATE psapi)
+endif()
+add_custom_command(TARGET lr_bench POST_BUILD
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:libreader>" "$<TARGET_FILE_DIR:lr_bench>")
+
 # One CTest entry per test case (names must match the table in lr_tests.c).
 set(LR_TEST_CASES
   errors_before_init
