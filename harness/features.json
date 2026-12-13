@@ -112,7 +112,7 @@
         "spike measures layout time + memory for tall-page vs paged on the largest EPUB fixture",
         "ADR 0009 records adopt-or-fallback with numbers"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-ENG-08",

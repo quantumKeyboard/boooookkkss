@@ -3,7 +3,7 @@ id: 110
 title: "Spike: tall-page continuous layout vs paged + offset table"
 phase: 1
 type: spike
-status: in-progress
+status: done
 labels: [engine, perf]
 milestone: M1
 blocked_by: [108]
