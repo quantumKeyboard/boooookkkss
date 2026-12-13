@@ -8,11 +8,16 @@
 where each chapter is one very tall page, is **not adopted**.
 
 - One layout per layout signature serves both continuous and paged mode, so switching mode costs no relayout.
-- A chapter's offset table is the first glyph's chapter offset on each of its pages. It is built lazily, per chapter,
-  on a background isolate, and kept in `layout_cache`. Anchor → position is a binary search for the page, then that
-  page's glyphs.
-- Continuous mode crops each page to its content box when stacking. Pages never split a line, so a join leaves a gap
-  of at most about one line.
+- A chapter's offset table stores three things per page: the first glyph's chapter offset, the content top and the
+  content bottom. One page-text pass over the chapter yields all three, and it is the pass timed below. The table is
+  built lazily, per chapter, on a background isolate, and kept in `layout_cache`. Anchor → position is a binary
+  search for the page, then that page's content top and glyphs.
+- Continuous mode crops each page to its content box when stacking. Pages never split a line, so a join is
+  *expected* to leave a gap of at most about one line. This was not measured.
+  - Desktop pages end 0–130 pt short of the page height (e.g. 730 and 828 against about 854). Forced breaks and
+    widow/orphan rules may leave larger gaps.
+  - Phase 3 must check that the cropped page heights of a chapter add up to its tall-page content height (P&P
+    chapter 11: 15,491.6 pt phone, 12,057.7 pt desktop).
 
 ## Why
 **Setup.** Release build on the Windows dev machine, MuPDF 1.28.7. Book: `fixtures/pride-and-prejudice.epub`, the
@@ -56,7 +61,9 @@ What the numbers say:
    Four of those pages are about 99,600 pt of blank each. The reader would have to crop every page to its content
    anyway, which is what the paged design does.
 3. **The page size doesn't give the content height.** `lr_page_size` returns the layout height (400 × 100,000), not
-   the chapter's height. Finding a chapter's scroll extent therefore needs its page text.
+   the chapter's height. Finding a chapter's scroll extent therefore needs its page text. The same is true of the
+   fallback once pages are cropped: a chapter's extent is known only after its offset-table pass. So this item
+   doesn't separate the two approaches on its own. It removes tall pages' supposed advantage of "free" extents.
 4. **Float drift on later tall pages.** Page *k* starts at y = *k* × page height. At 1e6, P&P chapter 1's fifth page
    starts at y = 4e6, where one float step is 0.25 pt. Rounding piles up line by line: its content bottom is
    8,069 pt at 1e6 but 8,026 pt at 1e5 (43 pt), and page 3 moved by about 1 pt. On a chapter's first page content stays

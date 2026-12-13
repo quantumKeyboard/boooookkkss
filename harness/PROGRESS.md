@@ -413,3 +413,12 @@ Append-only. Newest at the bottom. One entry per session (format in `harness/pro
     Fix it at the next allowed contract edit.
   - DESIGN §8.3 rule 1 is superseded by ADR 0009. Phase 3's reader uses rule 2 (the `layout_cache` table).
   - Numbers are desktop Release. Re-measure on the S25+ before M3.
+- Addendum (T110, after the advisor check):
+  - The ADR now says the offset table stores first offset, content top and content bottom per page. Continuous mode
+    crops pages, so it needs the bounds.
+  - It also says the fallback needs the same text pass to learn a chapter's extent.
+  - The "gap ≤ about one line" at page joins is now an unmeasured expectation, with a Phase 3 check: cropped page
+    heights must add up to the tall content height.
+  - Added the non-blocking `harness/proposals/110-tall-page-wording.md`. It covers the libreader.h `page_height_pt`
+    comment and DESIGN §7.3 / §8.3 rule 1 (FINAL, stale after ADR 0009).
+  - Correction: bench_layout.sh runs 14 configurations, not 13.
