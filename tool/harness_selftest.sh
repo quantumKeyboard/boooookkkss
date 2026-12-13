@@ -44,6 +44,25 @@ guard 2 "blocks" "rm -rf fixtures"
 guard 2 "blocks" "git clean -fd"
 guard 2 "blocks" "git commit --amend -m x"
 guard 2 "blocks" "git commit -m x --no-verify"
+guard 2 "blocks" "git -C . push"
+guard 2 "blocks" "git -c k=v push"
+guard 2 "blocks" "git --no-pager -C . -c a=b push origin main"
+guard 2 "blocks" "git \"push\""
+guard 2 "blocks" "cd app && git push"
+guard 2 "blocks" "git -C . reset --hard"
+guard 2 "blocks" "rm -r -f fixtures"
+guard 2 "blocks" "rm -fr harness/"
+guard 2 "blocks" "rm -rf \"fixtures\""
+guard 2 "blocks" "rm -rf 'harness/'"
+guard 2 "blocks" "rm --recursive --force fixtures"
+guard 2 "blocks" "rm -R docs"
+guard 2 "blocks" "ls; rm -rf third_party/mupdf"
+guard 2 "blocks" "sudo rm -rf /"
+guard 0 "allows" "rm -rf build"
+guard 0 "allows" "rm fixtures/tmp.txt"
+guard 0 "allows" "rm -rf native/libreader/build"
+guard 0 "allows" "git -C third_party/mupdf status"
+guard 0 "allows" "git log --oneline -5"
 guard 0 "allows" "git commit -m x"
 guard 0 "allows" "git status"
 guard 0 "allows" "bash scripts/verify.sh"
@@ -96,6 +115,35 @@ expect_exit 2 "rejects removing a feature" "$REPO" "$POST" "$(edit_json "$FJ")"
 git -C "$REPO" checkout -q -- harness/features.json
 printf '{ not json' > "$FJ"
 expect_exit 2 "rejects invalid JSON" "$REPO" "$POST" "$(edit_json "$FJ")"
+
+echo "== verify: features.json may change only in 'passes' (tool/check_features.sh, no Edit tool) =="
+CHECK="$ROOT/tool/check_features.sh"
+check_features() {
+  local want="$1" desc="$2" got
+  bash "$CHECK" "$REPO" >/dev/null 2>"$TMP/stderr"; got=$?
+  if [ "$got" -eq "$want" ]; then ok "$desc (exit $got)"; else bad "$desc (expected exit $want, got $got: $(head -c 200 "$TMP/stderr"))"; fi
+}
+git -C "$REPO" checkout -q -- harness/features.json
+check_features 0 "unchanged features.json passes"
+jq '.features[1].passes = true' "$FJ" > "$TMP/f.json" && cp "$TMP/f.json" "$FJ"
+check_features 0 "a 'passes' flip written by cp passes"
+git -C "$REPO" checkout -q -- harness/features.json
+sed -i 's/"Second"/"Second, reworded"/' "$FJ"
+check_features 1 "a title reworded by sed fails"
+git -C "$REPO" checkout -q -- harness/features.json
+jq '.features += [{"id":"F-T-03","phase":0,"title":"New","acceptance":["x"],"passes":false}]' "$FJ" > "$TMP/f.json" && cp "$TMP/f.json" "$FJ"
+check_features 1 "an added feature fails"
+git -C "$REPO" checkout -q -- harness/features.json
+
+echo "== fixtures: SHA-256 in SOURCES.md (make_fixtures.py check DIR) =="
+PY="$(command -v python || command -v python3)"
+cp -r "$ROOT/fixtures" "$TMP/fixtures"
+if "$PY" "$ROOT/tool/make_fixtures.py" check "$TMP/fixtures" >/dev/null 2>&1; then ok "an untouched copy passes"; else bad "an untouched copy fails"; fi
+printf 'x' >> "$TMP/fixtures/story.fb2"
+if "$PY" "$ROOT/tool/make_fixtures.py" check "$TMP/fixtures" >"$TMP/fx.log" 2>&1; then
+  bad "a tampered story.fb2 passes"
+elif grep -q "story.fb2: SHA-256 differs" "$TMP/fx.log"; then ok "a tampered story.fb2 fails on its SHA-256"
+else bad "a tampered story.fb2 fails for another reason: $(head -c 200 "$TMP/fx.log")"; fi
 
 echo
 if [ "$FAILS" -ne 0 ]; then

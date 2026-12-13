@@ -3,7 +3,8 @@
 
     python tool/make_fixtures.py generate   # self-generated fixtures (no network)
     python tool/make_fixtures.py corrupt    # corrupt.epub, truncated from a downloaded EPUB
-    python tool/make_fixtures.py check      # validate every file against fixtures/expected.json
+    python tool/make_fixtures.py check [DIR] # validate every file against expected.json and the
+                                             # SHA-256 list in SOURCES.md (DIR defaults to fixtures/)
 
 Downloaded fixtures (EPUB, MOBI) are fetched with `bash tool/fetch_fixtures.sh`.
 Self-generated content is original text dedicated to the public domain (CC0).
@@ -282,15 +283,30 @@ def epub_text(path):
     return re.sub(r"\s+", " ", text)
 
 
-def check():
-    expected = json.loads((FIX / "expected.json").read_text())["files"]
+SHA_LINE = re.compile(r"^([0-9a-f]{64})  (\S+)$")
+
+
+def recorded_hashes(fix):
+    """`<sha256>  <file>` lines (sha256sum format) in fix/SOURCES.md."""
+    text = (fix / "SOURCES.md").read_text(encoding="utf-8")
+    return {m.group(2): m.group(1) for m in map(SHA_LINE.match, text.splitlines()) if m}
+
+
+def check(fix=FIX):
+    fix = Path(fix)
+    expected = json.loads((fix / "expected.json").read_text())["files"]
+    hashes = recorded_hashes(fix)
     bad = []
     for name, spec in expected.items():
-        path = FIX / name
+        path = fix / name
         if not path.exists():
             bad.append(f"{name}: missing")
             continue
         data = path.read_bytes()
+        if name not in hashes:
+            bad.append(f"{name}: no SHA-256 in SOURCES.md")
+        elif hashlib.sha256(data).hexdigest() != hashes[name]:
+            bad.append(f"{name}: SHA-256 differs from SOURCES.md (tampered or regenerated?)")
         if len(data) >= MAX_BYTES:
             bad.append(f"{name}: >= 5 MB")
         fmt = spec["format"]
@@ -329,6 +345,9 @@ def check():
 
 if __name__ == "__main__":
     cmds = {"generate": generate, "corrupt": corrupt, "check": check}
-    if len(sys.argv) != 2 or sys.argv[1] not in cmds:
+    if len(sys.argv) == 3 and sys.argv[1] == "check":
+        check(sys.argv[2])
+    elif len(sys.argv) != 2 or sys.argv[1] not in cmds:
         sys.exit(__doc__)
-    cmds[sys.argv[1]]()
+    else:
+        cmds[sys.argv[1]]()

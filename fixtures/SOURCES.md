@@ -26,3 +26,19 @@ Notes
 - Generated files are deterministic (fixed timestamps, document IDs).
 - The Gutenberg Pride and Prejudice EPUB renders the first letter as a drop cap (`I T is a truth…`), so the expected phrase starts at "is a truth".
 - Downloads are the Gutenberg "noimages" variants as served on 2026-12-12; `check` guards against HTML error pages.
+
+## SHA-256
+
+`make_fixtures.py check` verifies these. If a fixture is deliberately regenerated, update its line in the same commit.
+
+```
+cb0d439ee71c4a14f18249759ad5bf1f753b201a298ccb0b10b53536bf5818b6  pride-and-prejudice.epub
+625ab7b2388bfdc2252f4154a03469258788c77caa62aeb9727e08d4c55800fa  alice-in-wonderland.epub
+c6de8f83459904177eac2623aa653ef57483ed6968078c8fc3d3171f20e06408  alice-in-wonderland.mobi
+c7a8ad37832279cee266969172ddb8db64820ec5ca4528d1d90f7f21173f1f3a  corrupt.epub
+3b2bfe9fb84028a2c13c7f8db41ba5a71578e961fa874e9e2d22a081b945d0a1  text-outline.pdf
+144edf15ddcb0c7477ebc00a4e01052a0796e4182f2f48f950183bc1cfd9001d  scanned.pdf
+3506aff907b0f6d4c446391a194e46d0147ad0048defe799159e5d97000e2671  password.pdf
+c6ce802ded12599c4c2298832329fa42c359f449b82f4dfd0b45471b542b127e  comic.cbz
+dad296508a0d4f1eecf3fd5eba23dad8e4b0aa056057180f7d2d748ea04a8b62  story.fb2
+```

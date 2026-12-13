@@ -59,6 +59,7 @@ run_integration() {
 # Sanity: harness files must stay valid.
 step "harness sanity"
 if [ -f harness/features.json ]; then jq empty harness/features.json 2>/dev/null || fail "features.json is invalid JSON"; fi
+bash tool/check_features.sh || fail "features.json: only 'passes' may change (tool/check_features.sh)"
 
 # Harness self-test: runs when hooks/harness files changed (or in --full).
 if [ "$MODE" = "--full" ] || git status --porcelain -uall 2>/dev/null | awk '{print $NF}' | grep -qE '^(\.claude/|harness/|tool/harness_selftest\.sh)'; then
@@ -70,7 +71,9 @@ case "$MODE" in
   --changed) run_dart_checks "$(changed_packages | xargs)";
              if git status --porcelain -uall | awk '{print $NF}' | grep -q '^native/'; then run_native; fi ;;
   --native)  run_native ;;
-  --full)    run_dart_checks "$(all_packages | xargs)"; run_native; run_integration ;;
+  --full)    step "fixtures (expected.json + SHA-256)"
+             python tool/make_fixtures.py check || fail "fixtures check"
+             run_dart_checks "$(all_packages | xargs)"; run_native; run_integration ;;
   all|*)     run_dart_checks "$(all_packages | xargs)" ;;
 esac
 
