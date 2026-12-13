@@ -56,6 +56,25 @@ abstract interface class BookDocument {
   /// document's tiles.
   TileRequestHandle renderTile(TileRequest r);
 
+  /// The text of [page] in the current layout: one [Glyph] per UTF-16 code unit of its chapter's text
+  /// that falls on the page, in order, plus the page's image blocks (page points).
+  ///
+  /// A glyph's `chapter` and `offset` index the chapter text (see [chapterTextRange]) and do not depend
+  /// on the layout. The glyphs of a chapter's pages, in page order, spell its text exactly, with offsets
+  /// 0, 1, 2, …: drawn characters have their box, and the separators between them (`' '`, `'\n'`) an
+  /// empty box at the left edge of the character that follows. Whitespace and soft hyphens as drawn are
+  /// not text: separators come from the book, not from where lines happen to break. For fixed-layout
+  /// documents the chapter is the page.
+  Future<PageText> pageText(int page);
+
+  /// UTF-16 code units `[start, end)` of [chapter]'s text. Throws `ReaderException(range)` unless
+  /// `0 <= start <= end <= chapterLength(chapter)`. A bound that splits a surrogate pair yields U+FFFD
+  /// for the cut half (the text crosses FFI as UTF-8).
+  Future<String> chapterTextRange(int chapter, int start, int end);
+
+  /// Length of [chapter]'s text in UTF-16 code units (the same in every layout).
+  Future<int> chapterLength(int chapter);
+
   /// Page 0 of the current layout fitted into [maxW] × [maxH] pixels, over white. Null when libreader
   /// cannot make one (no page, or page 0 fails to render); throws `ReaderException(argument)` for a box
   /// outside 1..8192.
@@ -239,6 +258,24 @@ final class _NativeBookDocument implements BookDocument {
   }
 
   @override
+  Future<PageText> pageText(int page) {
+    _checkOpen();
+    return _pageText(_helper, _address, page);
+  }
+
+  @override
+  Future<String> chapterTextRange(int chapter, int start, int end) {
+    _checkOpen();
+    return _chapterTextRange(_helper, _address, chapter, start, end);
+  }
+
+  @override
+  Future<int> chapterLength(int chapter) {
+    _checkOpen();
+    return _chapterLength(_helper, _address, chapter);
+  }
+
+  @override
   Future<void> close() {
     final closed = _closed;
     if (closed != null) return closed;
@@ -281,3 +318,14 @@ Future<(int, int, Uint8List)?> _cover(
 ) => h.run(() => nativeCover(doc, w, ht));
 Future<(double, double)> _pageSize(HelperIsolate h, int doc, int page) =>
     h.run(() => nativePageSize(doc, page));
+Future<PageText> _pageText(HelperIsolate h, int doc, int page) =>
+    h.run(() => nativePageText(doc, page));
+Future<int> _chapterLength(HelperIsolate h, int doc, int chapter) =>
+    h.run(() => nativeChapterLength(doc, chapter));
+Future<String> _chapterTextRange(
+  HelperIsolate h,
+  int doc,
+  int chapter,
+  int start,
+  int end,
+) => h.run(() => nativeChapterTextRange(doc, chapter, start, end));

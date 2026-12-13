@@ -193,6 +193,65 @@ int nativeLocationToPage(int doc, int chapter, int pageInChapter) {
   });
 }
 
+/// The glyphs (characters and the separators between them) and image blocks of [page]. The native
+/// arrays are freed here.
+PageText nativePageText(int doc, int page) {
+  final b = helperBindings;
+  return using((arena) {
+    final out = arena<lr_page_text>();
+    _check(b, b.lr_page_text_get(_doc(doc), page, out));
+    try {
+      final t = out.ref;
+      final glyphs = List<Glyph>.generate(t.count, (i) {
+        final g = t.glyphs[i];
+        return Glyph(
+          codeUnit: g.ch,
+          chapter: g.chapter,
+          offset: g.offset,
+          box: Rect(left: g.x0, top: g.y0, right: g.x1, bottom: g.y1),
+        );
+      }, growable: false);
+      final r = t.image_blocks;
+      final blocks = List<Rect>.generate(
+        t.image_block_count,
+        (i) => Rect(
+          left: r[4 * i],
+          top: r[4 * i + 1],
+          right: r[4 * i + 2],
+          bottom: r[4 * i + 3],
+        ),
+        growable: false,
+      );
+      return PageText(glyphs: glyphs, imageBlocks: blocks);
+    } finally {
+      b.lr_free_page_text(out);
+    }
+  });
+}
+
+int nativeChapterLength(int doc, int chapter) {
+  final b = helperBindings;
+  return using((arena) {
+    final out = arena<Int32>();
+    _check(b, b.lr_chapter_length(_doc(doc), chapter, out));
+    return out.value;
+  });
+}
+
+/// UTF-16 units `[start, end)` of [chapter]'s text. The native string is freed here.
+String nativeChapterTextRange(int doc, int chapter, int start, int end) {
+  final b = helperBindings;
+  return using((arena) {
+    final out = arena<Pointer<Char>>();
+    _check(b, b.lr_chapter_text_range(_doc(doc), chapter, start, end, out));
+    try {
+      return nativeString(out.value) ?? '';
+    } finally {
+      b.lr_free_string(out.value);
+    }
+  });
+}
+
 (double, double) nativePageSize(int doc, int page) {
   final b = helperBindings;
   return using((arena) {

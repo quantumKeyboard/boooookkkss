@@ -14,10 +14,17 @@ final class _Counts extends Struct {
   external int jobs;
   @Int64()
   external int docs;
+  @Int64()
+  external int textBuffers;
 }
 
 /// What libreader holds right now, as counted by its test build.
-typedef NativeCounts = ({int pixelBuffers, int jobs, int docs});
+typedef NativeCounts = ({
+  int pixelBuffers,
+  int jobs,
+  int docs,
+  int textBuffers,
+});
 
 /// Reads the live counters of the counting libreader at [dllPath] (see `buildHostLibreader`).
 final class NativeCounter {
@@ -37,6 +44,7 @@ final class NativeCounter {
       pixelBuffers: c.ref.pixelBuffers,
       jobs: c.ref.jobs,
       docs: c.ref.docs,
+      textBuffers: c.ref.textBuffers,
     );
   });
 

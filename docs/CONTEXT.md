@@ -12,6 +12,7 @@ Use these words exactly. If a new concept appears, add it here in the same commi
 | **Tag** | A free label on a book. Synced. |
 | **Chapter** | For reflowable books: a spine item / section. For fixed-layout books: a page. |
 | **Anchor** | `(bookId, chapter, offset)` — a position in the text, independent of layout. |
+| **Chapter text** | The text anchors index (UTF-16): a chapter's drawn characters minus whitespace and soft hyphens, joined by `' '`/`'\n'` taken from a fixed reference layout, so it is the same in every layout. Page glyphs spell it exactly (separators get empty boxes). |
 | **Range** | Two anchors + optional quote/prefix/suffix. Used by highlights and notes. |
 | **Layout signature** | Hash of everything that changes pagination (font, size, width, spacing, margins, theme CSS). |
 | **Layout cache** | Per-chapter page-offset table for one signature. Device-local. |

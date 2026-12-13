@@ -868,14 +868,17 @@ static void check_no_malformed_posts(void) {
 static int64_t check_all_released(void) {
   lr_test_counts c;
   lr_test_get_counts(&c);
-  printf("  live after shutdown: mupdf_blocks=%lld mupdf_ft_blocks=%lld pixel_buffers=%lld jobs=%lld docs=%lld\n",
+  printf("  live after shutdown: mupdf_blocks=%lld mupdf_ft_blocks=%lld pixel_buffers=%lld jobs=%lld docs=%lld "
+         "text_buffers=%lld\n",
          (long long)c.mupdf_blocks, (long long)c.mupdf_ft_blocks, (long long)c.pixel_buffers, (long long)c.jobs,
-         (long long)c.docs);
-  if (c.mupdf_blocks || c.pixel_buffers || c.jobs || c.docs || c.mupdf_ft_blocks > MAX_HARFBUZZ_STATIC_BLOCKS)
-    fprintf(stderr, "  LEAK: mupdf_blocks=%lld mupdf_ft_blocks=%lld pixel_buffers=%lld jobs=%lld docs=%lld\n",
+         (long long)c.docs, (long long)c.text_buffers);
+  if (c.mupdf_blocks || c.pixel_buffers || c.jobs || c.docs || c.text_buffers ||
+      c.mupdf_ft_blocks > MAX_HARFBUZZ_STATIC_BLOCKS)
+    fprintf(stderr,
+            "  LEAK: mupdf_blocks=%lld mupdf_ft_blocks=%lld pixel_buffers=%lld jobs=%lld docs=%lld text_buffers=%lld\n",
             (long long)c.mupdf_blocks, (long long)c.mupdf_ft_blocks, (long long)c.pixel_buffers, (long long)c.jobs,
-            (long long)c.docs);
-  CHECK(c.mupdf_blocks == 0 && c.pixel_buffers == 0 && c.jobs == 0 && c.docs == 0);
+            (long long)c.docs, (long long)c.text_buffers);
+  CHECK(c.mupdf_blocks == 0 && c.pixel_buffers == 0 && c.jobs == 0 && c.docs == 0 && c.text_buffers == 0);
   CHECK(c.mupdf_ft_blocks >= 0 && c.mupdf_ft_blocks <= MAX_HARFBUZZ_STATIC_BLOCKS);
   return c.mupdf_ft_blocks;
 }
@@ -1709,6 +1712,520 @@ static void render_stress_threads(void) {
   }
 }
 
+/* ---------- text ---------- */
+
+/* UTF-8 -> UTF-16 (test helper; input is trusted to be valid UTF-8). Returns a malloc'd array, *out_len units. */
+static uint16_t* utf16_of(const char* s, int* out_len) {
+  size_t n = strlen(s);
+  uint16_t* out = (uint16_t*)malloc((n + 1) * sizeof *out);
+  int len = 0;
+  const unsigned char* p = (const unsigned char*)s;
+  while (*p) {
+    uint32_t c;
+    if (*p < 0x80) c = *p++;
+    else if ((*p & 0xE0) == 0xC0) { c = (uint32_t)(*p++ & 0x1F) << 6; c |= *p++ & 0x3F; }
+    else if ((*p & 0xF0) == 0xE0) { c = (uint32_t)(*p++ & 0x0F) << 12; c |= (uint32_t)(*p++ & 0x3F) << 6; c |= *p++ & 0x3F; }
+    else {
+      c = (uint32_t)(*p++ & 0x07) << 18; c |= (uint32_t)(*p++ & 0x3F) << 12;
+      c |= (uint32_t)(*p++ & 0x3F) << 6; c |= *p++ & 0x3F;
+    }
+    if (c >= 0x10000) {
+      c -= 0x10000;
+      out[len++] = (uint16_t)(0xD800 + (c >> 10));
+      out[len++] = (uint16_t)(0xDC00 + (c & 0x3FF));
+    } else {
+      out[len++] = (uint16_t)c;
+    }
+  }
+  *out_len = len;
+  return out;
+}
+
+/* The whole text of `chapter` via lr_chapter_length + lr_chapter_text_range, as UTF-16. NULL on failure. */
+static uint16_t* chapter_text16(lr_doc* doc, int32_t chapter, int* out_len) {
+  int32_t len = -1;
+  char* utf8 = NULL;
+  *out_len = 0;
+  CHECK_STATUS(lr_chapter_length(doc, chapter, &len), LR_OK);
+  if (len < 0) return NULL;
+  CHECK_STATUS(lr_chapter_text_range(doc, chapter, 0, len, &utf8), LR_OK);
+  if (!utf8) return NULL;
+  uint16_t* text = utf16_of(utf8, out_len);
+  lr_free_string(utf8);
+  if (*out_len != len) {
+    fprintf(stderr, "  chapter %d: lr_chapter_length %d but its text has %d UTF-16 units\n", (int)chapter, (int)len,
+            *out_len);
+    g_failures++;
+  }
+  return text;
+}
+
+static int box_is_finite(const lr_glyph* g) {
+  return isfinite(g->x0) && isfinite(g->y0) && isfinite(g->x1) && isfinite(g->y1) && g->x0 <= g->x1 &&
+         g->y0 <= g->y1;
+}
+
+/* Spells `chapter` from the page glyphs of the current layout, checking that every glyph belongs to the chapter
+ * and that offsets run 0, 1, 2, ... without gaps. Returns a malloc'd UTF-16 array (never NULL), *out_len units;
+ * *out_content counts the glyphs with a non-empty box (drawn characters, not separators). */
+static uint16_t* spell_chapter(lr_doc* doc, int32_t chapter, int* out_len, int* out_content) {
+  int cap = 1024, len = 0, content = 0;
+  uint16_t* units = (uint16_t*)malloc((size_t)cap * sizeof *units);
+  lr_location loc = {chapter, 0};
+  int32_t page = -1;
+  if (lr_location_to_page(doc, loc, &page) == LR_OK) {
+    for (;; page++) {
+      lr_location at;
+      if (lr_page_to_location(doc, page, &at) != LR_OK || at.chapter != chapter) break;
+      lr_page_text text;
+      lr_status st = lr_page_text_get(doc, page, &text);
+      if (st != LR_OK) {
+        fprintf(stderr, "  lr_page_text_get(page %d) = %d: %s\n", (int)page, (int)st, lr_last_error());
+        g_failures++;
+        break;
+      }
+      for (int32_t i = 0; i < text.count; i++) {
+        const lr_glyph* g = &text.glyphs[i];
+        if (g->chapter != chapter || g->offset != len || !box_is_finite(g)) {
+          fprintf(stderr, "  page %d glyph %d: chapter %d offset %d, want chapter %d offset %d (box %g,%g,%g,%g)\n",
+                  (int)page, (int)i, (int)g->chapter, (int)g->offset, (int)chapter, len, g->x0, g->y0, g->x1, g->y1);
+          g_failures++;
+          lr_free_page_text(&text);
+          goto done;
+        }
+        if (len == cap) units = (uint16_t*)realloc(units, (size_t)(cap *= 2) * sizeof *units);
+        units[len++] = g->ch;
+        if (g->x1 > g->x0) content++;
+      }
+      lr_free_page_text(&text);
+    }
+  }
+done:
+  *out_len = len;
+  if (out_content) *out_content = content;
+  return units;
+}
+
+static void print_mismatch(const char* what, const uint16_t* a, int alen, const uint16_t* b, int blen) {
+  int i = 0;
+  while (i < alen && i < blen && a[i] == b[i]) i++;
+  fprintf(stderr, "  %s: differ at unit %d (lengths %d, %d)\n    a: \"", what, i, alen, blen);
+  for (int k = i < 30 ? 0 : i - 30; k < alen && k < i + 30; k++) fputc(a[k] < 0x80 ? a[k] : '?', stderr);
+  fprintf(stderr, "\"\n    b: \"");
+  for (int k = i < 30 ? 0 : i - 30; k < blen && k < i + 30; k++) fputc(b[k] < 0x80 ? b[k] : '?', stderr);
+  fprintf(stderr, "\"\n");
+}
+
+/* Every chapter's page glyphs spell exactly its chapter text. Returns the number of drawn glyphs seen. */
+static long check_pages_spell_chapters(lr_doc* doc, const char* name) {
+  lr_doc_info info;
+  long drawn = 0;
+  CHECK_STATUS(lr_doc_info_get(doc, &info), LR_OK);
+  for (int32_t c = 0; c < info.chapter_count; c++) {
+    int tlen = 0, slen = 0, content = 0;
+    uint16_t* text = chapter_text16(doc, c, &tlen);
+    uint16_t* spelled = spell_chapter(doc, c, &slen, &content);
+    drawn += content;
+    if (!text || tlen != slen || memcmp(text, spelled, (size_t)slen * sizeof *text) != 0) {
+      char what[256];
+      snprintf(what, sizeof what, "%s chapter %d: page glyphs vs chapter text", name, (int)c);
+      print_mismatch(what, spelled, slen, text ? text : spelled, text ? tlen : 0);
+      g_failures++;
+    }
+    free(text);
+    free(spelled);
+  }
+  lr_free_doc_info(&info);
+  return drawn;
+}
+
+static void text_validates_arguments(void) {
+  init_or_die();
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(fixture("text-outline.pdf"), &doc), LR_OK);
+  if (!doc) return;
+  lr_page_text text;
+  int32_t len = -1;
+  char* s = (char*)"untouched";
+  CHECK_FAILS_WITH(lr_page_text_get(NULL, 0, &text), LR_E_ARG);
+  CHECK(text.count == 0 && text.glyphs == NULL && text.image_block_count == 0 && text.image_blocks == NULL);
+  CHECK_FAILS_WITH(lr_page_text_get(doc, 0, NULL), LR_E_ARG);
+  CHECK_FAILS_WITH(lr_page_text_get(doc, -1, &text), LR_E_RANGE);
+  CHECK_FAILS_WITH(lr_page_text_get(doc, 3, &text), LR_E_RANGE);
+  CHECK(text.count == 0 && text.glyphs == NULL);
+  CHECK_FAILS_WITH(lr_chapter_length(NULL, 0, &len), LR_E_ARG);
+  CHECK_FAILS_WITH(lr_chapter_length(doc, 0, NULL), LR_E_ARG);
+  CHECK_FAILS_WITH(lr_chapter_length(doc, 3, &len), LR_E_RANGE);
+  CHECK_FAILS_WITH(lr_chapter_length(doc, -1, &len), LR_E_RANGE);
+  CHECK(len == -1);
+  CHECK_STATUS(lr_chapter_length(doc, 0, &len), LR_OK);
+  CHECK(len > 0);
+  CHECK_FAILS_WITH(lr_chapter_text_range(NULL, 0, 0, 1, &s), LR_E_ARG);
+  CHECK_FAILS_WITH(lr_chapter_text_range(doc, 0, 0, 1, NULL), LR_E_ARG);
+  s = (char*)"untouched";
+  CHECK_FAILS_WITH(lr_chapter_text_range(doc, 3, 0, 1, &s), LR_E_RANGE);
+  CHECK(s == NULL); /* cleared on failure */
+  CHECK_FAILS_WITH(lr_chapter_text_range(doc, 0, -1, 1, &s), LR_E_RANGE);
+  CHECK_FAILS_WITH(lr_chapter_text_range(doc, 0, 2, 1, &s), LR_E_RANGE);
+  CHECK_FAILS_WITH(lr_chapter_text_range(doc, 0, 0, len + 1, &s), LR_E_RANGE);
+  CHECK_STATUS(lr_chapter_text_range(doc, 0, len, len, &s), LR_OK); /* empty range */
+  CHECK(s != NULL && s[0] == '\0');
+  lr_free_string(s);
+  lr_free_string(NULL);
+  lr_free_page_text(NULL);
+  memset(&text, 0, sizeof text);
+  lr_free_page_text(&text); /* an empty struct is fine */
+  lr_doc_close(doc);
+  lr_shutdown();
+  check_all_released();
+}
+
+/* A PDF with two lines of known text and an image. */
+static const char* write_text_pdf(void) {
+  static char path[1024];
+  const char* pdf =
+      "%PDF-1.4\n"
+      "1 0 obj <</Type /Catalog /Pages 2 0 R>> endobj\n"
+      "2 0 obj <</Type /Pages /Kids [3 0 R] /Count 1>> endobj\n"
+      "3 0 obj <</Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R"
+      " /Resources <</Font <</F1 6 0 R>> /XObject <</Im1 5 0 R>>>>>> endobj\n"
+      "4 0 obj <</Length 120>> stream\n"
+      "BT /F1 12 Tf 20 150 Td (Hello  World) Tj 0 -40 Td (Second line) Tj ET q 40 0 0 40 200 20 cm /Im1 Do Q\n"
+      "endstream endobj\n"
+      "5 0 obj <</Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8"
+      " /Filter /ASCIIHexDecode /Length 25>> stream\nFF0000FF0000FF0000FF0000>\nendstream endobj\n"
+      "6 0 obj <</Type /Font /Subtype /Type1 /BaseFont /Helvetica>> endobj\n"
+      "trailer <</Root 1 0 R>>\n%%EOF\n";
+  snprintf(path, sizeof path, "%s/text.pdf", LR_TEST_TMP_DIR);
+  CHECK(write_file(path, pdf, strlen(pdf)));
+  return path;
+}
+
+static void check_chapter_text(lr_doc* doc, int32_t chapter, const char* want) {
+  int32_t len = -1;
+  char* s = NULL;
+  int want16 = 0;
+  free(utf16_of(want, &want16));
+  CHECK_STATUS(lr_chapter_length(doc, chapter, &len), LR_OK);
+  CHECK_STATUS(lr_chapter_text_range(doc, chapter, 0, len, &s), LR_OK);
+  if (!s || strcmp(s, want) != 0 || len != want16) {
+    fprintf(stderr, "  chapter %d text \"%s\" (length %d), want \"%s\" (length %d)\n", (int)chapter, s ? s : "(null)",
+            (int)len, want, want16);
+    g_failures++;
+  }
+  lr_free_string(s);
+}
+
+/* Fixed layout: chapter == page; whitespace runs collapse to one space, lines are separated by '\n'. */
+static void page_text_of_a_pdf(void) {
+  init_or_die();
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(write_text_pdf(), &doc), LR_OK);
+  if (!doc) return;
+  check_chapter_text(doc, 0, "Hello World\nSecond line");
+  lr_page_text text;
+  CHECK_STATUS(lr_page_text_get(doc, 0, &text), LR_OK);
+  CHECK(text.count == 23);
+  if (text.count == 23) {
+    const lr_glyph* h = &text.glyphs[0];
+    CHECK(h->ch == 'H' && h->chapter == 0 && h->offset == 0);
+    /* Page points, y down: the first line's baseline is at 200 - 150 = 50. */
+    CHECK(h->x0 >= 19 && h->x0 <= 21 && h->x1 > h->x0 && h->y0 < 50 && h->y1 >= 48 && h->y1 <= 54);
+    const lr_glyph* sep = &text.glyphs[11];
+    const lr_glyph* s = &text.glyphs[12];
+    CHECK(sep->ch == '\n' && sep->offset == 11 && s->ch == 'S' && s->offset == 12);
+    CHECK(sep->x0 == sep->x1 && sep->x0 == s->x0 && sep->y0 == s->y0 && sep->y1 == s->y1); /* empty box */
+    CHECK(s->y0 > h->y1 - 2);
+  }
+  CHECK(text.image_block_count == 1);
+  if (text.image_block_count == 1) {
+    const float* r = text.image_blocks; /* PDF 200..240 x 20..60 -> y down 140..180 */
+    CHECK(fabsf(r[0] - 200) < 1 && fabsf(r[1] - 140) < 1 && fabsf(r[2] - 240) < 1 && fabsf(r[3] - 180) < 1);
+  }
+  lr_free_page_text(&text);
+  CHECK(text.count == 0 && text.glyphs == NULL && text.image_block_count == 0 && text.image_blocks == NULL);
+  lr_free_page_text(&text); /* twice is safe */
+
+  char* s = NULL;
+  CHECK_STATUS(lr_chapter_text_range(doc, 0, 6, 11, &s), LR_OK);
+  CHECK(s && strcmp(s, "World") == 0);
+  lr_free_string(s);
+  lr_doc_close(doc);
+
+  /* Image-only pages: no glyphs, but the image blocks. */
+  CHECK_STATUS(lr_doc_open(fixture("scanned.pdf"), &doc), LR_OK);
+  if (doc) {
+    CHECK_STATUS(lr_page_text_get(doc, 0, &text), LR_OK);
+    CHECK(text.count == 0 && text.image_block_count >= 1);
+    lr_free_page_text(&text);
+    int32_t len = -1;
+    CHECK_STATUS(lr_chapter_length(doc, 0, &len), LR_OK);
+    CHECK(len == 0);
+    lr_doc_close(doc);
+  }
+  lr_shutdown();
+  check_all_released();
+}
+
+static const char* write_fb2(const char* name, const char* body_xml) {
+  static char path[1024];
+  char xml[4096];
+  snprintf(xml, sizeof xml,
+           "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+           "<FictionBook xmlns=\"http://www.gribuser.ru/xml/fictionbook/2.0\">"
+           "<description><title-info><book-title>T</book-title></title-info></description>"
+           "<body><section>%s</section></body></FictionBook>\n",
+           body_xml);
+  snprintf(path, sizeof path, "%s/%s", LR_TEST_TMP_DIR, name);
+  CHECK(write_file(path, xml, strlen(xml)));
+  return path;
+}
+
+/* Reflowable: the same chapter text whether lines wrap at spaces, after hyphens, at soft hyphens or not at all. */
+static void reflowable_text_ignores_line_breaks(void) {
+  init_or_die();
+  lr_doc* doc = NULL;
+  /* U+00AD soft hyphen, U+00E9 é, U+1D11E (outside the BMP: a surrogate pair in UTF-16). */
+  const char* path = write_fb2("wraps.fb2",
+                               "<p>Alpha beta   gamma.</p><p>A well-known soft\xC2\xADhyphenated caf\xC3\xA9"
+                               " clef \xF0\x9D\x84\x9E sign and so on until the line has to wrap.</p>");
+  CHECK_STATUS(lr_doc_open(path, &doc), LR_OK);
+  if (!doc) return;
+  const char* want = "Alpha beta gamma.\nA well-known softhyphenated caf\xC3\xA9 clef \xF0\x9D\x84\x9E sign and so "
+                     "on until the line has to wrap.";
+  float widths[] = {1000, 300, 90, 60, 40};
+  for (size_t i = 0; i < sizeof widths / sizeof widths[0]; i++) {
+    int32_t pages = layout_pages(doc, widths[i], i == 4 ? 80 : 400, 12, NULL);
+    lr_doc_info info;
+    CHECK_STATUS(lr_doc_info_get(doc, &info), LR_OK);
+    printf("  width %g: %d pages, %d chapters\n", widths[i], (int)pages, (int)info.chapter_count);
+    for (int32_t c = 0; c < info.chapter_count; c++) {
+      int32_t len = -1;
+      CHECK_STATUS(lr_chapter_length(doc, c, &len), LR_OK);
+      if (len > 0) check_chapter_text(doc, c, want); /* FB2 may add an empty title chapter */
+    }
+    lr_free_doc_info(&info);
+    CHECK(check_pages_spell_chapters(doc, "wraps.fb2") > 0);
+  }
+  lr_doc_close(doc);
+  lr_shutdown();
+  check_all_released();
+}
+
+/* Expects every page of `chapter` (which has text) to fail lr_page_text_get with LR_E_INTERNAL and, on at least one
+ * page, a message containing `why` (which check fired). Returns the pages. */
+static int expect_chapter_pages_fail(lr_doc* doc, int32_t chapter, const char* why) {
+  int saw_why = 0;
+  int32_t len = -1;
+  CHECK_STATUS(lr_chapter_length(doc, chapter, &len), LR_OK); /* chapter text does not depend on the layout */
+  CHECK(len > 0);
+  lr_location loc = {chapter, 0};
+  int32_t page = -1;
+  int failed = 0;
+  CHECK_STATUS(lr_location_to_page(doc, loc, &page), LR_OK);
+  for (lr_location at; page >= 0 && lr_page_to_location(doc, page, &at) == LR_OK && at.chapter == chapter; page++) {
+    lr_page_text pt;
+    CHECK_FAILS_WITH(lr_page_text_get(doc, page, &pt), LR_E_INTERNAL);
+    CHECK(pt.count == 0 && pt.glyphs == NULL && pt.image_block_count == 0 && pt.image_blocks == NULL);
+    if (lr_last_error() && strstr(lr_last_error(), why)) saw_why = 1;
+    failed++;
+  }
+  if (failed && !saw_why) {
+    fprintf(stderr, "  chapter %d: no page failed with \"%s\" (last: \"%s\")\n", (int)chapter, why,
+            lr_last_error() ? lr_last_error() : "(null)");
+    g_failures++;
+  }
+  return failed;
+}
+
+/* The checks that make chapter_text_is_stable_across_layouts meaningful (glyph characters are copied from the chapter
+ * text): when a layout draws other characters than the chapter text — user CSS that hides content, or that changes
+ * it without changing how many characters there are — lr_page_text_get fails instead of returning wrong offsets.
+ * (This MuPDF build opens no XHTML and ignores text-transform, hence FB2 and a list marker.)
+ * A later layout without that CSS works again. */
+static void page_text_rejects_layouts_that_change_content(void) {
+  init_or_die();
+  /* Fewer characters: the per-chapter count check. */
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(write_fb2("hidden.fb2", "<p>First paragraph.</p><p>Second paragraph.</p>"), &doc), LR_OK);
+  if (doc) {
+    layout_pages(doc, 400, 600, 12, "p { display: none; }");
+    lr_doc_info info;
+    CHECK_STATUS(lr_doc_info_get(doc, &info), LR_OK);
+    int failed = 0;
+    for (int32_t c = 0; c < info.chapter_count; c++) {
+      int32_t len = -1;
+      CHECK_STATUS(lr_chapter_length(doc, c, &len), LR_OK);
+      if (len > 0) failed += expect_chapter_pages_fail(doc, c, "its pages show");
+    }
+    lr_free_doc_info(&info);
+    CHECK(failed > 0);
+    layout_pages(doc, 400, 600, 12, NULL);
+    CHECK(check_pages_spell_chapters(doc, "hidden.fb2") > 0);
+    lr_doc_close(doc);
+  }
+
+  /* Same number of characters, different ones: "Zq" hidden, a list marker "A." drawn instead. The per-character
+   * check. */
+  doc = NULL;
+  CHECK_STATUS(lr_doc_open(write_fb2("marker.fb2", "<p><emphasis>Zq</emphasis>Only item</p>"), &doc), LR_OK);
+  if (doc) {
+    layout_pages(doc, 400, 600, 12, NULL);
+    CHECK(check_pages_spell_chapters(doc, "marker.fb2") > 0);
+    layout_pages(doc, 400, 600, 12,
+                 "emphasis { display: none; } p { display: list-item; list-style-type: upper-alpha; "
+                 "list-style-position: inside; }");
+    lr_doc_info info;
+    CHECK_STATUS(lr_doc_info_get(doc, &info), LR_OK);
+    int failed = 0;
+    for (int32_t c = 0; c < info.chapter_count; c++) {
+      int32_t len = -1;
+      CHECK_STATUS(lr_chapter_length(doc, c, &len), LR_OK);
+      if (len > 0) failed += expect_chapter_pages_fail(doc, c, "in its text");
+    }
+    lr_free_doc_info(&info);
+    CHECK(failed > 0);
+    layout_pages(doc, 400, 600, 12, NULL);
+    CHECK(check_pages_spell_chapters(doc, "marker.fb2") > 0);
+    lr_doc_close(doc);
+  }
+  lr_shutdown();
+  check_all_released();
+}
+
+/* Every fixture with text: page glyphs spell the chapter text, in two layouts for reflowable ones. */
+static void page_text_spells_chapter_text(void) {
+  init_or_die();
+  for (int i = 0; i < LR_FIXTURE_COUNT; i++) {
+    const lr_fixture* fx = &lr_fixtures[i];
+    if (strcmp(fx->expect_open, "error") == 0 || fx->password) continue;
+    lr_doc* doc = NULL;
+    CHECK_STATUS(lr_doc_open(fixture(fx->file), &doc), LR_OK);
+    if (!doc) continue;
+    lr_doc_info info;
+    CHECK_STATUS(lr_doc_info_get(doc, &info), LR_OK);
+    int reflowable = info.reflowable, has_text = info.has_text_layer;
+    lr_free_doc_info(&info);
+    for (int pass = 0; pass < (reflowable ? 2 : 1); pass++) {
+      if (reflowable) layout_pages(doc, pass ? 300 : 500, pass ? 450 : 700, pass ? 19 : 13, NULL);
+      long drawn = check_pages_spell_chapters(doc, fx->file);
+      printf("  %-28s pass %d: %ld glyphs\n", fx->file, pass, drawn);
+      CHECK((drawn > 0) == (has_text != 0));
+    }
+    lr_doc_close(doc);
+  }
+  lr_shutdown();
+  check_all_released();
+}
+
+/* A sampled glyph: where layout A put it, and what it is. */
+typedef struct { int32_t chapter, offset; uint16_t ch; } sample;
+
+/* F-ENG-06: the long EPUB's chapter text, built from its pages, is identical at 12 pt and at 22 pt (and in a third,
+ * narrower layout with user CSS); 100 sampled drawn glyphs keep their chapter, offset and character.
+ * Glyph characters are copied from the chapter text, so the string comparison here cannot fail on content by
+ * itself: what makes it meaningful is that lr_page_text_get FAILS (and this test with it) unless every page's drawn
+ * characters match the chapter text one by one — the count check in chapter_page_starts and the count and
+ * per-character checks in lr_page_text_get (lr_text.c). Keep those checks. The hand-written expected text in
+ * reflowable_text_ignores_line_breaks is the independent check of the separators. */
+static void chapter_text_is_stable_across_layouts(void) {
+  init_or_die();
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(fixture("pride-and-prejudice.epub"), &doc), LR_OK);
+  if (!doc) return;
+  lr_doc_info info;
+  CHECK_STATUS(lr_doc_info_get(doc, &info), LR_OK);
+  int32_t chapters = info.chapter_count;
+  lr_free_doc_info(&info);
+
+  struct { float w, h, font; const char* css; } layouts[] = {
+    {400, 600, 12, NULL}, {400, 600, 22, NULL}, {280, 520, 16, "body { margin: 0 1.5em; line-height: 1.7; }"},
+  };
+  enum { LAYOUTS = sizeof layouts / sizeof layouts[0], SAMPLES = 100 };
+  uint16_t** text[LAYOUTS];
+  int* len[LAYOUTS];
+  int32_t pages[LAYOUTS];
+  sample samples[SAMPLES];
+  int sampled = 0;
+  for (int l = 0; l < LAYOUTS; l++) {
+    pages[l] = layout_pages(doc, layouts[l].w, layouts[l].h, layouts[l].font, layouts[l].css);
+    text[l] = (uint16_t**)calloc((size_t)chapters, sizeof *text[l]);
+    len[l] = (int*)calloc((size_t)chapters, sizeof *len[l]);
+    for (int32_t c = 0; c < chapters; c++) text[l][c] = spell_chapter(doc, c, &len[l][c], NULL);
+
+    if (l == 0) {
+      /* Sample drawn glyphs spread over the book (not separators: those have empty boxes). */
+      for (int s = 0; s < SAMPLES * 4 && sampled < SAMPLES; s++) {
+        int32_t page = (int32_t)(((int64_t)s * 7919) % pages[0]);
+        lr_page_text pt;
+        if (lr_page_text_get(doc, page, &pt) != LR_OK) continue;
+        if (pt.count > 0) {
+          const lr_glyph* g = &pt.glyphs[(s * 104729) % pt.count];
+          if (g->x1 > g->x0) samples[sampled++] = (sample){g->chapter, g->offset, g->ch};
+        }
+        lr_free_page_text(&pt);
+      }
+      CHECK(sampled == SAMPLES);
+    } else {
+      /* Every sample is a drawn glyph at the same chapter + offset in this layout too. */
+      int found = 0;
+      for (int s = 0; s < sampled; s++) {
+        lr_location loc = {samples[s].chapter, 0};
+        int32_t page = -1;
+        int hit = 0;
+        CHECK_STATUS(lr_location_to_page(doc, loc, &page), LR_OK);
+        for (; page >= 0 && page < pages[l] && !hit; page++) {
+          lr_location at;
+          if (lr_page_to_location(doc, page, &at) != LR_OK || at.chapter != samples[s].chapter) break;
+          lr_page_text pt;
+          if (lr_page_text_get(doc, page, &pt) != LR_OK) break;
+          for (int32_t i = 0; i < pt.count; i++) {
+            const lr_glyph* g = &pt.glyphs[i];
+            if (g->offset == samples[s].offset) {
+              hit = g->ch == samples[s].ch && g->x1 > g->x0;
+              if (!hit) fprintf(stderr, "  layout %d: chapter %d offset %d is %u, was %u\n", l, (int)g->chapter,
+                                (int)g->offset, g->ch, samples[s].ch);
+              break;
+            }
+          }
+          lr_free_page_text(&pt);
+        }
+        found += hit;
+      }
+      printf("  layout %d: %d/%d samples at the same chapter offset\n", l, found, sampled);
+      CHECK(found == sampled);
+    }
+  }
+  printf("  pages per layout: %d, %d, %d\n", (int)pages[0], (int)pages[1], (int)pages[2]);
+  CHECK(pages[1] > pages[0]); /* the layouts really differ */
+
+  long total = 0;
+  for (int32_t c = 0; c < chapters; c++) {
+    int tlen = 0;
+    uint16_t* canonical = chapter_text16(doc, c, &tlen);
+    total += tlen;
+    for (int l = 0; l < LAYOUTS; l++) {
+      if (!canonical || len[l][c] != tlen || memcmp(text[l][c], canonical, (size_t)tlen * sizeof *canonical) != 0) {
+        char what[128];
+        snprintf(what, sizeof what, "chapter %d, layout %d vs chapter text", (int)c, l);
+        print_mismatch(what, text[l][c], len[l][c], canonical ? canonical : text[l][c], canonical ? tlen : 0);
+        g_failures++;
+      }
+    }
+    free(canonical);
+  }
+  printf("  %d chapters, %ld UTF-16 units of chapter text\n", (int)chapters, total);
+  CHECK(total > 100000);
+  for (int l = 0; l < LAYOUTS; l++) {
+    for (int32_t c = 0; c < chapters; c++) free(text[l][c]);
+    free(text[l]);
+    free(len[l]);
+  }
+  lr_doc_close(doc);
+  lr_shutdown();
+  check_all_released();
+}
+
 /* ---------- runner ---------- */
 typedef struct { const char* name; void (*fn)(void); } test_case;
 static const test_case k_cases[] = {
@@ -1745,6 +2262,12 @@ static const test_case k_cases[] = {
   {"failed_post_frees_pixels", failed_post_frees_pixels},
   {"render_cover_fits_the_box", render_cover_fits_the_box},
   {"render_stress_threads", render_stress_threads},
+  {"text_validates_arguments", text_validates_arguments},
+  {"page_text_of_a_pdf", page_text_of_a_pdf},
+  {"reflowable_text_ignores_line_breaks", reflowable_text_ignores_line_breaks},
+  {"page_text_rejects_layouts_that_change_content", page_text_rejects_layouts_that_change_content},
+  {"page_text_spells_chapter_text", page_text_spells_chapter_text},
+  {"chapter_text_is_stable_across_layouts", chapter_text_is_stable_across_layouts},
 };
 
 int main(int argc, char** argv) {

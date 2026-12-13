@@ -103,6 +103,12 @@ set(LR_TEST_CASES
   failed_post_frees_pixels
   render_cover_fits_the_box
   render_stress_threads
+  text_validates_arguments
+  page_text_of_a_pdf
+  reflowable_text_ignores_line_breaks
+  page_text_rejects_layouts_that_change_content
+  page_text_spells_chapter_text
+  chapter_text_is_stable_across_layouts
 )
 foreach(_case ${LR_TEST_CASES})
   add_test(NAME lr.${_case} COMMAND lr_tests ${_case})

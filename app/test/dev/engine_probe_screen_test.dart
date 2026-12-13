@@ -248,6 +248,16 @@ final class _FakeDoc implements BookDocument {
       throw UnimplementedError();
 
   @override
+  Future<PageText> pageText(int page) => throw UnimplementedError();
+
+  @override
+  Future<String> chapterTextRange(int chapter, int start, int end) =>
+      throw UnimplementedError();
+
+  @override
+  Future<int> chapterLength(int chapter) => throw UnimplementedError();
+
+  @override
   Future<void> close() async => closed = true;
 }
 

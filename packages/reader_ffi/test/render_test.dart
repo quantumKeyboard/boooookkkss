@@ -22,8 +22,7 @@ const _phone = LayoutParams(
   pageHeightPt: 640,
   fontSizePt: 12,
 );
-const _none = (pixelBuffers: 0, jobs: 0, docs: 0);
-
+const _none = (pixelBuffers: 0, jobs: 0, docs: 0, textBuffers: 0);
 TileRequest _tile({
   int page = 0,
   double scale = 1,
@@ -61,6 +60,7 @@ void main() {
 
   setUpAll(() async {
     final dll = await buildHostLibreader(counting: true);
+    debugRootFfiBudget = hostTestRootFfiBudget;
     debugLibreaderPath = dll;
     counts = NativeCounter(dll);
     engine = await ReaderEngine.start(workerThreads: 2);
@@ -247,7 +247,7 @@ void main() {
         try {
           (await doc.renderTile(_tile()).image).dispose();
         } finally {
-          debugRootFfiBudget = rootFfiBudget;
+          debugRootFfiBudget = hostTestRootFfiBudget;
         }
         await other.dispose();
         done.complete();

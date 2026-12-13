@@ -47,6 +47,7 @@ static void publish_page_count(lr_doc* doc) {
 /* After a failed layout MuPDF may already hold the new layout: forget the old table so no call maps pages
  * against it (every page/location call returns LR_E_RANGE until a later lr_layout succeeds). */
 static void forget_page_table(lr_doc* doc) {
+  lr_text_forget_layout(doc);
   fz_free(doc->ctx, doc->chapter_first_page);
   doc->chapter_first_page = NULL;
   doc->chapter_count = 0;
@@ -105,12 +106,14 @@ static void drop_page_cache(lr_doc* doc) {
 static void destroy_doc(lr_doc* doc) {
   fz_context* ctx = doc->ctx;
   drop_page_cache(doc);
+  lr_text_free(doc);
   fz_try(ctx)
     fz_drop_document(ctx, doc->fz);
   fz_catch(ctx)
     fz_convert_error(ctx, NULL); /* nothing useful to report from a close */
   fz_free(ctx, doc->chapter_first_page);
   lr_release_cloned_context(ctx);
+  free(doc->path);
   lr_mutex_free(doc->state);
   lr_mutex_free(doc->mutex);
   free(doc);
@@ -152,7 +155,10 @@ LR_API lr_status lr_doc_open(const char* utf8_path, lr_doc** out_doc) {
   lr_doc* doc = (lr_doc*)calloc(1, sizeof *doc);
   lr_mutex* mutex = lr_mutex_new();
   lr_mutex* state = lr_mutex_new();
-  if (!doc || !mutex || !state) {
+  size_t path_size = strlen(utf8_path) + 1;
+  char* path = (char*)malloc(path_size);
+  if (!doc || !mutex || !state || !path) {
+    free(path);
     free(doc);
     lr_mutex_free(mutex);
     lr_mutex_free(state);
@@ -163,6 +169,8 @@ LR_API lr_status lr_doc_open(const char* utf8_path, lr_doc** out_doc) {
   doc->ctx = ctx;
   doc->mutex = mutex;
   doc->state = state;
+  memcpy(path, utf8_path, path_size);
+  doc->path = path;
   doc->refs = 1;
   doc->has_text_layer = -1;
 
@@ -322,6 +330,7 @@ LR_API lr_status lr_layout(lr_doc* doc, const lr_layout_params* params, int32_t*
   if (doc->reflowable) {
     fz_context* ctx = doc->ctx;
     drop_page_cache(doc);
+    lr_text_forget_layout(doc);
     fz_try(ctx) {
       fz_style_document(ctx, doc->fz, 1, params->user_css);
       fz_layout_document(ctx, doc->fz, params->page_width_pt, params->page_height_pt, params->font_size_pt);
@@ -349,24 +358,28 @@ LR_API lr_status lr_page_to_location(lr_doc* doc, int32_t page, lr_location* out
   if (!doc || !out) return lr_fail(LR_E_ARG, "lr_page_to_location: doc and out must not be NULL");
   lr_mutex_lock(doc->mutex);
   lr_status status = check_page(doc, page, "lr_page_to_location");
-  if (status == LR_OK) {
-    if (!doc->reflowable) {
-      out->chapter = page;
-      out->page_in_chapter = 0;
-    } else {
-      /* Largest chapter whose first page is <= page; empty chapters share their successor's first page. */
-      const int* first = doc->chapter_first_page;
-      int lo = 0, hi = doc->chapter_count - 1;
-      while (lo < hi) {
-        int mid = lo + (hi - lo + 1) / 2;
-        if (first[mid] <= page) lo = mid; else hi = mid - 1;
-      }
-      out->chapter = lo;
-      out->page_in_chapter = page - first[lo];
-    }
-  }
+  if (status == LR_OK) lr_doc_locate(doc, page, out);
   lr_mutex_unlock(doc->mutex);
   return status;
+}
+
+lr_status lr_doc_check_page(lr_doc* doc, int page, const char* fn) { return check_page(doc, page, fn); }
+
+void lr_doc_locate(lr_doc* doc, int page, lr_location* out) {
+  if (!doc->reflowable) {
+    out->chapter = page;
+    out->page_in_chapter = 0;
+    return;
+  }
+  /* Largest chapter whose first page is <= page; empty chapters share their successor's first page. */
+  const int* first = doc->chapter_first_page;
+  int lo = 0, hi = doc->chapter_count - 1;
+  while (lo < hi) {
+    int mid = lo + (hi - lo + 1) / 2;
+    if (first[mid] <= page) lo = mid; else hi = mid - 1;
+  }
+  out->chapter = lo;
+  out->page_in_chapter = page - first[lo];
 }
 
 LR_API lr_status lr_location_to_page(lr_doc* doc, lr_location loc, int32_t* out_page) {
@@ -389,11 +402,10 @@ LR_API lr_status lr_location_to_page(lr_doc* doc, lr_location loc, int32_t* out_
   return status;
 }
 
-/* Collects image block rects (page points) from structured text, descending into structure blocks. */
-static void collect_image_blocks(fz_context* ctx, fz_stext_block* block, float** rects, int* count, int* cap) {
+void lr_collect_image_blocks(fz_context* ctx, fz_stext_block* block, float** rects, int* count, int* cap) {
   for (; block; block = block->next) {
     if (block->type == FZ_STEXT_BLOCK_STRUCT && block->u.s.down) {
-      collect_image_blocks(ctx, block->u.s.down->first_block, rects, count, cap);
+      lr_collect_image_blocks(ctx, block->u.s.down->first_block, rects, count, cap);
     } else if (block->type == FZ_STEXT_BLOCK_IMAGE && !fz_is_empty_rect(block->bbox)) {
       if (*count == *cap) {
         int grown = *cap ? *cap * 2 : 8;
@@ -453,7 +465,7 @@ static lr_cached_page* cached_page(lr_doc* doc, int page, int want_images) {
       fz_init_stext_options(ctx, &opts);
       opts.flags |= FZ_STEXT_PRESERVE_IMAGES;
       text = fz_new_stext_page_from_display_list(ctx, entry->list, &opts);
-      collect_image_blocks(ctx, text->first_block, &rects, &count, &cap);
+      lr_collect_image_blocks(ctx, text->first_block, &rects, &count, &cap);
     }
     fz_always(ctx)
       fz_drop_stext_page(ctx, text);

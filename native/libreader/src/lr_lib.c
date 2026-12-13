@@ -36,6 +36,7 @@ LR_API void lr_test_get_counts(lr_test_counts* out) {
   out->pixel_buffers = lr_atomic_add(&g_counts[LR_COUNT_PIXEL_BUFFERS], 0);
   out->jobs = lr_atomic_add(&g_counts[LR_COUNT_JOBS], 0);
   out->docs = lr_atomic_add(&g_counts[LR_COUNT_DOCS], 0);
+  out->text_buffers = lr_atomic_add(&g_counts[LR_COUNT_TEXT_BUFFERS], 0);
 }
 
 /*

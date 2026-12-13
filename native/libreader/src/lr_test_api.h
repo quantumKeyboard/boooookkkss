@@ -38,6 +38,7 @@ typedef struct {
   int64_t pixel_buffers;  /* tile/cover pixels not yet passed to lr_free_pixels */
   int64_t jobs;           /* render requests queued or running */
   int64_t docs;           /* lr_doc structs alive (closed documents stay alive while jobs reference them) */
+  int64_t text_buffers;   /* page-text arrays and strings not yet passed to lr_free_page_text / lr_free_string */
 } lr_test_counts;
 LR_API void lr_test_get_counts(lr_test_counts* out);
 

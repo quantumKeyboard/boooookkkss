@@ -39,6 +39,7 @@ void main() {
 
   setUpAll(() async {
     debugLibreaderPath = await buildHostLibreader();
+    debugRootFfiBudget = hostTestRootFfiBudget;
     engine = await ReaderEngine.start(workerThreads: 2);
   });
 
@@ -259,6 +260,8 @@ void main() {
   });
 
   test('libreader calls on the calling isolate are held to 1 ms', () {
+    debugRootFfiBudget = rootFfiBudget; // the suite runs with a looser one
+    addTearDown(() => debugRootFfiBudget = hostTestRootFfiBudget);
     rootFfiCall('warm-up', (b) => b.lr_last_error()); // symbol lookup is lazy
     // A real, non-blocking call passes …
     final msg = rootFfiCall('lr_last_error', (b) => b.lr_last_error());

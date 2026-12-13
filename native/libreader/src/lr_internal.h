@@ -42,7 +42,7 @@ int64_t lr_atomic_add(volatile int64_t* p, int64_t delta); /* returns the new va
 /* The MuPDF block counters only move in test builds (LR_TEST_POST), which install a counting allocator. */
 typedef enum {
   LR_COUNT_MUPDF_BLOCKS, LR_COUNT_MUPDF_FT_BLOCKS, LR_COUNT_PIXEL_BUFFERS, LR_COUNT_JOBS, LR_COUNT_DOCS,
-  LR_COUNT_MAX
+  LR_COUNT_TEXT_BUFFERS, LR_COUNT_MAX
 } lr_counter;
 void lr_count(lr_counter which, int64_t delta);
 
@@ -98,6 +98,8 @@ typedef struct {
   uint64_t         last_used;
 } lr_cached_page;
 
+typedef struct lr_text lr_text; /* lr_text.c */
+
 struct lr_doc {
   fz_context*  ctx;        /* clone owned by this document; used only while holding `mutex` */
   lr_mutex*    mutex;      /* serialises every call on this document; may be held for long MuPDF work */
@@ -122,7 +124,24 @@ struct lr_doc {
   int*         chapter_first_page;
   int          chapter_count;
   int          page_count;
+  char*        path;      /* malloc'd copy of the opened path (reflowable text opens the file again) */
+  lr_text*     text;      /* text state (lr_text.c); NULL until the first text call */
 };
+
+/* Caller holds doc->mutex. LR_E_RANGE (with a message naming `fn`) unless 0 <= page < page_count. */
+lr_status lr_doc_check_page(lr_doc* doc, int page, const char* fn);
+/* Caller holds doc->mutex and has checked `page`. Its chapter and page within the chapter. */
+void      lr_doc_locate(lr_doc* doc, int page, lr_location* out);
+
+/* Image block rects (4 floats each, page points) of structured text, descending into structure blocks; appends to
+ * *rects (fz_realloc'd on ctx). Throws. */
+void lr_collect_image_blocks(fz_context* ctx, fz_stext_block* block, float** rects, int* count, int* cap);
+
+/* ---------- text (lr_text.c) ---------- */
+/* Forgets what depends on the current layout. Caller holds doc->mutex (or is the only user). */
+void lr_text_forget_layout(lr_doc* doc);
+/* Frees all text state. Caller is the only user of doc. */
+void lr_text_free(lr_doc* doc);
 
 /* Takes a reference for a render job of `page`: LR_E_ARG if the document is closed, LR_E_RANGE if the page is
  * outside the current layout. Takes only doc->state, so it never waits for MuPDF work. */
