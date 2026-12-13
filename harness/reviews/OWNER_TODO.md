@@ -5,7 +5,7 @@ Items only the owner can do. The supervising session adds to this list as phases
 ## From M0
 - [ ] Push `main` to GitHub when you want (agents never push).
 - [x] Put the logo PNG (1024², SVG too if you have one) in `app/assets/brand/` before Phase 2 (tickets 201, 207).
-- [ ] Send the design inspirations from the claude.ai chat "rust book reader" over Remote Control; they go into `docs/design/INSPIRATIONS.md`.
+- [x] Send the design inspirations from the claude.ai chat "rust book reader" over Remote Control; they go into `docs/design/INSPIRATIONS.md`. (done 2026-12-13; no mockups will come)
 - [ ] Optional: in a fresh Git Bash, run `cd app && flutter run -d windows` and look at the placeholder window.
 
 ## Decided by the supervisor on your behalf (M0 checklist), reopen any you disagree with
