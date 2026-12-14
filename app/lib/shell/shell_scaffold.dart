@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/library/library_providers.dart';
 import '../features/reader/reader_screen.dart';
 import 'continue_reading.dart';
 import 'destinations.dart';
@@ -28,6 +29,7 @@ class ShellScaffold extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final formFactor = ref.watch(formFactorProvider);
+    ref.watch(libraryStartupProvider); // starts the library scans
     final reading = ref.watch(continueReadingProvider);
     final pill = reading == null
         ? null

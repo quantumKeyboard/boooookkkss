@@ -1036,3 +1036,14 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   into a temp dir (deleted afterwards, never committed). `budget_test.dart` indexes them and rescans.
 - Verified: first scan **11.2 s** for 1,000 books (budget 60 s; flutter test = JIT, default 4 probe engines), 1,000 distinct ids,
   1,000 cover files; unchanged rescan **108 ms** (budget 5 s). F-LIB-02 flipped to passes (budget + move-keeps-identity tests).
+
+## 2026-12-14 · T408 Library providers, Add folder and rescan on Windows
+- Did: `app/lib/features/library/`: `FolderSource` (+ `DesktopFolderSource`: directory picker, one root per folder whatever the
+  slashes), providers (roots, entries, shelf counts, collections, tags, `shelvesProvider` with disambiguated titles, filter
+  notifier, scan status, `libraryIndexerProvider`, `libraryStartupProvider` read by the shell: scans every root in the
+  background and watches plain folders), `LibraryActions` (addFolder, rescanAll, removeRoot). `appTestOverrides` stubs the startup.
+  Data: `ensureOpened` leaves a root book's file where its root has it (opening a picked copy no longer moves it).
+- Verified: app tests 82 (8 new: folder source, shelves, filter, addFolder/startup/remove with fake indexer and source,
+  scan status); data tests 26; analyze clean. No IO on the UI isolate: the scan, hashing and DB all run elsewhere.
+- Next session should know: Riverpod 3 pauses unlistened providers: tests that await `.future` of a derived provider must
+  `container.listen` it first. The "+" menu itself comes with the grid (T410); Android's `FolderSource` with T409.

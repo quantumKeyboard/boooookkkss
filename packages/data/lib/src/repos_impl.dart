@@ -60,16 +60,23 @@ final class DriftBooksRepo implements BooksRepo {
           ),
         );
       }
-      await _db
-          .into(_db.bookFiles)
-          .insertOnConflictUpdate(
-            BookFilesCompanion.insert(
-              bookId: id,
-              localPath: localPath,
-              presence: 'local',
-              sizeBytes: sizeBytes,
-            ),
-          );
+      // A file the indexer found in a watched root stays where the root has it: opening the same book from
+      // somewhere else (a picked copy) must not move it out of its shelf.
+      final file = await (_db.select(
+        _db.bookFiles,
+      )..where((f) => f.bookId.equals(id))).getSingleOrNull();
+      if (file == null || file.rootId == null || file.presence != 'local') {
+        await _db
+            .into(_db.bookFiles)
+            .insertOnConflictUpdate(
+              BookFilesCompanion.insert(
+                bookId: id,
+                localPath: localPath,
+                presence: 'local',
+                sizeBytes: sizeBytes,
+              ),
+            );
+      }
       return (_db.select(_db.books)..where((b) => b.id.equals(id))).getSingle();
     });
     await _sink.append('books', row.id, row.toJson());

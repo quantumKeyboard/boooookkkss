@@ -116,6 +116,21 @@ void main() {
       expect(b.lastOpenedAt, isNotNull);
     });
 
+    test('opening a root book from a picked copy keeps its place', () async {
+      final b = await db.library.upsertIndexed(
+        _b('h1', root: root.id, shelf: 'F', path: '/lib/F/a.epub'),
+      );
+      final again = await db.books.ensureOpened(
+        partialHash: 'h1',
+        format: BookFormat.epub,
+        localPath: '/downloads/copy.epub',
+        sizeBytes: 100,
+      );
+      expect(again.id, b.id);
+      expect(await db.books.localPath(b.id), '/lib/F/a.epub');
+      expect((await db.library.watchEntries().first).single.rootId, root.id);
+    });
+
     test('markGone and touchFile', () async {
       final b = await db.library.upsertIndexed(_b('h1', root: root.id));
       await db.library.markGone([b.id]);

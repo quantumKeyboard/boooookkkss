@@ -1,3 +1,4 @@
+import 'package:boooookkkss/features/library/library_providers.dart';
 import 'package:boooookkkss/features/reader/reader_providers.dart';
 import 'package:boooookkkss/shell/continue_reading.dart';
 import 'package:domain/domain.dart';
@@ -16,6 +17,7 @@ List<Override> appTestOverrides({
   List<Book> recent = const [],
   ContinueReading? reading = testReading,
 }) => [
+  libraryStartupProvider.overrideWith((ref) async {}),
   recentBooksProvider.overrideWith((ref) => Stream.value(recent)),
   continueReadingProvider.overrideWithValue(reading),
 ];
