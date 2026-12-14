@@ -45,7 +45,12 @@ base class FakeBookDocument implements BookDocument {
     this.contentTop = 10,
     this.contentBottom = 500,
     this.emptyPages = const {},
+    this.text,
   });
+
+  /// The chapter text of each chapter (else every character is 'a'). A space becomes a separator glyph with an
+  /// empty box, as libreader reports them.
+  final String Function(int chapter)? text;
 
   /// Pages with no text at all (e.g. a blank page 0).
   final Set<int> emptyPages;
@@ -114,25 +119,43 @@ base class FakeBookDocument implements BookDocument {
     return PageText(
       glyphs: [
         for (var i = 0; i < glyphsPerPage; i++)
-          Glyph(
-            codeUnit: 0x61,
-            chapter: chapter,
-            offset: inChapter * glyphsPerPage + i,
-            box: Rect(
-              left: 20,
-              top: contentTop + i * lineH,
-              right: 30,
-              bottom: contentTop + (i + 1) * lineH,
+          if (_unit(chapter, inChapter * glyphsPerPage + i) case final unit)
+            Glyph(
+              codeUnit: unit,
+              chapter: chapter,
+              offset: inChapter * glyphsPerPage + i,
+              box: unit == 0x20
+                  ? Rect(
+                      left: 20,
+                      top: contentTop + i * lineH,
+                      right: 20,
+                      bottom: contentTop + i * lineH,
+                    )
+                  : Rect(
+                      left: 20,
+                      top: contentTop + i * lineH,
+                      right: 30,
+                      bottom: contentTop + (i + 1) * lineH,
+                    ),
             ),
-          ),
       ],
       imageBlocks: const [],
     );
   }
 
+  int _unit(int chapter, int offset) {
+    final t = text?.call(chapter);
+    if (t == null || offset >= t.length) return 0x61;
+    return t.codeUnitAt(offset);
+  }
+
   @override
-  Future<String> chapterTextRange(int chapter, int start, int end) async =>
-      'a' * (end - start);
+  Future<String> chapterTextRange(int chapter, int start, int end) async {
+    final t = text?.call(chapter);
+    if (t == null) return 'a' * (end - start);
+    final full = t.padRight(pagesPerChapter * glyphsPerPage, 'a');
+    return full.substring(start, end);
+  }
 
   @override
   Future<int> chapterLength(int chapter) async =>

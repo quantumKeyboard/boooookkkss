@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader_ffi/reader_ffi.dart';
 
+import '../annotations/selection.dart';
+import '../annotations/selection_layer.dart';
 import 'reader_controller.dart';
 import 'reader_header.dart';
 import 'reader_sheet.dart';
@@ -103,6 +105,36 @@ class ReaderBody extends ConsumerStatefulWidget {
 
 class _ReaderBodyState extends ConsumerState<ReaderBody> {
   final _view = GlobalKey();
+
+  /// The pages on screen, for selection.
+  final _pages = PageRegistry();
+
+  /// Ticks when the pages move, so selection handles follow them.
+  final _pagesMoved = ValueNotifier<int>(0);
+
+  ReaderSelection? get _selection =>
+      ref.read(readerSelectionProvider(widget.bookId));
+
+  void _clearSelection() =>
+      ref.read(readerSelectionProvider(widget.bookId).notifier).clear();
+
+  /// Shift-click: moves the nearer end of [sel] to the caret at [global].
+  void _extendSelection(ReaderSelection sel, Offset global) {
+    final caret = _pages.caretAtGlobal(global, widget.bookId);
+    if (caret == null) return;
+    final next = caret.compareTo(sel.start) < 0
+        ? ReaderSelection.between(caret, sel.end, touch: sel.touch)
+        : ReaderSelection.between(sel.start, caret, touch: sel.touch);
+    if (next != null) {
+      ref.read(readerSelectionProvider(widget.bookId).notifier).set(next);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pagesMoved.dispose();
+    super.dispose();
+  }
 
   /// `A` hides the sheet while the header stays; showing the chrome again brings it back.
   var _sheetHidden = false;
@@ -215,7 +247,9 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.escape) {
-      if (widget.state.chromeVisible) {
+      if (_selection != null) {
+        _clearSelection();
+      } else if (widget.state.chromeVisible) {
         _controller.hideChrome();
       } else {
         _close();
@@ -264,6 +298,16 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
                   return GestureDetector(
                     behavior: HitTestBehavior.translucent,
                     onTapUp: (d) {
+                      final sel = _selection;
+                      if (sel != null &&
+                          HardwareKeyboard.instance.isShiftPressed) {
+                        _extendSelection(sel, d.globalPosition);
+                        return;
+                      }
+                      if (sel != null) {
+                        _clearSelection();
+                        return;
+                      }
                       final third = size.width / 3;
                       final x = d.localPosition.dx;
                       if (x > third && x < 2 * third) {
@@ -274,19 +318,41 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
                     },
                     child: state.layout == null
                         ? const SizedBox.expand()
-                        : state.prefs.mode == ReadingMode.paged
-                        ? PagedReaderView(
-                            key: _view,
-                            bookId: widget.bookId,
-                            state: state,
-                          )
-                        : ScrollReaderView(
-                            key: _view,
-                            bookId: widget.bookId,
-                            state: state,
+                        : NotificationListener<ScrollNotification>(
+                            onNotification: (_) {
+                              _pagesMoved.value++;
+                              return false;
+                            },
+                            child: SelectionGestures(
+                              bookId: widget.bookId,
+                              pages: _pages,
+                              child: state.prefs.mode == ReadingMode.paged
+                                  ? PagedReaderView(
+                                      key: _view,
+                                      bookId: widget.bookId,
+                                      state: state,
+                                      pages: _pages,
+                                    )
+                                  : ScrollReaderView(
+                                      key: _view,
+                                      bookId: widget.bookId,
+                                      state: state,
+                                      pages: _pages,
+                                    ),
+                            ),
                           ),
                   );
                 },
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: SafeArea(
+              child: SelectionHandles(
+                bookId: widget.bookId,
+                pages: _pages,
+                theme: theme,
+                repaint: _pagesMoved,
               ),
             ),
           ),

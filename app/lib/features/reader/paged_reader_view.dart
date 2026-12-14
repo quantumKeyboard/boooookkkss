@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart' hide Rect;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../annotations/annotated_page.dart';
+import '../annotations/selection.dart';
 import 'hit_highlight.dart';
 import 'page_text_cache.dart';
 import 'page_tiles.dart';
@@ -16,10 +18,18 @@ import 'reader_style.dart';
 /// Paged mode: one layout page per screen, turned by swiping, tapping the edges or the keys, with a fade
 /// (VISUAL_SPEC §5.5: the reader only fades). Pages without content (a blank page 0) are skipped.
 class PagedReaderView extends ConsumerStatefulWidget {
-  const PagedReaderView({super.key, required this.bookId, required this.state});
+  const PagedReaderView({
+    super.key,
+    required this.bookId,
+    required this.state,
+    this.pages,
+  });
 
   final String bookId;
   final ReaderState state;
+
+  /// Where built pages register for selection.
+  final PageRegistry? pages;
 
   @override
   ConsumerState<PagedReaderView> createState() => PagedReaderViewState();
@@ -139,7 +149,8 @@ class PagedReaderViewState extends ConsumerState<PagedReaderView>
     page(forward: v < 0);
   }
 
-  Widget _pageWidget(int page) {
+  /// Only the page on screen registers for selection ([register]); the offstage neighbours do not.
+  Widget _pageWidget(int page, {bool register = true}) {
     final l = layout;
     final s = widget.state;
     final theme = s.prefs.theme;
@@ -154,6 +165,7 @@ class PagedReaderViewState extends ConsumerState<PagedReaderView>
             page,
             cropTop: 0,
             scale: 1,
+            register: register,
             PageTiles(
               doc: s.doc,
               layoutKey: l.signature,
@@ -193,7 +205,7 @@ class PagedReaderViewState extends ConsumerState<PagedReaderView>
     );
     final lit = withHighlight(
       page,
-      _annotated(page, tiles, cropTop: 0, scale: scale),
+      _annotated(page, tiles, cropTop: 0, scale: scale, register: register),
       cropTop: 0,
       scale: scale,
     );
@@ -208,6 +220,7 @@ class PagedReaderViewState extends ConsumerState<PagedReaderView>
     Widget tiles, {
     required double cropTop,
     required double scale,
+    bool register = true,
   }) => AnnotatedPage(
     bookId: widget.bookId,
     page: page,
@@ -216,6 +229,7 @@ class PagedReaderViewState extends ConsumerState<PagedReaderView>
     cropTop: cropTop,
     scale: scale,
     theme: widget.state.prefs.theme,
+    registry: register ? widget.pages : null,
     child: tiles,
   );
 
@@ -226,13 +240,21 @@ class PagedReaderViewState extends ConsumerState<PagedReaderView>
     final l = layout;
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
+      // A mouse drags to select text, it does not turn pages.
+      supportedDevices: const {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.stylus,
+        PointerDeviceKind.invertedStylus,
+        PointerDeviceKind.trackpad,
+      },
       onHorizontalDragEnd: _onDragEnd,
       child: Stack(
         fit: StackFit.expand,
         children: [
           // Neighbours render offstage so their tiles are cached before the turn.
           for (final p in [current - 1, current + 1])
-            if (p >= 0 && p < l.pageCount) Offstage(child: _pageWidget(p)),
+            if (p >= 0 && p < l.pageCount)
+              Offstage(child: _pageWidget(p, register: false)),
           AnimatedSwitcher(
             duration: motionDuration(context, BkMotion.fast),
             child: KeyedSubtree(

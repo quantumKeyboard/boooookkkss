@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../reader/page_text_cache.dart';
 import 'annotation_providers.dart';
 import 'line_rects.dart';
+import 'selection.dart';
 
 /// The boxes (page points) of the glyphs of [page] that lie in [start, end).
 List<ui.Rect> glyphBoxesIn(d.PageText text, d.Anchor start, d.Anchor end) {
@@ -78,6 +79,7 @@ class AnnotatedPage extends ConsumerStatefulWidget {
     required this.scale,
     required this.theme,
     required this.child,
+    this.registry,
   });
 
   final String bookId;
@@ -93,14 +95,86 @@ class AnnotatedPage extends ConsumerStatefulWidget {
   final ReaderTheme theme;
   final Widget child;
 
+  /// Where the page announces itself to the selection gestures.
+  final PageRegistry? registry;
+
   @override
   ConsumerState<AnnotatedPage> createState() => _AnnotatedPageState();
 }
 
-class _AnnotatedPageState extends ConsumerState<AnnotatedPage> {
+class _AnnotatedPageState extends ConsumerState<AnnotatedPage>
+    implements RegisteredPage {
   d.PageText? _text;
   PageTextCache? _source;
   int? _page;
+  var _annotations = const <d.Annotation>[];
+
+  @override
+  int get page => widget.page;
+
+  @override
+  d.PageText? get text => _text;
+
+  @override
+  List<d.Annotation> get annotations => _annotations;
+
+  RenderBox? get _box {
+    final r = context.findRenderObject();
+    return r is RenderBox && r.attached && r.hasSize ? r : null;
+  }
+
+  @override
+  ui.Rect? get globalRect {
+    final box = _box;
+    if (box == null) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
+  @override
+  ui.Offset toPage(ui.Offset global) {
+    final local = _box?.globalToLocal(global) ?? global;
+    return Offset(
+      local.dx / widget.scale,
+      local.dy / widget.scale + widget.cropTop,
+    );
+  }
+
+  @override
+  ui.Offset toGlobal(ui.Offset p) {
+    final local = Offset(
+      p.dx * widget.scale,
+      (p.dy - widget.cropTop) * widget.scale,
+    );
+    return _box?.localToGlobal(local) ?? local;
+  }
+
+  @override
+  void prefetch() => _load();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.registry?.add(this);
+  }
+
+  @override
+  void didUpdateWidget(AnnotatedPage old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.registry, widget.registry) || old.page != widget.page) {
+      old.registry?.remove(this);
+      widget.registry?.add(this);
+    }
+    if (!identical(old.text, widget.text) || old.page != widget.page) {
+      _text = null;
+      _source = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.registry?.remove(this);
+    super.dispose();
+  }
 
   void _load() {
     if (identical(_source, widget.text) && _page == widget.page) return;
@@ -128,10 +202,16 @@ class _AnnotatedPageState extends ConsumerState<AnnotatedPage> {
             )
             .value ??
         const <d.Annotation>[];
+    _annotations = annotations;
+    final selection = ref.watch(readerSelectionProvider(widget.bookId));
+    final selected =
+        selection != null && selection.touchesChapter(widget.chapter)
+        ? selection
+        : null;
     final ranges = annotations.where(
       (a) => a.kind != d.AnnotationKind.bookmark,
     );
-    if (ranges.isEmpty) return widget.child;
+    if (ranges.isEmpty && selected == null) return widget.child;
     _load();
     final text = _text;
     if (text == null) return widget.child;
@@ -149,23 +229,47 @@ class _AnnotatedPageState extends ConsumerState<AnnotatedPage> {
                 : null,
           ),
     ];
-    if (painted.isEmpty) return widget.child;
+    final selectedRects = selected == null
+        ? const <ui.Rect>[]
+        : lineRects(glyphBoxesIn(text, selected.start, selected.end));
+    if (painted.isEmpty && selectedRects.isEmpty) return widget.child;
     return Stack(
       children: [
         widget.child,
-        Positioned.fill(
-          child: IgnorePointer(
-            child: CustomPaint(
-              key: ValueKey('ann-${widget.page}'),
-              painter: AnnotationPainter(
-                ranges: painted,
-                cropTop: widget.cropTop,
-                scale: widget.scale,
-                blendMode: ReaderHighlights.blendMode(theme),
+        if (painted.isNotEmpty)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                key: ValueKey('ann-${widget.page}'),
+                painter: AnnotationPainter(
+                  ranges: painted,
+                  cropTop: widget.cropTop,
+                  scale: widget.scale,
+                  blendMode: ReaderHighlights.blendMode(theme),
+                ),
               ),
             ),
           ),
-        ),
+        if (selectedRects.isNotEmpty)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                key: ValueKey('sel-${widget.page}'),
+                painter: AnnotationPainter(
+                  ranges: [
+                    PaintedRange(
+                      id: 'selection',
+                      rects: selectedRects,
+                      fill: theme.text.withValues(alpha: 0.2),
+                    ),
+                  ],
+                  cropTop: widget.cropTop,
+                  scale: widget.scale,
+                  blendMode: BlendMode.srcOver,
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }

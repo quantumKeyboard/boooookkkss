@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../annotations/annotated_page.dart';
+import '../annotations/selection.dart';
 import 'hit_highlight.dart';
 import 'page_text_cache.dart';
 import 'page_tiles.dart';
@@ -26,10 +27,14 @@ class ScrollReaderView extends ConsumerStatefulWidget {
     super.key,
     required this.bookId,
     required this.state,
+    this.pages,
   });
 
   final String bookId;
   final ReaderState state;
+
+  /// Where built pages register for selection.
+  final PageRegistry? pages;
 
   @override
   ConsumerState<ScrollReaderView> createState() => ScrollReaderViewState();
@@ -413,6 +418,7 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
     cropTop: cropTop,
     scale: scale,
     theme: widget.state.prefs.theme,
+    registry: widget.pages,
     child: tiles,
   );
 
