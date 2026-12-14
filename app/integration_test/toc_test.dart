@@ -14,8 +14,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/harness.dart' show relaxRootFfiBudget;
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  relaxRootFfiBudget();
 
   testWidgets(
     'P&P: the outline loads quickly and an entry jumps to its anchor',
@@ -108,7 +111,8 @@ void main() {
       );
       expect(text.toLowerCase(), 'netherfield');
     },
-    skip: !Platform.isWindows, // T317 runs the reader on the emulator
+    skip: !Platform
+        .isWindows, // fixtures only on the desktop; reader_test covers Android
   );
 }
 

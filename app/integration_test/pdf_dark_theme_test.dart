@@ -16,6 +16,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
+import 'support/harness.dart' show relaxRootFfiBudget;
+
 /// A 400 × 400 pt page: "HELLO" in black Helvetica 72 on the baseline y = 100 (top-left coordinates, so the
 /// glyphs sit in about x 20–250, y 48–100) and a red image at (220, 220)–(380, 380).
 String _pdf() {
@@ -35,6 +37,7 @@ String _pdf() {
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  relaxRootFfiBudget();
 
   testWidgets(
     'Ink inverts PDF text and keeps the image; Paper leaves both',
@@ -93,7 +96,8 @@ void main() {
         reason: 'text stays dark in Paper',
       );
     },
-    skip: !Platform.isWindows, // T317 runs the reader on the emulator
+    skip: !Platform
+        .isWindows, // fixtures only on the desktop; reader_test covers Android
   );
 }
 

@@ -13,6 +13,9 @@ Duration debugRootFfiBudget = rootFfiBudget;
 LibReaderBindings? _rootBindings;
 String? _rootLibraryPath;
 
+/// The library [rootFfiCall] loads (null: the default name).
+String? get rootLibraryPath => _rootLibraryPath;
+
 /// Selects the library [rootFfiCall] uses; the engine sets it in `start`.
 void configureRootFfi(String? libraryPath) {
   if (_rootBindings != null && libraryPath == _rootLibraryPath) return;

@@ -184,7 +184,7 @@
         "EPUB and PDF scroll smoothly with tiles; no frame > 32 ms in a 30 s profile-mode scroll test on desktop",
         "tile cache stays under its MB cap"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-RDR-02",
@@ -203,7 +203,7 @@
         "font family, size, line spacing, margins and theme change the EPUB rendering",
         "settings persist per book"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-RDR-04",
@@ -223,7 +223,7 @@
         "closing and reopening restores the exact anchor",
         "changing font size keeps the same text on screen"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-RDR-06",

@@ -26,5 +26,8 @@ void main() {
     expect(prefs.marginAt(736), 28);
     expect(prefs.marginAt(1280), 300);
     expect(prefs.userCssAt(1280), contains('margin: 0 300pt'));
+    // MuPDF's default 2 em page sides are removed: the body margin is the only side margin.
+    expect(prefs.userCssAt(400), startsWith(readerPageCss));
+    expect(readerPageCss, contains('margin: 16pt 0'));
   });
 }

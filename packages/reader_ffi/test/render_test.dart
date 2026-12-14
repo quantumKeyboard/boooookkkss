@@ -233,9 +233,10 @@ void main() {
     }
   });
 
-  test('a slow call on the result path is reported to the zone that started the engine', () async {
-    // Results arrive on a port handler; it must run in the engine's zone, or a slow lr_free_pixels
-    // would be reported to the root zone and pass unnoticed.
+  test('tile pixels are freed off the calling isolate; its root calls report to the engine zone', () async {
+    // Freeing a multi-megabyte tile can take over a millisecond, so it happens on the pixel freer's isolate:
+    // with every root call counted as slow, lr_free_pixels never shows up, while lr_render_tile_async (made
+    // in the engine's zone) does.
     final reports = <String>[];
     final done = Completer<void>();
     runZonedGuarded(
@@ -263,7 +264,8 @@ void main() {
       },
     );
     await done.future;
-    expect(reports, contains(contains('lr_free_pixels')));
+    expect(reports, contains(contains('lr_render_tile_async')));
+    expect(reports, isNot(contains(contains('lr_free_pixels'))));
   });
 
   test(

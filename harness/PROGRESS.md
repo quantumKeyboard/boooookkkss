@@ -884,3 +884,38 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   its boxes are painted; text at the hit == "netherfield". F-RDR-04 → passes.
 - Decisions: a ligature ("fi" in Literata) draws two units as one glyph; the second has an empty box and is not painted.
 - Next session should know: T317 adds emulator runs, reopen, the 30 s profile scroll and timings.
+
+## 2026-12-14 · T317 Reader integration tests on Windows and the emulator, with timings
+- Did: `integration_test/reader_test.dart` covers an EPUB and a PDF. Each opens through the picker, checks page text,
+  search (+highlight), TOC jump, font/size/line spacing/margins/theme on real pages, paged ↔ scroll keeping the anchor, and
+  a close that reopens from the recent books by stored path to the exact anchor with the same per-book settings.
+  `scroll_perf_test.dart` (profile only) scrolls 30 s at 1000 px/s through P&P and a generated 60-page PDF; it fails on any
+  frame > 32 ms (build or raster) or a tile cache over its cap. `support/books.dart`: fixtures on the desktop and generated
+  books elsewhere. `--dart-define=BK_GENERATED=true` forces generated books; `--dart-define=BK_FIXTURES=<dir>` reads
+  fixtures pushed to a device (`/data/local/tmp/bk_fixtures` on the emulator; it survives reinstalls).
+  `page_geometry_test` uses the same books, so it runs on Android too.
+- Fixes found by the tests:
+  (1) Text started 2 em further in than the reader's margin because MuPDF's default stylesheet has
+  `@page{margin:3em 2em}`. The user CSS now starts with `readerPageCss` (`@page { margin: 16pt 0 !important; }`). Text
+  starts exactly at the margin, which the generated book proves with no publisher CSS.
+  (2) Tile pixels are freed on a small `PixelFreer` isolate of their own (reader_ffi `tiles.dart`). A ~2 MB `free` on the UI
+  isolate took 1.3 ms in debug; the helper isolate can't take it because it may be busy laying out for seconds. Live pixel
+  counters are still zero at the end of the suite, and render_test now asserts no `lr_free_pixels` on the calling isolate.
+  (3) Chapter starts are queued together (`Future.wait`) instead of one round trip at a time. The gain was not measurable.
+- Verified: `flutter test integration_test -d windows` (13 pass, 2 skipped: profile-only scroll). On `-d emulator-5554`
+  with P&P pushed, everything passes; with generated books too. Skipped there: 3 desktop-fixture tests reader_test covers,
+  plus the profile-only scroll test. Profile Windows scroll: worst frame 3–22 ms, cache peak 149.9/150 MB (EPUB) and
+  148.3/150 MB (PDF). Profile timings (P&P):
+  - Windows: first open 730–780 ms; cached reopen 398–455 ms; PDF 190–205 ms.
+  - Emulator: first open 1132 ms; cached reopen 501 ms; PDF 235–267 ms.
+
+  These are in ADR 0009 Consequences. F-RDR-01, F-RDR-03, F-RDR-05 → passes (every F-RDR now passes).
+- Decisions: integration tests use an 8 ms root-FFI debug budget (`relaxRootFfiBudget`). Under full-suite load,
+  `lr_render_tile_async` (microsecond locks) measured 2 ms on the emulator and 1.016 ms on Windows. reader_ffi's host suites
+  already relax the budget. Production stays at 1 ms.
+- Not met: the 400 ms cached-open budget on P&P, missed by up to ~100 ms. ~160 ms of every open is `lr_doc_open` laying the
+  book out at MuPDF's default size, then thrown away. `harness/proposals/317-open-without-default-layout.md` needs a FINAL
+  `libreader.h` comment change, so it waits for the owner. Emulator profile scroll on P&P fails the 32 ms bound (raster p50
+  16 ms, a 395 ms spike); the emulator draws through a GLES translator, so the S25+ is the real check.
+- Next session should know: profile runs that end inside the reader must close it first (`closeReader`). Otherwise the
+  dispose-time position save races the database closing at teardown.

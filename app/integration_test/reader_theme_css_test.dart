@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:reader_ffi/reader_ffi.dart';
 
+import 'support/harness.dart' show relaxRootFfiBudget;
+
 const _pageW = 400, _pageH = 600;
 
 /// A rendered page as RGBA bytes.
@@ -33,6 +35,7 @@ int _dist((int, int, int) a, (int, int, int) b) =>
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  relaxRootFfiBudget();
 
   late ReaderEngine engine;
   late String epub;

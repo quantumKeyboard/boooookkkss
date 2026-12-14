@@ -19,6 +19,9 @@ class HomeScreen extends ConsumerStatefulWidget {
   static const engineProbeButtonKey = Key('home.engineProbe');
   static const openBookButtonKey = Key('home.openBook');
 
+  /// The recent-books entry of [bookId].
+  static Key recentBookKey(String bookId) => Key('home.recent.$bookId');
+
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
@@ -69,6 +72,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             for (final book in recent)
               _RecentBook(
+                key: HomeScreen.recentBookKey(book.id),
                 book: book,
                 onTap: () => openReader(context, book.id),
               ),
@@ -86,7 +90,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 }
 
 class _RecentBook extends StatelessWidget {
-  const _RecentBook({required this.book, required this.onTap});
+  const _RecentBook({super.key, required this.book, required this.onTap});
 
   final Book book;
   final VoidCallback onTap;

@@ -17,8 +17,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
+import 'support/harness.dart' show relaxRootFfiBudget;
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  relaxRootFfiBudget();
 
   testWidgets(
     'Open a book: a fixture is recorded and opens in the reader',
@@ -74,7 +77,8 @@ void main() {
       await _settle(tester);
       if (shot != null) await _screenshot(tester, '$shot-3.png');
     },
-    skip: !Platform.isWindows, // T317 covers Android with bundled fixtures
+    skip: !Platform
+        .isWindows, // fixtures only on the desktop; reader_test covers Android
   );
 }
 

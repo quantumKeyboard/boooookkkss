@@ -190,10 +190,11 @@ class ReaderController extends AsyncNotifier<ReaderState> {
           userCss: prefs.userCssAt(viewport.width),
         ),
       );
-      final starts = [
+      // Queued together (the helper runs them in order), not one round trip at a time.
+      final starts = await Future.wait([
         for (var c = 0; c < doc.info.chapterCount; c++)
-          await doc.locationToPage(Location(chapter: c, pageInChapter: 0)),
-      ];
+          doc.locationToPage(Location(chapter: c, pageInChapter: 0)),
+      ]);
       layout = ReaderLayout(
         viewport: viewport,
         signature: signature,

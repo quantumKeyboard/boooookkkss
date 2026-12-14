@@ -101,5 +101,23 @@ What the numbers say:
   defined by the reference layout, so any fix changes offsets. Do it before Phase 3 persists anchors, or drop TXT.
 - Numbers are from a desktop CPU. Expect Android to be several times slower, which makes per-chapter costs worse,
   not better. Re-measure on the S25+ before M3.
+- **Measured in the app (T317, 2026-12-14; profile builds; P&P, 609 KB EPUB).**
+
+  | | Windows (desktop CPU) | Emulator (bk_pixel, x86_64) |
+  |---|---|---|
+  | First open → first page / first tile | 730–780 / 770–830 ms | 1132 / 1200 ms |
+  | Cached-layout reopen → first page | 398–455 ms | 501 ms |
+  | PDF (text-outline.pdf) first open → first page / tile | 190–205 / 210–225 ms | 235–267 / 267–300 ms |
+
+  The 1.5 s first-open budget holds on both. The 400 ms cached budget is missed by up to ~100 ms. About 160 ms of every
+  open is `lr_doc_open` laying the book out at MuPDF's default size, which is then thrown away; see
+  `harness/proposals/317-open-without-default-layout.md`. The emulator has no S25+ numbers: re-measure on the phone.
+- **Scroll (T317, `integration_test/scroll_perf_test.dart`, 30 s at 1000 px/s).** Windows profile: EPUB (P&P) and a
+  60-page PDF, worst frame 3–22 ms (build ≤ 4 ms), tile cache peak 149.9 MB of 150 MB. On the emulator, P&P's raster p50
+  is 16 ms with spikes to 395 ms. The emulator renders through a GLES translator on the host GPU, so this is no stand-in
+  for a phone; the S25+ run is the owner's check.
+- **Crop check (T307, re-run in T317).** Cropped page heights exceed the tall page by 2.8–3.0 pt per page join (P&P
+  chapter 11, desktop and phone sizes, Windows and Android fonts). Glyph boxes are taller than the line pitch, so each cut
+  counts that overlap twice. Nothing is lost or clipped.
 - Reproduce: `bash native/scripts/bench_layout.sh`. It builds `lr_bench` in Release and writes the raw key=value
   output to `native/libreader/build/bench/`. `lr_bench` is test-build only and never runs under CTest.

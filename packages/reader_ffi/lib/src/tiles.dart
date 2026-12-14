@@ -10,6 +10,7 @@ import 'package:ffi/ffi.dart';
 import 'bindings.g.dart';
 import 'errors.dart';
 import 'native_ops.dart' show nativeString, readerErrorOf;
+import 'native_library.dart' show openLibreader;
 import 'root_ffi.dart';
 
 /// One queued tile render.
@@ -106,7 +107,10 @@ final class TileRouter {
     }
     _port.close();
     calloc.free(_request);
+    await _freer.close(); // every buffer handed to it is freed
   }
+
+  final _freer = PixelFreer();
 
   void _onResult(Object? message) {
     // [request_id, status, width, height, stride, pixels_address] (libreader.h).
@@ -177,9 +181,7 @@ final class TileRouter {
   }
 
   void _free(int pixels) {
-    if (pixels != 0) {
-      rootFfiCall('lr_free_pixels', (b) => b.lr_free_pixels(pixels));
-    }
+    if (pixels != 0) _freer.free(pixels);
     _decoding--;
     if (_posting.isEmpty && _decoding == 0) {
       _idle?.complete();
@@ -234,4 +236,79 @@ final class Tile implements TileRequestHandle {
     _completer.completeError(error, stack);
     _onDone(this);
   }
+}
+
+/// Frees tile pixels on a small isolate of its own, in the order they are handed over. Freeing a buffer of
+/// several megabytes (a full-width tile) can take over a millisecond (the debug C runtime fills freed memory),
+/// too long for the calling (UI) isolate; the helper isolate may be busy laying a book out for seconds.
+final class PixelFreer {
+  final _waiting = <int>[];
+  SendPort? _port;
+  Future<void>? _starting;
+  Completer<void>? _exited;
+  var _closed = false;
+
+  /// Frees [pixels] soon. Never blocks.
+  void free(int pixels) {
+    final port = _port;
+    if (port != null) {
+      port.send(pixels);
+      return;
+    }
+    _waiting.add(pixels);
+    _starting ??= _start();
+  }
+
+  Future<void> _start() async {
+    final ready = Completer<SendPort>();
+    final replies = RawReceivePort(
+      (Object? m) => ready.complete(m! as SendPort),
+    );
+    final exits = RawReceivePort();
+    final exited = _exited = Completer<void>();
+    exits.handler = (Object? _) {
+      exits.close();
+      if (!exited.isCompleted) exited.complete();
+    };
+    try {
+      await Isolate.spawn(
+        _freeLoop,
+        (replies.sendPort, rootLibraryPath),
+        onExit: exits.sendPort,
+        debugName: 'reader_ffi pixel freer',
+      );
+      final port = _port = await ready.future;
+      for (final p in _waiting) {
+        port.send(p);
+      }
+      _waiting.clear();
+      if (_closed) port.send(null);
+    } finally {
+      replies.close();
+    }
+  }
+
+  /// Frees everything handed over so far, then stops the isolate.
+  Future<void> close() async {
+    _closed = true;
+    final starting = _starting;
+    if (starting == null) return; // nothing was ever freed
+    await starting;
+    _port?.send(null);
+    await _exited?.future;
+  }
+}
+
+void _freeLoop((SendPort, String?) args) {
+  final (reply, path) = args;
+  final b = openLibreader(path);
+  final port = RawReceivePort();
+  port.handler = (Object? m) {
+    if (m is int) {
+      b.lr_free_pixels(m);
+    } else {
+      port.close(); // the isolate exits
+    }
+  };
+  reply.send(port.sendPort);
 }
