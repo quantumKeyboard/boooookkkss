@@ -270,7 +270,7 @@
       "acceptance": [
         "after 1.3 s hover (desktop) / hold (mobile) the cover eases out with shadow; leaving cancels; mobile drag opens"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-LIB-05",

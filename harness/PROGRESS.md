@@ -1070,3 +1070,13 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   F-LIB-03 flipped. F-LIB-01 waits for T415 (SAF on the emulator).
 - Notes: `LibraryActions` is no longer `final` so tests can subclass it; `appTestOverrides` now stubs the library streams so the
   sidebar stays off the database; the phone shell test checks the `+` button instead of a Library title.
+
+## 2026-12-14 · T411 Pull-out interaction
+- Did: `PullOutCover` (app/lib/features/library/pull_out_cover.dart): MouseRegion hover timer (1.3 s, leave cancels and resets),
+  raw `Listener` for touch (hold 1.3 s lifts + `HapticFeedback.lightImpact`, release in place cancels, drag > 16 dp after the pull
+  opens once, a move > 8 dp before the pull is a scroll and cancels, a short tap or a click opens, pointer cancel cancels, right click
+  calls `onMenu`, timers cancelled on dispose). It never claims the gesture arena, so the grid scrolls normally. Wired into
+  `LibraryCover` (`CoverCard.lifted`; the card's own reduce-motion handling makes the lift instant).
+- Verified: 11 PullOutCover tests (fake time, TestGesture, mocked haptic channel) + a grid test (hold lifts, scrolling over a cover
+  does not); app tests pass. F-LIB-04 flipped. The "looked at on Windows" step is on the M4 owner checklist (hover a cover 1.3 s).
+- Notes: tap/click still opens the reader until T412 adds the detail route; T412 rewires `onOpen`.

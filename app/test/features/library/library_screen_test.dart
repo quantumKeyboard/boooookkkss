@@ -267,4 +267,38 @@ void main() {
     );
     expect(find.text('NO COVER BOOK'), findsOneWidget);
   });
+
+  testWidgets('holding a cover lifts it; scrolling over it does not', (
+    tester,
+  ) async {
+    await pumpLibrary(
+      tester,
+      size: phoneSize,
+      overrides: await overrides(tester: tester),
+      cover: lastCover,
+    );
+    bool lifted(String id) => tester
+        .widget<CoverCard>(
+          find.descendant(
+            of: find.byKey(LibraryScreen.coverKey(id)).first,
+            matching: find.byType(CoverCard),
+          ),
+        )
+        .lifted;
+    final c = tester.getCenter(find.byKey(LibraryScreen.coverKey('2')));
+    final hold = await tester.startGesture(c);
+    await tester.pump(const Duration(milliseconds: 1400));
+    expect(lifted('2'), isTrue);
+    await hold.up();
+    await tester.pumpAndSettle();
+    expect(lifted('2'), isFalse);
+
+    final scroll = await tester.startGesture(c);
+    await tester.pump(const Duration(milliseconds: 600));
+    await scroll.moveBy(const Offset(0, -120));
+    await tester.pump(const Duration(milliseconds: 1400));
+    expect(lifted('2'), isFalse);
+    await scroll.up();
+    await tester.pumpAndSettle();
+  });
 }
