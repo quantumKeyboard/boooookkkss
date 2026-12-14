@@ -74,6 +74,8 @@ abstract interface class LibraryRepo {
   // indexing
   /// Every book_files row of the root, for the diff: (bookId, partialHash, localPath, sizeBytes, mtimeMs, presence, hasCover).
   Future<List<IndexedFile>> filesOfRoot(String rootId);
+  /// The file row of the book with this hash from any root (duplicate detection); null when none.
+  Future<IndexedFile?> fileByHash(String partialHash);
   /// Upsert by partialHash (new → UUIDv7 id, addedAt now). Updates shelfPath, cover, colour, metadata and the
   /// device-local file row (localPath, size, mtime, rootId, presence local). A non-null title/author overwrites only
   /// when the stored one is null (the owner may edit titles later). Returns the book (existing id on a move).

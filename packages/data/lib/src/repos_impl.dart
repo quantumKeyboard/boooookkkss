@@ -3,25 +3,13 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import 'database.dart';
+import 'library_impl.dart' show bookFromRow;
 import 'repos.dart';
 
 int _nowMs() => DateTime.now().toUtc().millisecondsSinceEpoch;
 DateTime _utc(int ms) => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
 
-BookFormat _format(String name) => BookFormat.values.firstWhere(
-  (f) => f.name == name,
-  orElse: () => BookFormat.unknown,
-);
-
-Book _book(BookRow r) => Book(
-  id: r.id,
-  partialHash: r.partialHash,
-  format: _format(r.format),
-  title: r.title,
-  author: r.author,
-  addedAt: _utc(r.addedAt),
-  lastOpenedAt: r.lastOpenedAt == null ? null : _utc(r.lastOpenedAt!),
-);
+Book _book(BookRow r) => bookFromRow(r);
 
 final class DriftBooksRepo implements BooksRepo {
   DriftBooksRepo(this._db, this._sink);

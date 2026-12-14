@@ -5,17 +5,19 @@ import 'package:drift/native.dart';
 import 'package:meta/meta.dart';
 import 'package:uuid/uuid.dart';
 
+import 'library_impl.dart';
 import 'repos.dart';
 import 'repos_impl.dart';
 import 'tables.dart';
 
 part 'database.g.dart';
 
-/// The drift database (schema version 1 = DESIGN §11). Package-private: callers use [AppDatabase].
+/// The drift database (schema version 2 = DESIGN §11 + watched roots). Package-private: callers use [AppDatabase].
 @DriftDatabase(
   tables: [
     Books,
     BookFiles,
+    WatchedRoots,
     Shelves,
     Collections,
     CollectionBooks,
@@ -36,10 +38,17 @@ final class BkDatabase extends _$BkDatabase {
   BkDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(watchedRoots);
+        await m.addColumn(bookFiles, bookFiles.rootId);
+        await m.addColumn(bookFiles, bookFiles.mtimeMs);
+      }
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
       await deviceId(); // made on first open
@@ -67,13 +76,19 @@ final class AppDatabase {
     : books = DriftBooksRepo(_db, opSink),
       progress = DriftProgressRepo(_db, opSink),
       settings = DriftSettingsRepo(_db, opSink),
-      layoutCache = DriftLayoutCacheRepo(_db);
+      layoutCache = DriftLayoutCacheRepo(_db),
+      library = DriftLibraryRepo(_db, opSink),
+      collections = DriftCollectionsRepo(_db, opSink),
+      tags = DriftTagsRepo(_db, opSink);
 
   final BkDatabase _db;
 
   final BooksRepo books;
   final ProgressRepo progress;
   final SettingsRepo settings;
+  final LibraryRepo library;
+  final CollectionsRepo collections;
+  final TagsRepo tags;
 
   /// Device-local, never synced.
   final LayoutCacheRepo layoutCache;

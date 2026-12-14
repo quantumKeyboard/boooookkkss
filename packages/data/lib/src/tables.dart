@@ -44,8 +44,31 @@ class BookFiles extends Table {
   TextColumn get presence => text()();
   IntColumn get sizeBytes => integer()();
 
+  /// Schema v2: the watched root the file came from (null for picker-opened books) and its modified time.
+  TextColumn get rootId => text().nullable()();
+  IntColumn get mtimeMs => integer().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {bookId};
+}
+
+/// Device-local (schema v2): the folders the user added to the library.
+@DataClassName('WatchedRootRow')
+class WatchedRoots extends Table {
+  TextColumn get id => text()();
+
+  /// folder | saf
+  TextColumn get kind => text()();
+  TextColumn get path => text()();
+  TextColumn get uri => text().nullable()();
+  TextColumn get displayName => text()();
+  IntColumn get addedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  String get tableName => 'watched_roots';
 }
 
 /// Device-local, derived from the watched folders.

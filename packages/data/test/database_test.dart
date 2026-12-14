@@ -8,6 +8,7 @@ import 'package:test/test.dart';
 const _tables = {
   'books',
   'book_files',
+  'watched_roots',
   'shelves',
   'collections',
   'collection_books',
@@ -35,15 +36,12 @@ Future<Set<String>> _tableNames(AppDatabase db) async {
 }
 
 void main() {
-  test(
-    'in memory: every DESIGN §11 table exists at schema version 1',
-    () async {
-      final db = AppDatabase.inMemory();
-      addTearDown(db.close);
-      expect(await _tableNames(db), _tables);
-      expect(debugDatabaseOf(db).schemaVersion, 1);
-    },
-  );
+  test('in memory: every DESIGN §11 table (and watched_roots) exists at schema version 2', () async {
+    final db = AppDatabase.inMemory();
+    addTearDown(db.close);
+    expect(await _tableNames(db), _tables);
+    expect(debugDatabaseOf(db).schemaVersion, 2);
+  });
 
   test('a file database keeps its device id across opens', () async {
     final dir = await Directory.systemTemp.createTemp('bk_db');

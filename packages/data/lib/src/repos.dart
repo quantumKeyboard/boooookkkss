@@ -53,6 +53,80 @@ abstract interface class LayoutCacheRepo {
   Future<void> prune({required String bookId, int keep = 3});
 }
 
+/// The library: watched roots, what the indexer found, and the rows the Library screen shows (Phase 4).
+abstract interface class LibraryRepo {
+  // ---- roots (device-local)
+  Future<WatchedRoot> addRoot({
+    required RootKind kind,
+    required String path,
+    String? uri,
+    required String displayName,
+  });
+
+  /// Drops the root row; its books' files become `presence = cloud` and lose their root. Deletes no book row.
+  Future<void> removeRoot(String rootId);
+  Stream<List<WatchedRoot>> watchRoots();
+  Future<List<WatchedRoot>> roots();
+
+  // ---- indexing
+  /// Every file row of the root, for the indexer's diff.
+  Future<List<IndexedFile>> filesOfRoot(String rootId);
+
+  /// The file row of the book with this hash, from any root; null when this device has none.
+  Future<IndexedFile?> fileByHash(String partialHash);
+
+  /// Upsert by `partialHash`: a new hash gets a UUIDv7 id and `addedAt` now; a known one keeps its id (a move).
+  /// Updates shelfPath, hasTextLayer, cover and colour (when given) and the device-local file row (path, size,
+  /// mtime, root, presence local). A non-null title/author fills only a stored null.
+  Future<Book> upsertIndexed(IndexedBook b);
+
+  /// Presence → cloud for these books (their file left the root).
+  Future<void> markGone(Iterable<String> bookIds);
+
+  /// A moved or touched file whose hash is already known: new path, shelf, size, mtime, root; presence local.
+  Future<void> touchFile({
+    required String bookId,
+    required String localPath,
+    required String? shelfPath,
+    required int sizeBytes,
+    required int mtimeMs,
+    required String rootId,
+  });
+
+  // ---- reading
+  /// Every non-deleted book with its progress, presence and tag/collection ids.
+  Stream<List<LibraryEntry>> watchEntries();
+
+  /// One row per (root, shelfPath) that holds books, with the count.
+  Stream<List<ShelfCount>> watchShelves();
+}
+
+/// Curated, cross-shelf groups of books. Deletes are tombstones.
+abstract interface class CollectionsRepo {
+  Future<Collection> create(String name);
+  Future<void> rename(String id, String name);
+
+  /// Tombstones the collection and its links.
+  Future<void> delete(String id);
+  Future<void> add(String collectionId, String bookId);
+  Future<void> remove(String collectionId, String bookId);
+
+  /// By name, case-insensitive.
+  Stream<List<Collection>> watchAll();
+}
+
+/// Free labels on books. Deletes are tombstones.
+abstract interface class TagsRepo {
+  /// An existing tag with the same name (case-insensitive) is returned instead of a duplicate.
+  Future<Tag> create(String name);
+
+  /// Tombstones the tag and its links.
+  Future<void> delete(String id);
+  Future<void> attach(String tagId, String bookId);
+  Future<void> detach(String tagId, String bookId);
+  Stream<List<Tag>> watchAll();
+}
+
 /// Receives every write to a synced table. Phase 8 wires the op log.
 abstract interface class OpSink {
   Future<void> append(String table, String rowId, Map<String, Object?> row);

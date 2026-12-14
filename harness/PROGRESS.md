@@ -995,3 +995,11 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Did: `Book` gained shelfPath, coverPath, dominantColor, hasTextLayer (optional); WatchedRoot, RootKind, BookPresence,
   ShelfKey, ShelfCount, LibraryEntry, IndexedFile, IndexedBook, Collection, Tag, `shelfTitles`, `compareShelfTitles`.
 - Verified: domain tests (new library_test.dart incl. a uniqueness property over two roots), analyze clean.
+
+## 2026-12-14 · T403 Data: schema v2, library repo, collections and tags
+- Did: schema v2 (`watched_roots`; `book_files.rootId`, `mtimeMs`) with a real `onUpgrade` and a generated schema_v2
+  dump/test; `LibraryRepo` (roots, filesOfRoot, fileByHash, upsertIndexed, markGone, touchFile, watchEntries, watchShelves),
+  `CollectionsRepo`, `TagsRepo` (tombstone deletes, case-insensitive tag names, links come back when re-added).
+- Verified: data tests 25/25 (v1 → v2 migration keeps rows; moves keep ids; streams re-emit); analyze clean.
+- Decisions: added `fileByHash` to the spec (duplicate detection across roots). `shelves` table stays empty; shelves are
+  a query. `books.coverPath` stores a file name.

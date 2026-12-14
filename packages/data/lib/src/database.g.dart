@@ -923,12 +923,34 @@ class $BookFilesTable extends BookFiles
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _rootIdMeta = const VerificationMeta('rootId');
+  @override
+  late final GeneratedColumn<String> rootId = GeneratedColumn<String>(
+    'root_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mtimeMsMeta = const VerificationMeta(
+    'mtimeMs',
+  );
+  @override
+  late final GeneratedColumn<int> mtimeMs = GeneratedColumn<int>(
+    'mtime_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     bookId,
     localPath,
     presence,
     sizeBytes,
+    rootId,
+    mtimeMs,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -974,6 +996,18 @@ class $BookFilesTable extends BookFiles
     } else if (isInserting) {
       context.missing(_sizeBytesMeta);
     }
+    if (data.containsKey('root_id')) {
+      context.handle(
+        _rootIdMeta,
+        rootId.isAcceptableOrUnknown(data['root_id']!, _rootIdMeta),
+      );
+    }
+    if (data.containsKey('mtime_ms')) {
+      context.handle(
+        _mtimeMsMeta,
+        mtimeMs.isAcceptableOrUnknown(data['mtime_ms']!, _mtimeMsMeta),
+      );
+    }
     return context;
   }
 
@@ -999,6 +1033,14 @@ class $BookFilesTable extends BookFiles
         DriftSqlType.int,
         data['${effectivePrefix}size_bytes'],
       )!,
+      rootId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}root_id'],
+      ),
+      mtimeMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}mtime_ms'],
+      ),
     );
   }
 
@@ -1015,11 +1057,17 @@ class BookFileRow extends DataClass implements Insertable<BookFileRow> {
   /// local | cloud | downloading
   final String presence;
   final int sizeBytes;
+
+  /// Schema v2: the watched root the file came from (null for picker-opened books) and its modified time.
+  final String? rootId;
+  final int? mtimeMs;
   const BookFileRow({
     required this.bookId,
     required this.localPath,
     required this.presence,
     required this.sizeBytes,
+    this.rootId,
+    this.mtimeMs,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1028,6 +1076,12 @@ class BookFileRow extends DataClass implements Insertable<BookFileRow> {
     map['local_path'] = Variable<String>(localPath);
     map['presence'] = Variable<String>(presence);
     map['size_bytes'] = Variable<int>(sizeBytes);
+    if (!nullToAbsent || rootId != null) {
+      map['root_id'] = Variable<String>(rootId);
+    }
+    if (!nullToAbsent || mtimeMs != null) {
+      map['mtime_ms'] = Variable<int>(mtimeMs);
+    }
     return map;
   }
 
@@ -1037,6 +1091,12 @@ class BookFileRow extends DataClass implements Insertable<BookFileRow> {
       localPath: Value(localPath),
       presence: Value(presence),
       sizeBytes: Value(sizeBytes),
+      rootId: rootId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rootId),
+      mtimeMs: mtimeMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mtimeMs),
     );
   }
 
@@ -1050,6 +1110,8 @@ class BookFileRow extends DataClass implements Insertable<BookFileRow> {
       localPath: serializer.fromJson<String>(json['localPath']),
       presence: serializer.fromJson<String>(json['presence']),
       sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
+      rootId: serializer.fromJson<String?>(json['rootId']),
+      mtimeMs: serializer.fromJson<int?>(json['mtimeMs']),
     );
   }
   @override
@@ -1060,6 +1122,8 @@ class BookFileRow extends DataClass implements Insertable<BookFileRow> {
       'localPath': serializer.toJson<String>(localPath),
       'presence': serializer.toJson<String>(presence),
       'sizeBytes': serializer.toJson<int>(sizeBytes),
+      'rootId': serializer.toJson<String?>(rootId),
+      'mtimeMs': serializer.toJson<int?>(mtimeMs),
     };
   }
 
@@ -1068,11 +1132,15 @@ class BookFileRow extends DataClass implements Insertable<BookFileRow> {
     String? localPath,
     String? presence,
     int? sizeBytes,
+    Value<String?> rootId = const Value.absent(),
+    Value<int?> mtimeMs = const Value.absent(),
   }) => BookFileRow(
     bookId: bookId ?? this.bookId,
     localPath: localPath ?? this.localPath,
     presence: presence ?? this.presence,
     sizeBytes: sizeBytes ?? this.sizeBytes,
+    rootId: rootId.present ? rootId.value : this.rootId,
+    mtimeMs: mtimeMs.present ? mtimeMs.value : this.mtimeMs,
   );
   BookFileRow copyWithCompanion(BookFilesCompanion data) {
     return BookFileRow(
@@ -1080,6 +1148,8 @@ class BookFileRow extends DataClass implements Insertable<BookFileRow> {
       localPath: data.localPath.present ? data.localPath.value : this.localPath,
       presence: data.presence.present ? data.presence.value : this.presence,
       sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      rootId: data.rootId.present ? data.rootId.value : this.rootId,
+      mtimeMs: data.mtimeMs.present ? data.mtimeMs.value : this.mtimeMs,
     );
   }
 
@@ -1089,13 +1159,16 @@ class BookFileRow extends DataClass implements Insertable<BookFileRow> {
           ..write('bookId: $bookId, ')
           ..write('localPath: $localPath, ')
           ..write('presence: $presence, ')
-          ..write('sizeBytes: $sizeBytes')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('rootId: $rootId, ')
+          ..write('mtimeMs: $mtimeMs')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(bookId, localPath, presence, sizeBytes);
+  int get hashCode =>
+      Object.hash(bookId, localPath, presence, sizeBytes, rootId, mtimeMs);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1103,7 +1176,9 @@ class BookFileRow extends DataClass implements Insertable<BookFileRow> {
           other.bookId == this.bookId &&
           other.localPath == this.localPath &&
           other.presence == this.presence &&
-          other.sizeBytes == this.sizeBytes);
+          other.sizeBytes == this.sizeBytes &&
+          other.rootId == this.rootId &&
+          other.mtimeMs == this.mtimeMs);
 }
 
 class BookFilesCompanion extends UpdateCompanion<BookFileRow> {
@@ -1111,12 +1186,16 @@ class BookFilesCompanion extends UpdateCompanion<BookFileRow> {
   final Value<String> localPath;
   final Value<String> presence;
   final Value<int> sizeBytes;
+  final Value<String?> rootId;
+  final Value<int?> mtimeMs;
   final Value<int> rowid;
   const BookFilesCompanion({
     this.bookId = const Value.absent(),
     this.localPath = const Value.absent(),
     this.presence = const Value.absent(),
     this.sizeBytes = const Value.absent(),
+    this.rootId = const Value.absent(),
+    this.mtimeMs = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BookFilesCompanion.insert({
@@ -1124,6 +1203,8 @@ class BookFilesCompanion extends UpdateCompanion<BookFileRow> {
     required String localPath,
     required String presence,
     required int sizeBytes,
+    this.rootId = const Value.absent(),
+    this.mtimeMs = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : bookId = Value(bookId),
        localPath = Value(localPath),
@@ -1134,6 +1215,8 @@ class BookFilesCompanion extends UpdateCompanion<BookFileRow> {
     Expression<String>? localPath,
     Expression<String>? presence,
     Expression<int>? sizeBytes,
+    Expression<String>? rootId,
+    Expression<int>? mtimeMs,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1141,6 +1224,8 @@ class BookFilesCompanion extends UpdateCompanion<BookFileRow> {
       if (localPath != null) 'local_path': localPath,
       if (presence != null) 'presence': presence,
       if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (rootId != null) 'root_id': rootId,
+      if (mtimeMs != null) 'mtime_ms': mtimeMs,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1150,6 +1235,8 @@ class BookFilesCompanion extends UpdateCompanion<BookFileRow> {
     Value<String>? localPath,
     Value<String>? presence,
     Value<int>? sizeBytes,
+    Value<String?>? rootId,
+    Value<int?>? mtimeMs,
     Value<int>? rowid,
   }) {
     return BookFilesCompanion(
@@ -1157,6 +1244,8 @@ class BookFilesCompanion extends UpdateCompanion<BookFileRow> {
       localPath: localPath ?? this.localPath,
       presence: presence ?? this.presence,
       sizeBytes: sizeBytes ?? this.sizeBytes,
+      rootId: rootId ?? this.rootId,
+      mtimeMs: mtimeMs ?? this.mtimeMs,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1176,6 +1265,12 @@ class BookFilesCompanion extends UpdateCompanion<BookFileRow> {
     if (sizeBytes.present) {
       map['size_bytes'] = Variable<int>(sizeBytes.value);
     }
+    if (rootId.present) {
+      map['root_id'] = Variable<String>(rootId.value);
+    }
+    if (mtimeMs.present) {
+      map['mtime_ms'] = Variable<int>(mtimeMs.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1189,6 +1284,417 @@ class BookFilesCompanion extends UpdateCompanion<BookFileRow> {
           ..write('localPath: $localPath, ')
           ..write('presence: $presence, ')
           ..write('sizeBytes: $sizeBytes, ')
+          ..write('rootId: $rootId, ')
+          ..write('mtimeMs: $mtimeMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $WatchedRootsTable extends WatchedRoots
+    with TableInfo<$WatchedRootsTable, WatchedRootRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WatchedRootsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pathMeta = const VerificationMeta('path');
+  @override
+  late final GeneratedColumn<String> path = GeneratedColumn<String>(
+    'path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _uriMeta = const VerificationMeta('uri');
+  @override
+  late final GeneratedColumn<String> uri = GeneratedColumn<String>(
+    'uri',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _addedAtMeta = const VerificationMeta(
+    'addedAt',
+  );
+  @override
+  late final GeneratedColumn<int> addedAt = GeneratedColumn<int>(
+    'added_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    path,
+    uri,
+    displayName,
+    addedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'watched_roots';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WatchedRootRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('path')) {
+      context.handle(
+        _pathMeta,
+        path.isAcceptableOrUnknown(data['path']!, _pathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pathMeta);
+    }
+    if (data.containsKey('uri')) {
+      context.handle(
+        _uriMeta,
+        uri.isAcceptableOrUnknown(data['uri']!, _uriMeta),
+      );
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_displayNameMeta);
+    }
+    if (data.containsKey('added_at')) {
+      context.handle(
+        _addedAtMeta,
+        addedAt.isAcceptableOrUnknown(data['added_at']!, _addedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_addedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  WatchedRootRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WatchedRootRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      path: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path'],
+      )!,
+      uri: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uri'],
+      ),
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      )!,
+      addedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}added_at'],
+      )!,
+    );
+  }
+
+  @override
+  $WatchedRootsTable createAlias(String alias) {
+    return $WatchedRootsTable(attachedDatabase, alias);
+  }
+}
+
+class WatchedRootRow extends DataClass implements Insertable<WatchedRootRow> {
+  final String id;
+
+  /// folder | saf
+  final String kind;
+  final String path;
+  final String? uri;
+  final String displayName;
+  final int addedAt;
+  const WatchedRootRow({
+    required this.id,
+    required this.kind,
+    required this.path,
+    this.uri,
+    required this.displayName,
+    required this.addedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['kind'] = Variable<String>(kind);
+    map['path'] = Variable<String>(path);
+    if (!nullToAbsent || uri != null) {
+      map['uri'] = Variable<String>(uri);
+    }
+    map['display_name'] = Variable<String>(displayName);
+    map['added_at'] = Variable<int>(addedAt);
+    return map;
+  }
+
+  WatchedRootsCompanion toCompanion(bool nullToAbsent) {
+    return WatchedRootsCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      path: Value(path),
+      uri: uri == null && nullToAbsent ? const Value.absent() : Value(uri),
+      displayName: Value(displayName),
+      addedAt: Value(addedAt),
+    );
+  }
+
+  factory WatchedRootRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WatchedRootRow(
+      id: serializer.fromJson<String>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      path: serializer.fromJson<String>(json['path']),
+      uri: serializer.fromJson<String?>(json['uri']),
+      displayName: serializer.fromJson<String>(json['displayName']),
+      addedAt: serializer.fromJson<int>(json['addedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'kind': serializer.toJson<String>(kind),
+      'path': serializer.toJson<String>(path),
+      'uri': serializer.toJson<String?>(uri),
+      'displayName': serializer.toJson<String>(displayName),
+      'addedAt': serializer.toJson<int>(addedAt),
+    };
+  }
+
+  WatchedRootRow copyWith({
+    String? id,
+    String? kind,
+    String? path,
+    Value<String?> uri = const Value.absent(),
+    String? displayName,
+    int? addedAt,
+  }) => WatchedRootRow(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    path: path ?? this.path,
+    uri: uri.present ? uri.value : this.uri,
+    displayName: displayName ?? this.displayName,
+    addedAt: addedAt ?? this.addedAt,
+  );
+  WatchedRootRow copyWithCompanion(WatchedRootsCompanion data) {
+    return WatchedRootRow(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      path: data.path.present ? data.path.value : this.path,
+      uri: data.uri.present ? data.uri.value : this.uri,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WatchedRootRow(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('path: $path, ')
+          ..write('uri: $uri, ')
+          ..write('displayName: $displayName, ')
+          ..write('addedAt: $addedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, kind, path, uri, displayName, addedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WatchedRootRow &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.path == this.path &&
+          other.uri == this.uri &&
+          other.displayName == this.displayName &&
+          other.addedAt == this.addedAt);
+}
+
+class WatchedRootsCompanion extends UpdateCompanion<WatchedRootRow> {
+  final Value<String> id;
+  final Value<String> kind;
+  final Value<String> path;
+  final Value<String?> uri;
+  final Value<String> displayName;
+  final Value<int> addedAt;
+  final Value<int> rowid;
+  const WatchedRootsCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.path = const Value.absent(),
+    this.uri = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.addedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WatchedRootsCompanion.insert({
+    required String id,
+    required String kind,
+    required String path,
+    this.uri = const Value.absent(),
+    required String displayName,
+    required int addedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       kind = Value(kind),
+       path = Value(path),
+       displayName = Value(displayName),
+       addedAt = Value(addedAt);
+  static Insertable<WatchedRootRow> custom({
+    Expression<String>? id,
+    Expression<String>? kind,
+    Expression<String>? path,
+    Expression<String>? uri,
+    Expression<String>? displayName,
+    Expression<int>? addedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (path != null) 'path': path,
+      if (uri != null) 'uri': uri,
+      if (displayName != null) 'display_name': displayName,
+      if (addedAt != null) 'added_at': addedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WatchedRootsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? kind,
+    Value<String>? path,
+    Value<String?>? uri,
+    Value<String>? displayName,
+    Value<int>? addedAt,
+    Value<int>? rowid,
+  }) {
+    return WatchedRootsCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      path: path ?? this.path,
+      uri: uri ?? this.uri,
+      displayName: displayName ?? this.displayName,
+      addedAt: addedAt ?? this.addedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (path.present) {
+      map['path'] = Variable<String>(path.value);
+    }
+    if (uri.present) {
+      map['uri'] = Variable<String>(uri.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (addedAt.present) {
+      map['added_at'] = Variable<int>(addedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WatchedRootsCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('path: $path, ')
+          ..write('uri: $uri, ')
+          ..write('displayName: $displayName, ')
+          ..write('addedAt: $addedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -7462,6 +7968,7 @@ abstract class _$BkDatabase extends GeneratedDatabase {
   $BkDatabaseManager get managers => $BkDatabaseManager(this);
   late final $BooksTable books = $BooksTable(this);
   late final $BookFilesTable bookFiles = $BookFilesTable(this);
+  late final $WatchedRootsTable watchedRoots = $WatchedRootsTable(this);
   late final $ShelvesTable shelves = $ShelvesTable(this);
   late final $CollectionsTable collections = $CollectionsTable(this);
   late final $CollectionBooksTable collectionBooks = $CollectionBooksTable(
@@ -7489,6 +7996,7 @@ abstract class _$BkDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     books,
     bookFiles,
+    watchedRoots,
     shelves,
     collections,
     collectionBooks,
@@ -8749,6 +9257,8 @@ typedef $$BookFilesTableCreateCompanionBuilder = BookFilesCompanion Function({
   required String localPath,
   required String presence,
   required int sizeBytes,
+  Value<String?> rootId,
+  Value<int?> mtimeMs,
   Value<int> rowid,
 });
 typedef $$BookFilesTableUpdateCompanionBuilder = BookFilesCompanion Function({
@@ -8756,6 +9266,8 @@ typedef $$BookFilesTableUpdateCompanionBuilder = BookFilesCompanion Function({
   Value<String> localPath,
   Value<String> presence,
   Value<int> sizeBytes,
+  Value<String?> rootId,
+  Value<int?> mtimeMs,
   Value<int> rowid,
 });
 
@@ -8802,6 +9314,16 @@ class $$BookFilesTableFilterComposer
 
   ColumnFilters<int> get sizeBytes => $composableBuilder(
     column: $table.sizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rootId => $composableBuilder(
+    column: $table.rootId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get mtimeMs => $composableBuilder(
+    column: $table.mtimeMs,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8853,6 +9375,16 @@ class $$BookFilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get rootId => $composableBuilder(
+    column: $table.rootId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get mtimeMs => $composableBuilder(
+    column: $table.mtimeMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$BooksTableOrderingComposer get bookId {
     final $$BooksTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -8894,6 +9426,12 @@ class $$BookFilesTableAnnotationComposer
 
   GeneratedColumn<int> get sizeBytes =>
       $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<String> get rootId =>
+      $composableBuilder(column: $table.rootId, builder: (column) => column);
+
+  GeneratedColumn<int> get mtimeMs =>
+      $composableBuilder(column: $table.mtimeMs, builder: (column) => column);
 
   $$BooksTableAnnotationComposer get bookId {
     final $$BooksTableAnnotationComposer composer = $composerBuilder(
@@ -8951,12 +9489,16 @@ class $$BookFilesTableTableManager
                 Value<String> localPath = const Value.absent(),
                 Value<String> presence = const Value.absent(),
                 Value<int> sizeBytes = const Value.absent(),
+                Value<String?> rootId = const Value.absent(),
+                Value<int?> mtimeMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BookFilesCompanion(
                 bookId: bookId,
                 localPath: localPath,
                 presence: presence,
                 sizeBytes: sizeBytes,
+                rootId: rootId,
+                mtimeMs: mtimeMs,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -8965,12 +9507,16 @@ class $$BookFilesTableTableManager
                 required String localPath,
                 required String presence,
                 required int sizeBytes,
+                Value<String?> rootId = const Value.absent(),
+                Value<int?> mtimeMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BookFilesCompanion.insert(
                 bookId: bookId,
                 localPath: localPath,
                 presence: presence,
                 sizeBytes: sizeBytes,
+                rootId: rootId,
+                mtimeMs: mtimeMs,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -9037,6 +9583,236 @@ typedef $$BookFilesTableProcessedTableManager =
       (BookFileRow, $$BookFilesTableReferences),
       BookFileRow,
       PrefetchHooks Function({bool bookId})
+    >;
+typedef $$WatchedRootsTableCreateCompanionBuilder =
+    WatchedRootsCompanion Function({
+      required String id,
+      required String kind,
+      required String path,
+      Value<String?> uri,
+      required String displayName,
+      required int addedAt,
+      Value<int> rowid,
+    });
+typedef $$WatchedRootsTableUpdateCompanionBuilder =
+    WatchedRootsCompanion Function({
+      Value<String> id,
+      Value<String> kind,
+      Value<String> path,
+      Value<String?> uri,
+      Value<String> displayName,
+      Value<int> addedAt,
+      Value<int> rowid,
+    });
+
+class $$WatchedRootsTableFilterComposer
+    extends Composer<_$BkDatabase, $WatchedRootsTable> {
+  $$WatchedRootsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uri => $composableBuilder(
+    column: $table.uri,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$WatchedRootsTableOrderingComposer
+    extends Composer<_$BkDatabase, $WatchedRootsTable> {
+  $$WatchedRootsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uri => $composableBuilder(
+    column: $table.uri,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$WatchedRootsTableAnnotationComposer
+    extends Composer<_$BkDatabase, $WatchedRootsTable> {
+  $$WatchedRootsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get path =>
+      $composableBuilder(column: $table.path, builder: (column) => column);
+
+  GeneratedColumn<String> get uri =>
+      $composableBuilder(column: $table.uri, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get addedAt =>
+      $composableBuilder(column: $table.addedAt, builder: (column) => column);
+}
+
+class $$WatchedRootsTableTableManager
+    extends
+        RootTableManager<
+          _$BkDatabase,
+          $WatchedRootsTable,
+          WatchedRootRow,
+          $$WatchedRootsTableFilterComposer,
+          $$WatchedRootsTableOrderingComposer,
+          $$WatchedRootsTableAnnotationComposer,
+          $$WatchedRootsTableCreateCompanionBuilder,
+          $$WatchedRootsTableUpdateCompanionBuilder,
+          (
+            WatchedRootRow,
+            BaseReferences<_$BkDatabase, $WatchedRootsTable, WatchedRootRow>,
+          ),
+          WatchedRootRow,
+          PrefetchHooks Function()
+        > {
+  $$WatchedRootsTableTableManager(_$BkDatabase db, $WatchedRootsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WatchedRootsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WatchedRootsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WatchedRootsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> path = const Value.absent(),
+                Value<String?> uri = const Value.absent(),
+                Value<String> displayName = const Value.absent(),
+                Value<int> addedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WatchedRootsCompanion(
+                id: id,
+                kind: kind,
+                path: path,
+                uri: uri,
+                displayName: displayName,
+                addedAt: addedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String kind,
+                required String path,
+                Value<String?> uri = const Value.absent(),
+                required String displayName,
+                required int addedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => WatchedRootsCompanion.insert(
+                id: id,
+                kind: kind,
+                path: path,
+                uri: uri,
+                displayName: displayName,
+                addedAt: addedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$WatchedRootsTable, WatchedRootRow>(table),
+                  BaseReferences<
+                    _$BkDatabase,
+                    $WatchedRootsTable,
+                    WatchedRootRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$WatchedRootsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BkDatabase,
+      $WatchedRootsTable,
+      WatchedRootRow,
+      $$WatchedRootsTableFilterComposer,
+      $$WatchedRootsTableOrderingComposer,
+      $$WatchedRootsTableAnnotationComposer,
+      $$WatchedRootsTableCreateCompanionBuilder,
+      $$WatchedRootsTableUpdateCompanionBuilder,
+      (
+        WatchedRootRow,
+        BaseReferences<_$BkDatabase, $WatchedRootsTable, WatchedRootRow>,
+      ),
+      WatchedRootRow,
+      PrefetchHooks Function()
     >;
 typedef $$ShelvesTableCreateCompanionBuilder = ShelvesCompanion Function({
   required String id,
@@ -13622,6 +14398,8 @@ class $BkDatabaseManager {
       $$BooksTableTableManager(_db, _db.books);
   $$BookFilesTableTableManager get bookFiles =>
       $$BookFilesTableTableManager(_db, _db.bookFiles);
+  $$WatchedRootsTableTableManager get watchedRoots =>
+      $$WatchedRootsTableTableManager(_db, _db.watchedRoots);
   $$ShelvesTableTableManager get shelves =>
       $$ShelvesTableTableManager(_db, _db.shelves);
   $$CollectionsTableTableManager get collections =>
