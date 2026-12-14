@@ -3,7 +3,7 @@ id: 307
 title: "Page geometry: per-chapter page-offset table + cropped-heights test"
 phase: 3
 type: feature
-status: todo
+status: in-progress
 labels: [reader, perf]
 milestone: M3
 blocked_by: [306]

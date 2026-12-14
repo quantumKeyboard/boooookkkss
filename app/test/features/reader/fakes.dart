@@ -34,7 +34,7 @@ final class FakeReaderEngine implements ReaderEngine {
 
 /// A reflowable book: [chapters] chapters of [pagesPerChapter] pages, each page [pageW]×[pageH] pt with
 /// text from [contentTop] to [contentBottom] and [glyphsPerPage] glyphs.
-final class FakeBookDocument implements BookDocument {
+base class FakeBookDocument implements BookDocument {
   FakeBookDocument({
     this.format = BookFormat.epub,
     this.title = 'Fake Book',
