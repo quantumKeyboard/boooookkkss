@@ -1105,3 +1105,12 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   132 pass. F-LIB-06 flipped.
 - Deviation: the ticket said the filter is part of the route query; it stays in `libraryFilterProvider` (documented in
   `docs/modules/library.md`), because the sidebar shelf rows and the chips already drive that provider and no deep link needs it.
+
+## 2026-12-14 · T414 Home and the pill show covers; opened files join the library
+- Did: Home's recent books are now a horizontal row of covers (112 wide, 2:3; the tile with title and author when there is no cover),
+  under a RECENT heading; "Open a book…" and the `home.openBook` / `home.recent.<id>` keys are unchanged. `ContinueReading` carries
+  `coverPath` and the shell hands the pill the cover image. Picker-opened books (rootId null) already reach the grid through
+  `libraryEntriesProvider` and show in Currently Reading and "Opened files" (T410 `buildSections` tests).
+- Verified: Home tests updated (not deleted) + one new test for covers on Home and the pill; app tests pass.
+- Notes: picker-opened books have no generated cover yet (the opener does not probe), so they show the tile. A recent's tap still opens
+  the reader (resume), the grid's tap opens the detail.

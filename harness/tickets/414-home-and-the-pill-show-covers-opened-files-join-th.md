@@ -3,7 +3,7 @@ id: 414
 title: "Home and the pill show covers; opened files join the library"
 phase: 4
 type: feature
-status: todo
+status: done
 labels: [app, library]
 milestone: M4
 blocked_by: [410]
@@ -22,8 +22,8 @@ The Phase 3 stopgaps use the library: Home recents with covers, the continue pil
 - app/lib/shell/continue_reading.dart
 
 ## Tasks
-- [ ] Tests first. Recent books row of covers (112 × 168) on Home; Open a book… stays; ContinueReading carries the cover so the pill shows it; books with rootId null appear in Currently Reading / an 'Opened files' shelf.
-- [ ] Delete the Phase 3 placeholder text styling that the grid replaces; keep the existing Home keys the integration tests use.
+- [x] Tests first. Recent books row of covers (112 × 168) on Home; Open a book… stays; ContinueReading carries the cover so the pill shows it; books with rootId null appear in Currently Reading / an 'Opened files' shelf.
+- [x] Delete the Phase 3 placeholder text styling that the grid replaces; keep the existing Home keys the integration tests use.
 
 ## Acceptance
 - Home and the pill show covers when present and the tile fallback otherwise; Phase 3 home tests updated, not deleted.

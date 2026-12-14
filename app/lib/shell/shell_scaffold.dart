@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/library/library_providers.dart';
 import '../features/reader/reader_screen.dart';
+import '../features/library/library_cover.dart';
 import 'continue_reading.dart';
 import 'destinations.dart';
 import 'form_factor.dart';
@@ -36,6 +37,7 @@ class ShellScaffold extends ConsumerWidget {
         : ContinuePill(
             title: reading.title,
             caption: reading.caption,
+            cover: ref.watch(coverImageProvider(reading.coverPath)),
             onOpen: () => openReader(context, reading.bookId),
           );
     final tab = AppDestination.ofLocation(location);

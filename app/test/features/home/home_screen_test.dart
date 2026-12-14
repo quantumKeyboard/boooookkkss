@@ -1,3 +1,4 @@
+import 'package:boooookkkss/features/library/library_cover.dart';
 import 'package:boooookkkss/features/reader/book_opener.dart';
 import 'package:boooookkkss/features/reader/reader_providers.dart';
 import 'package:boooookkkss/features/reader/reader_screen.dart';
@@ -6,10 +7,12 @@ import 'package:boooookkkss/shell/continue_reading.dart';
 import 'package:design_system/design_system.dart';
 import 'package:design_system/testing.dart';
 import 'package:domain/domain.dart';
+import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_overrides.dart';
+import '../library/library_harness.dart' show coverPicture;
 import '../reader/fakes.dart';
 
 final _book = Book(
@@ -72,8 +75,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Jane Austen'), findsOneWidget);
-    await tester.tap(find.text('Emma'));
+    // No cover yet: the tile stands in, with the title and author.
+    final recent = find.byKey(HomeScreen.recentBookKey('b1'));
+    expect(
+      find.descendant(of: recent, matching: find.text('Jane Austen')),
+      findsOneWidget,
+    );
+    await tester.tap(recent);
     await tester.pumpAndSettle();
     expect(find.byType(ReaderScreen), findsOneWidget);
   });
@@ -100,6 +108,56 @@ void main() {
     await tester.tap(find.byType(ContinuePill));
     await tester.pumpAndSettle();
     expect(find.byType(ReaderScreen), findsOneWidget);
+  });
+
+  testWidgets('recent books and the pill show covers when there are some', (
+    tester,
+  ) async {
+    final cover = await tester.runAsync(
+      () => coverPicture(const Color(0xFF1F7A70), const Color(0xFF0B1F1D)),
+    );
+    final withCover = Book(
+      id: 'b1',
+      partialHash: 'h',
+      format: BookFormat.epub,
+      title: 'Emma',
+      addedAt: DateTime.utc(2026),
+      coverPath: 'c.jpg',
+    );
+    await tester.pumpWidget(
+      BoooookkkssApp(
+        overrides: [
+          ...appTestOverrides(
+            recent: [withCover],
+            reading: const ContinueReading(
+              bookId: 'b1',
+              title: 'Emma',
+              percent: 0.4,
+              coverPath: 'c.jpg',
+            ),
+          ),
+          coverImageProvider.overrideWith(
+            (ref, path) => path == null ? null : cover,
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    final card = tester.widget<CoverCard>(
+      find.descendant(
+        of: find.byKey(HomeScreen.recentBookKey('b1')),
+        matching: find.byType(CoverCard),
+      ),
+    );
+    expect(card.image, isNotNull);
+    expect(
+      tester.getSize(find.byKey(HomeScreen.recentBookKey('b1'))).width,
+      112,
+    );
+    expect(
+      tester.widget<ContinuePill>(find.byType(ContinuePill)).cover,
+      isNotNull,
+    );
   });
 
   test('continueReadingProvider: the latest book with its progress', () async {

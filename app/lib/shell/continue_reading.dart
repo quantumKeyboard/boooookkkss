@@ -8,6 +8,7 @@ final class ContinueReading {
     required this.bookId,
     required this.title,
     required this.percent,
+    this.coverPath,
   });
 
   final String bookId;
@@ -15,6 +16,9 @@ final class ContinueReading {
 
   /// 0..1.
   final double percent;
+
+  /// The cover's file name in the covers directory, or null (the pill draws a plain tile).
+  final String? coverPath;
 
   /// Pages depend on the layout, so the pill shows how far through the book you are.
   String get caption => 'Continue reading · ${(percent * 100).round()} %';
@@ -30,5 +34,6 @@ final continueReadingProvider = Provider<ContinueReading?>((ref) {
     bookId: book.id,
     title: book.title ?? 'Untitled',
     percent: progress?.percent ?? 0,
+    coverPath: book.coverPath,
   );
 });

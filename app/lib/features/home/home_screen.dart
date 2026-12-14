@@ -4,11 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shell/placeholder_screen.dart';
+import '../library/library_cover.dart';
 import '../reader/reader_providers.dart';
 import '../reader/reader_screen.dart';
 import '../reader/supported_formats.dart';
 
-/// Home until Phase 4 builds it: open a book file, and the books opened recently.
+/// Home until its own phase builds the rest: open a book file, and the books opened recently as covers.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -66,12 +67,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 style: BkText.title.copyWith(color: BkColors.teal),
               ),
             ),
-            for (final book in recent)
-              _RecentBook(
-                key: HomeScreen.recentBookKey(book.id),
-                book: book,
-                onTap: () => openReader(context, book.id),
+            if (recent.isNotEmpty) ...[
+              const SectionCaps.section('Recent'),
+              SizedBox(
+                height: 168,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: recent.length,
+                  separatorBuilder: (context, i) =>
+                      const SizedBox(width: BkSpacing.s12),
+                  itemBuilder: (context, i) => _RecentBook(
+                    key: HomeScreen.recentBookKey(recent[i].id),
+                    book: recent[i],
+                    onTap: () => openReader(context, recent[i].id),
+                  ),
+                ),
               ),
+            ],
           ],
         ),
       ),
@@ -79,34 +91,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-class _RecentBook extends StatelessWidget {
+/// A recent book: its cover (112 × 168, VISUAL_SPEC §5.4), or the tile with its title and author.
+class _RecentBook extends ConsumerWidget {
   const _RecentBook({super.key, required this.book, required this.onTap});
+
+  static const double width = 112;
 
   final Book book;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: BkSpacing.s12,
-        vertical: BkSpacing.s8,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            book.title ?? 'Untitled',
-            style: BkText.title.copyWith(color: BkColors.textHi),
-          ),
-          if (book.author != null)
-            Text(
-              book.author!,
-              style: BkText.bodySmall.copyWith(color: BkColors.textLo),
-            ),
-        ],
-      ),
+  Widget build(BuildContext context, WidgetRef ref) => SizedBox(
+    width: width,
+    child: CoverCard(
+      title: book.title ?? 'Untitled',
+      author: book.author,
+      image: ref.watch(coverImageProvider(book.coverPath)),
+      onTap: onTap,
     ),
   );
 }
