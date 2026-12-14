@@ -8,7 +8,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader_ffi/reader_ffi.dart';
 
+import '../annotations/annotation_actions.dart';
 import '../annotations/selection.dart';
+import '../annotations/selection_toolbar.dart';
 import '../annotations/selection_layer.dart';
 import 'reader_controller.dart';
 import 'reader_header.dart';
@@ -117,6 +119,40 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
 
   void _clearSelection() =>
       ref.read(readerSelectionProvider(widget.bookId).notifier).clear();
+
+  AnnotationActions? get _annotationActions {
+    final db = ref.read(appDatabaseProvider).value;
+    if (db == null) return null;
+    return AnnotationActions(repo: db.annotations, doc: widget.state.doc);
+  }
+
+  late final ToolbarActions _toolbarActions = (
+    color: (sel, existing, color) async {
+      final actions = _annotationActions;
+      if (actions == null) return;
+      _clearSelection();
+      if (existing != null) {
+        await actions.recolor(existing, color);
+      } else {
+        await actions.highlight(sel.start, sel.end, color);
+      }
+    },
+    note: (sel, existing) => unawaited(_editNote(sel, existing)),
+    copy: (sel) => unawaited(_copy(sel)),
+    delete: (existing) async {
+      _clearSelection();
+      await _annotationActions?.delete(existing);
+    },
+  );
+
+  Future<void> _copy(ReaderSelection sel) async {
+    final text = await rangeText(widget.state.doc, sel.start, sel.end);
+    await Clipboard.setData(ClipboardData(text: text));
+    if (mounted) _clearSelection();
+  }
+
+  /// Opens the note editor for [sel] (a new highlight, or [existing]'s note). Ticket 507.
+  Future<void> _editNote(ReaderSelection sel, Annotation? existing) async {}
 
   /// Shift-click: moves the nearer end of [sel] to the caret at [global].
   void _extendSelection(ReaderSelection sel, Offset global) {
@@ -238,6 +274,11 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
     }
     final key = event.logicalKey;
     final ctrl = HardwareKeyboard.instance.isControlPressed;
+    final selection = _selection;
+    if (ctrl && key == LogicalKeyboardKey.keyC && selection != null) {
+      unawaited(_copy(selection));
+      return KeyEventResult.handled;
+    }
     if (ctrl && key == LogicalKeyboardKey.keyF) {
       unawaited(_openSearch());
       return KeyEventResult.handled;
@@ -308,6 +349,23 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
                         _clearSelection();
                         return;
                       }
+                      final tapped = _pages.annotationAtGlobal(
+                        d.globalPosition,
+                      );
+                      if (tapped != null) {
+                        ref
+                            .read(
+                              readerSelectionProvider(widget.bookId).notifier,
+                            )
+                            .set(
+                              ReaderSelection(
+                                start: tapped.range.start,
+                                end: tapped.range.end,
+                                annotationId: tapped.id,
+                              ),
+                            );
+                        return;
+                      }
                       final third = size.width / 3;
                       final x = d.localPosition.dx;
                       if (x > third && x < 2 * third) {
@@ -353,6 +411,17 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
                 pages: _pages,
                 theme: theme,
                 repaint: _pagesMoved,
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: SafeArea(
+              child: SelectionToolbar(
+                bookId: widget.bookId,
+                pages: _pages,
+                theme: theme,
+                repaint: _pagesMoved,
+                actions: _toolbarActions,
               ),
             ),
           ),
