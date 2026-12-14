@@ -1,3 +1,4 @@
+import 'package:boooookkkss/features/library/library_screen.dart';
 import 'package:boooookkkss/main.dart';
 import 'package:design_system/design_system.dart';
 import 'package:design_system/testing.dart';
@@ -68,7 +69,13 @@ void main() {
             matching: find.text(tab),
           ),
         );
-        await expectTitle(tester, tab);
+        if (tab == 'Library') {
+          // The phone Library has no title: its top bar is the logo and the + / … pill.
+          await tester.pumpAndSettle();
+          expect(find.byKey(LibraryScreen.addFolderKey), findsOneWidget);
+        } else {
+          await expectTitle(tester, tab);
+        }
       }
       await tester.tap(find.bySemanticsLabel('Search'));
       await expectTitle(tester, 'Search');

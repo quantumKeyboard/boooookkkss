@@ -16,8 +16,18 @@ const testReading = ContinueReading(
 List<Override> appTestOverrides({
   List<Book> recent = const [],
   ContinueReading? reading = testReading,
+
+  /// False when the test supplies its own library providers.
+  bool stubLibrary = true,
 }) => [
   libraryStartupProvider.overrideWith((ref) async {}),
+  if (stubLibrary) ...[
+    // The sidebar and the Library read these; keep them off the database.
+    shelfCountsProvider.overrideWith((ref) => Stream.value(const [])),
+    libraryEntriesProvider.overrideWith((ref) => Stream.value(const [])),
+    watchedRootsProvider.overrideWith((ref) => Stream.value(const [])),
+    scanStatusProvider.overrideWith((ref) => Stream.value(null)),
+  ],
   recentBooksProvider.overrideWith((ref) => Stream.value(recent)),
   continueReadingProvider.overrideWithValue(reading),
 ];

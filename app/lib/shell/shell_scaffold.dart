@@ -106,7 +106,7 @@ class _Phone extends StatelessWidget {
   }
 }
 
-class _Desktop extends StatelessWidget {
+class _Desktop extends ConsumerWidget {
   const _Desktop({
     required this.tab,
     required this.location,
@@ -120,7 +120,9 @@ class _Desktop extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shelves = ref.watch(shelvesProvider);
+    final filter = ref.watch(libraryFilterProvider);
     return Row(
       children: [
         SideNav(
@@ -132,7 +134,30 @@ class _Desktop extends StatelessWidget {
           ),
           destinations: [
             for (final d in AppDestination.values)
-              SideNavDestination(icon: d.icon, label: d.label),
+              SideNavDestination(
+                icon: d.icon,
+                label: d.label,
+                shelves: d == AppDestination.library
+                    ? [
+                        for (final shelf in shelves)
+                          SideNavShelf(
+                            name: shelf.title,
+                            count: shelf.count,
+                            selected: filter.shelfId == shelf.id,
+                            onTap: () {
+                              final f = ref.read(
+                                libraryFilterProvider.notifier,
+                              );
+                              // Selecting the shown shelf again clears the filter.
+                              f.selectShelf(
+                                filter.shelfId == shelf.id ? null : shelf.id,
+                              );
+                              context.go(AppDestination.library.path);
+                            },
+                          ),
+                      ]
+                    : const [],
+              ),
           ],
           selectedIndex: tab?.index ?? -1,
           settingsSelected: location == AppRoutes.settings,

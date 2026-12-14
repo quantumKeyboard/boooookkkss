@@ -3,7 +3,7 @@ id: 410
 title: "Library grid: sections, covers, ribbon, shelves in the sidebar"
 phase: 4
 type: feature
-status: todo
+status: done
 labels: [app, library]
 milestone: M4
 blocked_by: [408]
@@ -22,10 +22,10 @@ The Library screen of VISUAL_SPEC §5.2 over real data.
 - packages/design_system/lib/src/components/cover_card.dart
 
 ## Tasks
-- [ ] Tests first (fake providers; phone and desktop sizes). LibraryScreen replaces the placeholder: top bar with the mark and the `…` / `+` pill, Currently Reading first, then a section per shelf (titles via shelfTitles), lazy grids (sliver) so 1,000 books scroll smoothly.
-- [ ] CoverCard with the cover file (cacheWidth set), ribbon + % for in-progress books, fallback tile, cloud-only dimming, empty state with Add books.
-- [ ] Windows sidebar: the SideNavShelf rows from shelvesProvider; selecting one filters the library (route query), selecting again clears it.
-- [ ] Goldens: grid phone, grid desktop, empty state.
+- [x] Tests first (fake providers; phone and desktop sizes). LibraryScreen replaces the placeholder: top bar with the mark and the `…` / `+` pill, Currently Reading first, then a section per shelf (titles via shelfTitles), lazy grids (sliver) so 1,000 books scroll smoothly.
+- [x] CoverCard with the cover file (cacheWidth set), ribbon + % for in-progress books, fallback tile, cloud-only dimming, empty state with Add books.
+- [x] Windows sidebar: the SideNavShelf rows from shelvesProvider; selecting one filters the library (route query), selecting again clears it.
+- [x] Goldens: grid phone, grid desktop, empty state.
 
 ## Acceptance
 - Currently Reading is first, then shelves alphabetically; a book in progress has ribbon and %; collisions show 'Fiction / Classics'.

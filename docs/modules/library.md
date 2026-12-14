@@ -32,7 +32,7 @@ final libraryEntriesProvider = StreamProvider<List<LibraryEntry>>(...);   // eve
 final shelvesProvider = Provider<List<ShelfView>>(...);                   // derived, titles disambiguated, sorted
 final libraryFilterProvider = NotifierProvider<LibraryFilter, LibraryFilterState>(...);  // shelf | tag | collection
 final libraryIndexerProvider = FutureProvider<LibraryIndexer>(...);
-final coverImageProvider = Provider.family<ImageProvider?, Book>(...);    // FileImage(<coversDir>/<coverPath>)
+final coverImageProvider = Provider.family<ImageProvider?, String?>(...);  // keyed by Book.coverPath: FileImage(<coversDir>/<coverPath>)
 
 abstract interface class FolderSource {            // the platform part of "Add folder" (fakes in tests)
   Future<WatchedRoot?> pick();                     // null when cancelled
@@ -41,7 +41,7 @@ abstract interface class FolderSource {            // the platform part of "Add 
 }
 
 // widgets
-class LibraryScreen extends ConsumerStatefulWidget {}                      // route /library[?shelf=|tag=|collection=]
+class LibraryScreen extends ConsumerStatefulWidget {}                      // route /library; the filter lives in libraryFilterProvider
 class PullOutCover extends StatefulWidget {
   const PullOutCover({required Widget Function(BuildContext, bool lifted) builder, required VoidCallback onOpen,
                       Duration holdDuration = const Duration(milliseconds: 1300), VoidCallback? onLongPressMenu});
@@ -54,7 +54,7 @@ class BookDetailScreen extends ConsumerWidget {}                           // ro
   shelf in `shelfSortKey` order (title, case-insensitive); books of a root's top folder form the section named after
   the root. A book appears in its shelf section and, if in progress, in Currently Reading too.
 - A tag or collection filter (chips under the top bar) narrows every section to its books; "Currently Reading" is
-  filtered too. A shelf filter (sidebar row or `?shelf=`) shows that one section.
+  filtered too. A shelf filter (sidebar row) shows that one section; choosing the same row again clears it.
 - Cover = `CoverCard`; fallback tile when `coverPath == null`; a **cloud-only** book is dimmed with a cloud badge and
   its tap says "Not on this device". Grid columns per VISUAL_SPEC.
 - Windows: the sidebar's shelf rows come from `shelvesProvider` (count = books in the shelf).

@@ -1058,3 +1058,15 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   compiles the Kotlin. NOT yet run against the real system picker: the `+` menu that starts it arrives in T410, so the
   emulator check moved to T415.
 - Decisions: books open from the mirror path (`book_files.localPath`), so the reader never sees a SAF stream.
+
+## 2026-12-14 · T410 Library grid: sections, covers, ribbon, shelves in the sidebar
+- Did: `LibraryScreen` replaces the placeholder: top bar (logo on phone / LIBRARY on desktop) with a `…` / `+` pill (Rescan,
+  Folders… sheet to remove a root, Settings; Add folder), scan status line, filter chip, Currently Reading first, one section per
+  shelf (titles from `shelfTitles`), "Opened files" last; SliverGrid per section, 2 columns on phones, ≥ 2 by width on desktop.
+  `LibraryCover` (cover file via `coverImageProvider`, ribbon and % from `CoverCard`, cloud-only books dimmed with a cloud and a
+  "Not on this device" snack on tap), empty state "NO BOOKS YET" + Add books. Windows sidebar lists the shelves
+  (`SideNavShelf`); tapping one filters, tapping again clears. `buildSections` is pure and unit-tested.
+- Verified: app tests 104 pass incl. goldens `library_phone`, `library_desktop`, `library_empty`; `verify.sh` OK.
+  F-LIB-03 flipped. F-LIB-01 waits for T415 (SAF on the emulator).
+- Notes: `LibraryActions` is no longer `final` so tests can subclass it; `appTestOverrides` now stubs the library streams so the
+  sidebar stays off the database; the phone shell test checks the `+` button instead of a Library title.

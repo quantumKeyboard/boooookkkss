@@ -261,7 +261,7 @@
       "acceptance": [
         "Currently Reading first, then shelves; ribbon + % on in-progress books"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-LIB-04",
