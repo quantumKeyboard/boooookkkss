@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../reader/page_text_cache.dart';
 import 'annotation_providers.dart';
+import 'annotation_verifier.dart';
 import 'line_rects.dart';
 import 'selection.dart';
 
@@ -203,6 +204,10 @@ class _AnnotatedPageState extends ConsumerState<AnnotatedPage>
             .value ??
         const <d.Annotation>[];
     _annotations = annotations;
+    final verifier = ref.watch(annotationVerifierProvider(widget.bookId));
+    if (annotations.isNotEmpty && verifier != null) {
+      unawaited(verifier.ensure(widget.chapter, annotations));
+    }
     final selection = ref.watch(readerSelectionProvider(widget.bookId));
     final selected =
         selection != null && selection.touchesChapter(widget.chapter)
