@@ -37,6 +37,7 @@ final class Annotation {
   DateTime createdAt, updatedAt;
   bool get isPoint;            // range.start == range.end
   bool covers(int chapter, int offset);   // start <= (chapter, offset) < end
+  bool touchesChapter(int chapter);       // start.chapter <= chapter <= end.chapter
   Annotation copyWith({...});
 }
 /// Context for a range [start, end) of [chapterText] (offsets in one chapter): quote, prefix, suffix as above.

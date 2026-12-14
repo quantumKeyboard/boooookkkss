@@ -2,6 +2,7 @@
 library;
 
 export 'src/anchor.dart';
+export 'src/annotation.dart';
 export 'src/engine_types.dart';
 export 'src/geometry.dart';
 export 'src/hashing.dart';
