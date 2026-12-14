@@ -74,9 +74,16 @@ List<Override> libraryOverrides({
   String? status,
   ImageProvider? cover,
   List<Override> extra = const [],
+
+  /// False when [extra] supplies the entries, collections and tags streams itself.
+  bool entriesStream = true,
 }) => [
   ...appTestOverrides(stubLibrary: false),
-  libraryEntriesProvider.overrideWith((ref) => Stream.value(entries)),
+  if (entriesStream) ...[
+    libraryEntriesProvider.overrideWith((ref) => Stream.value(entries)),
+    collectionsProvider.overrideWith((ref) => Stream.value(const [])),
+    tagsProvider.overrideWith((ref) => Stream.value(const [])),
+  ],
   shelvesProvider.overrideWithValue(shelves),
   scanStatusProvider.overrideWith((ref) => Stream.value(status)),
   watchedRootsProvider.overrideWith((ref) => Stream.value(const [])),

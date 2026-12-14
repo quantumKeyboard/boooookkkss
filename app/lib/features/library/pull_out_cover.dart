@@ -8,7 +8,7 @@ import 'package:flutter/widgets.dart';
 /// [holdDuration] and it lifts (`lifted` is true for the builder). Touch also gets a light haptic. Leaving or
 /// releasing cancels; **dragging more than 16 dp after the pull opens the book**. A short tap or a click opens
 /// it at any time. A vertical scroll that starts before the hold completes cancels the hold and is not a tap.
-/// A right click calls [onMenu].
+/// Letting go of a pulled cover without dragging (the long press) and a right click call [onMenu].
 ///
 /// Pointer events are observed raw (never claimed), so the grid still scrolls normally.
 class PullOutCover extends StatefulWidget {
@@ -23,7 +23,7 @@ class PullOutCover extends StatefulWidget {
   final Widget Function(BuildContext context, bool lifted) builder;
   final VoidCallback onOpen;
 
-  /// A right click (desktop). The touch equivalent is added with the menus in T413.
+  /// A right click (desktop), or a touch pull released in place.
   final VoidCallback? onMenu;
   final Duration holdDuration;
 
@@ -136,8 +136,12 @@ class _PullOutCoverState extends State<PullOutCover> {
       if (!_moved) widget.onOpen();
       return;
     }
-    // A tap: released before the pull, without moving. A pull released in place does nothing.
-    if (!wasLifted && !_moved) widget.onOpen();
+    // A tap: released before the pull, without moving. A pull released in place is the long-press: the menu.
+    if (wasLifted) {
+      widget.onMenu?.call();
+    } else if (!_moved) {
+      widget.onOpen();
+    }
   }
 
   void _onCancel(PointerCancelEvent e) {

@@ -288,7 +288,7 @@
       "acceptance": [
         "create collection, add/remove books, tag books, filter library by tag"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-ANN-01",

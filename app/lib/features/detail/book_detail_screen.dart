@@ -9,6 +9,7 @@ import '../../shell/destinations.dart';
 import '../../shell/form_factor.dart';
 import '../library/library_cover.dart';
 import '../library/library_providers.dart';
+import '../library/organise.dart';
 import '../reader/reader_screen.dart';
 
 /// Route of the detail screen of [bookId].
@@ -198,6 +199,16 @@ class _Detail extends ConsumerWidget {
           ),
         ),
         Positioned(left: 16, top: top + 8, child: const _BackButton()),
+        Positioned(
+          right: 16,
+          top: top + 8,
+          child: RoundIconButton(
+            key: BookDetailScreen.menuKey,
+            icon: Icons.more_horiz,
+            semanticLabel: 'Tags and collections',
+            onPressed: () => showOrganiseSheet(context, book.id),
+          ),
+        ),
       ],
     );
 

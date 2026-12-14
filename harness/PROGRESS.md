@@ -1093,3 +1093,15 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: 10 detail tests (content, not started, Continue → reader, cloud, back, missing book, grid → detail → back) + goldens
   `detail_phone`, `detail_fallback`, `detail_desktop`; app tests 126 pass. F-LIB-05 flipped.
 - Notes: the detail's `…` menu (tags and collections) arrives with T413. `docs/modules/library.md` updated (cloud tap, `bookEntryProvider`).
+
+## 2026-12-14 · T413 Collections and tags in the UI
+- Did: `OrganiseActions` (+ `DbOrganiseActions`) and `organise.dart`: one sheet per book (toggle row per collection, chip per tag,
+  fields to create either, which also attach) opened from the detail `…` button, a right click on a grid cover, and a touch pull
+  released in place (the long press; `PullOutCover` now calls `onMenu` there). Filter chips under the Library top bar (collections
+  then tags; one at a time, the chosen chip clears; the shelf filter chip first). Library `…` → Collections… sheet renames and
+  deletes (tombstones); deleting the filtered collection clears the filter.
+- Verified: 6 organise widget tests with an in-memory fake (create collection → add two books → remove one → filter; tag + filter; a
+  collection replaces a tag filter; detail menu; touch long press; rename/delete) + a real-DB test of `DbOrganiseActions`; app tests
+  132 pass. F-LIB-06 flipped.
+- Deviation: the ticket said the filter is part of the route query; it stays in `libraryFilterProvider` (documented in
+  `docs/modules/library.md`), because the sidebar shelf rows and the chips already drive that provider and no deep link needs it.

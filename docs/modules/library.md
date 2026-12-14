@@ -64,9 +64,9 @@ class BookDetailScreen extends ConsumerWidget {}                           // ro
 ## Pull-out (DESIGN §4.2, F-LIB-04)
 `PullOutCover` wraps the cover. **Mouse:** hovering for `holdDuration` (1.3 s) lifts the cover (`lifted = true`);
 leaving the cover cancels (lifted false, timer reset). **Touch:** pressing and holding for `holdDuration` lifts the
-cover and fires `HapticFeedback.lightImpact()`; releasing without moving cancels; **dragging after the pull**
-(pointer moves > 16 dp while lifted) calls `onOpen`. A short tap at any time calls `onOpen` (it is a tap, not a pull).
-Reduce-motion: the lift is instant. Timers are cancelled on dispose; the duration is injectable for tests.
+cover and fires `HapticFeedback.lightImpact()`; releasing without moving lowers it and shows the menu; **dragging after the pull**
+(pointer moves > 16 dp while lifted) calls `onOpen`; **letting go of a pulled cover without dragging** (the long press) and a right click call `onMenu`. A short tap at any time calls `onOpen` (it is a tap, not a pull).
+Reduce-motion: the lift is instant (the card's own animation). Timers are cancelled on dispose; the duration is injectable for tests.
 
 ## Book detail (DESIGN §4.3, VISUAL_SPEC §5.3, F-LIB-05)
 Hero gradient from `dominantColor` (or `tealDeep`) to `ink`; `Hero` transition from the grid cover (tag
@@ -77,9 +77,12 @@ book › (disabled until Phases 5–6). `…` menu: tags and collections of this
 book has been laid out (proposal 317).
 
 ## Collections and tags (F-LIB-06)
-Create/rename/delete a collection; add/remove books (from the detail `…` menu and from the grid's long-press menu);
-create a tag, attach/detach tags; filter the library by one tag or one collection. Data: `CollectionsRepo`,
-`TagsRepo` (data module).
+Create/rename/delete a collection; add/remove books (from the detail `…` button and from the grid's long-press /
+right-click menu, one sheet: a toggle row per collection, chips per tag, a field to create either); create a tag,
+attach/detach tags; filter the library by one tag **or** one collection (chips under the top bar, one at a time; the
+chosen chip clears it; deleting the filtered collection clears the filter). Library `…` → **Collections…** renames and
+deletes. The filter is app state (`libraryFilterProvider`), not part of the route. Writes go through
+`OrganiseActions` (`organiseActionsProvider`; `DbOrganiseActions` over `CollectionsRepo` / `TagsRepo`).
 
 ## Tests
 Widget tests with fake providers and the shell (phone + desktop sizes); goldens for the grid, the empty state, the

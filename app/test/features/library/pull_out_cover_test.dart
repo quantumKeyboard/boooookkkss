@@ -111,22 +111,26 @@ void main() {
   });
 
   group('touch', () {
-    testWidgets('holding 1.3 s lifts with a light haptic', (tester) async {
-      await pump(tester);
-      final g = await tester.startGesture(
-        tester.getCenter(find.byType(PullOutCover)),
-      );
-      await tester.pump(const Duration(milliseconds: 1200));
-      expect(lifted, isFalse);
-      expect(haptics, isEmpty);
-      await tester.pump(const Duration(milliseconds: 150));
-      expect(lifted, isTrue);
-      expect(haptics.single.arguments, 'HapticFeedbackType.lightImpact');
-      await g.up();
-      await tester.pump();
-      expect(lifted, isFalse, reason: 'release cancels');
-      expect(opens, 0, reason: 'a pull released in place does not open');
-    });
+    testWidgets(
+      'holding 1.3 s lifts with a light haptic; letting go asks for the menu',
+      (tester) async {
+        await pump(tester);
+        final g = await tester.startGesture(
+          tester.getCenter(find.byType(PullOutCover)),
+        );
+        await tester.pump(const Duration(milliseconds: 1200));
+        expect(lifted, isFalse);
+        expect(haptics, isEmpty);
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(lifted, isTrue);
+        expect(haptics.single.arguments, 'HapticFeedbackType.lightImpact');
+        await g.up();
+        await tester.pump();
+        expect(lifted, isFalse, reason: 'release lowers it');
+        expect(opens, 0, reason: 'a pull released in place does not open');
+        expect(menus, 1, reason: 'it is the long press: the menu');
+      },
+    );
 
     testWidgets('releasing before the hold is a tap', (tester) async {
       await pump(tester);
@@ -155,6 +159,7 @@ void main() {
       await g.up();
       await tester.pump();
       expect(opens, 1, reason: 'once');
+      expect(menus, 0, reason: 'a drag is not a long press');
       expect(lifted, isFalse);
     });
 

@@ -14,6 +14,7 @@ import '../detail/book_detail_screen.dart';
 import 'library_cover.dart';
 import 'library_providers.dart';
 import 'library_sections.dart';
+import 'organise.dart';
 
 /// The Library (VISUAL_SPEC §5.2): Currently Reading first, then a section per shelf.
 class LibraryScreen extends ConsumerWidget {
@@ -23,6 +24,8 @@ class LibraryScreen extends ConsumerWidget {
   static const addBooksKey = Key('library.addBooks');
   static const menuKey = Key('library.menu');
   static const clearFilterKey = Key('library.clearFilter');
+  static Key collectionChipKey(String id) => Key('library.chip.collection.$id');
+  static Key tagChipKey(String id) => Key('library.chip.tag.$id');
 
   /// The cover of [bookId] in the grid.
   static Key coverKey(String bookId) => Key('library.cover.$bookId');
@@ -38,6 +41,9 @@ class LibraryScreen extends ConsumerWidget {
     final filter = ref.watch(libraryFilterProvider);
     final status = ref.watch(scanStatusProvider).value;
     final opening = ref.watch(openingCoverProvider);
+    final hasChips =
+        (ref.watch(collectionsProvider).value ?? const []).isNotEmpty ||
+        (ref.watch(tagsProvider).value ?? const []).isNotEmpty;
     final entries = entriesAsync.value ?? const <LibraryEntry>[];
     final sections = buildSections(
       entries: entries,
@@ -98,6 +104,8 @@ class LibraryScreen extends ConsumerWidget {
                               ? coverHeroTag(entry.book.id)
                               : null,
                           onOpen: () => _open(context, ref, section.id, entry),
+                          onMenu: () =>
+                              showOrganiseSheet(context, entry.book.id),
                         ),
                       );
                     },
@@ -125,10 +133,10 @@ class LibraryScreen extends ConsumerWidget {
                 style: BkText.bodySmall.copyWith(color: BkColors.textLo),
               ),
             ),
-          if (!filter.isEmpty)
+          if (!filter.isEmpty || hasChips)
             Padding(
               padding: EdgeInsets.symmetric(horizontal: gutter),
-              child: _FilterChips(filter: filter, shelves: shelves),
+              child: _FilterBar(filter: filter, shelves: shelves),
             ),
           Expanded(child: body),
         ],
@@ -198,6 +206,7 @@ class _TopBar extends ConsumerWidget {
                     label: 'More',
                     items: const [
                       ('rescan', 'Rescan library'),
+                      ('collections', 'Collections…'),
                       ('folders', 'Folders…'),
                       ('settings', 'Settings'),
                     ],
@@ -224,6 +233,8 @@ class _TopBar extends ConsumerWidget {
     switch (value) {
       case 'rescan':
         ref.read(libraryActionsProvider).rescanAll();
+      case 'collections':
+        showCollectionsSheet(context);
       case 'folders':
         showFoldersSheet(context, ref);
       case 'settings':
@@ -273,45 +284,77 @@ class _MenuButton extends StatelessWidget {
   }
 }
 
-class _FilterChips extends ConsumerWidget {
-  const _FilterChips({required this.filter, required this.shelves});
+/// The chips under the top bar: the shelf filter (when one is chosen), then every collection and every tag.
+/// One tag or one collection narrows the library at a time; tapping the chosen chip clears it.
+class _FilterBar extends ConsumerWidget {
+  const _FilterBar({required this.filter, required this.shelves});
 
   final LibraryFilterState filter;
   final List<ShelfView> shelves;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final labels = <String>[
-      if (filter.shelfId != null)
-        shelves.where((s) => s.id == filter.shelfId).firstOrNull?.title ??
-            'Shelf',
-    ];
-    return Padding(
-      padding: const EdgeInsets.only(bottom: BkSpacing.s8),
-      child: Pressable(
-        key: LibraryScreen.clearFilterKey,
-        onPressed: ref.read(libraryFilterProvider.notifier).clear,
-        semanticLabel: 'Clear filter',
-        minSize: const Size(0, 36),
-        builder: (context, s) => Container(
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: BkSpacing.s12),
-          decoration: BoxDecoration(
-            color: BkColors.tealDeep,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                labels.join(' · '),
-                style: BkText.bodySmall.copyWith(color: BkColors.tealLight),
+    final collections = ref.watch(collectionsProvider).value ?? const [];
+    final tags = ref.watch(tagsProvider).value ?? const [];
+    final notifier = ref.read(libraryFilterProvider.notifier);
+    final shelfTitle = filter.shelfId == null
+        ? null
+        : shelves.where((s) => s.id == filter.shelfId).firstOrNull?.title ??
+              'Shelf';
+    return SizedBox(
+      height: 44,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          if (shelfTitle != null)
+            Padding(
+              padding: const EdgeInsets.only(right: BkSpacing.s8),
+              child: KeyedSubtree(
+                key: LibraryScreen.clearFilterKey,
+                child: LibraryChip(
+                  label: shelfTitle,
+                  icon: Icons.close,
+                  selected: true,
+                  onTap: () => notifier.selectShelf(null),
+                ),
               ),
-              const SizedBox(width: BkSpacing.s8),
-              const Icon(Icons.close, size: 16, color: BkColors.tealLight),
-            ],
-          ),
-        ),
+            ),
+          for (final c in collections)
+            Padding(
+              padding: const EdgeInsets.only(right: BkSpacing.s8),
+              child: KeyedSubtree(
+                key: LibraryScreen.collectionChipKey(c.id),
+                child: LibraryChip(
+                  label: c.name,
+                  icon: Icons.collections_bookmark_outlined,
+                  selected: filter.collectionId == c.id,
+                  // One at a time: a collection replaces a tag.
+                  onTap: () {
+                    notifier.selectTag(null);
+                    notifier.selectCollection(
+                      filter.collectionId == c.id ? null : c.id,
+                    );
+                  },
+                ),
+              ),
+            ),
+          for (final t in tags)
+            Padding(
+              padding: const EdgeInsets.only(right: BkSpacing.s8),
+              child: KeyedSubtree(
+                key: LibraryScreen.tagChipKey(t.id),
+                child: LibraryChip(
+                  label: t.name,
+                  icon: Icons.sell_outlined,
+                  selected: filter.tagId == t.id,
+                  onTap: () {
+                    notifier.selectCollection(null);
+                    notifier.selectTag(filter.tagId == t.id ? null : t.id);
+                  },
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

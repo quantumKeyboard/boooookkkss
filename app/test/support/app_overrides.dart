@@ -26,6 +26,8 @@ List<Override> appTestOverrides({
     shelfCountsProvider.overrideWith((ref) => Stream.value(const [])),
     libraryEntriesProvider.overrideWith((ref) => Stream.value(const [])),
     watchedRootsProvider.overrideWith((ref) => Stream.value(const [])),
+    collectionsProvider.overrideWith((ref) => Stream.value(const [])),
+    tagsProvider.overrideWith((ref) => Stream.value(const [])),
     scanStatusProvider.overrideWith((ref) => Stream.value(null)),
   ],
   recentBooksProvider.overrideWith((ref) => Stream.value(recent)),
