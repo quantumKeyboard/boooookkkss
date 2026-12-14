@@ -1138,3 +1138,11 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   and colour for all of them in 56–252 ms each, including the MOBI-free EPUB/PDF copies of Man's Search for Meaning; the
   Game Theory PDF has no title metadata, so its title is the file name.
 - Flips: F-LIB-01 (shelves flat at any depth; SAF persisted grant on the emulator). F-LIB-02..06 were flipped by T407–T413.
+
+## 2026-12-14 · M4 gate (waiting for the owner's acceptance)
+- `bash scripts/verify.sh --full` OK (all unit tests, native 51/51, Windows integration incl. `library_test`); `flutter build windows`
+  (Release) OK; `flutter build apk --debug` OK; `flutter test integration_test -d emulator-5554` (BK_FIXTURES pushed): 9 pass, 5 skipped
+  (desktop-only), 0 fail. Emulator timings: library first paint 1.6 s, scan of 30 books 4.0 s (debug build, emulator under load),
+  rescan after a move 181 ms, P&P cached reopen 173 ms (debug) / 100 ms (profile).
+- Nothing flaky seen. Slow: the full gate takes ~15 min on this laptop (Windows debug builds of each integration file).
+- Owner checklist posted in the chat and in `harness/reviews/OWNER_TODO.md` ("From M4"). Not accepted yet: M4 stays open.
