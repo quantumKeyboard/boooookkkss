@@ -1295,3 +1295,32 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   so Thai exports lose their stray spaces; not blocking).
 - Verified: 7 snapshot/unit tests (`dart test` in packages/annotations); `verify.sh --changed` OK.
 - Decisions: frontmatter also has `format` (useful for Obsidian queries; the spec lists the minimum).
+
+## 2026-12-15 · T512 Manual Markdown export (Windows) and the export folder
+- Did: `export_target.dart`:
+  - `ExportTarget` (label, write); `DirectoryExportTarget` writes `<name>.tmp` then renames it, inside `Isolate.run`.
+  - `ExportFolder` (current, pick); `DesktopExportFolder` uses `file_selector.getDirectoryPath` and stores the path in
+    `annotations.exportFolder`.
+- Did: `exporter.dart`, `AnnotationExporter`:
+  - `exportBook` and `exportAll` (the second skips books with no annotations).
+  - File names are given in library order (addedAt, then id), so a book's name stays the same.
+  - Tags come from the library entries; markdown is rendered in `Isolate.run`.
+- Did: providers (`annotation_providers.dart`):
+  - `outlineLoaderProvider` opens each book once and caches its outline; a failure is not cached.
+    `bookOutlineProvider` uses it.
+  - Also new: `exportFolderProvider`, `annotationExporterProvider`.
+- Did: UI:
+  - `ExportFooter` in both Notes sheets (reader and book detail): **Export…**, the folder label, **Change folder**, and a
+    one-time status line ("Exported Emma.md" / "Export failed: …").
+  - Library › More › **Export notes…** exports every annotated book; a snack bar gives the count.
+- Did: `ReaderHarness.pump` takes `overrides`. No new dependency (`file_selector` was already in app; `annotations` is
+  the workspace package).
+- Verified:
+  - exporter unit tests (temp folder): frontmatter, quote, note, location; a re-export replaces the file and leaves no
+    `.tmp`; export-all writes 2 of 3 books with the author suffix; the folder is remembered.
+  - Widget tests: the reader sheet exports into a temp folder, and the picker is asked only once; Library's Export
+    notes… writes and reports.
+  - `verify.sh --changed` OK.
+- Not yet: the hand check on Windows (T515's run and the owner checklist).
+- Next session should know: in widget tests, a drift DB that streams were read from must be closed while pumping. A
+  plain `runAsync(db.close)` hangs (see library_screen_test).
