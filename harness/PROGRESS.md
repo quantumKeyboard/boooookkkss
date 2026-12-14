@@ -1157,3 +1157,14 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 
 ## 2026-12-15 · F-ENG-05 passes
 - The owner confirmed on the S25+ that an EPUB and a PDF both open on page 1 (the last step of F-ENG-05). `passes` flipped to true.
+
+## 2026-12-15 · T501 Domain: annotation types, range context and re-anchoring
+- Did: `packages/domain/lib/src/annotation.dart`: `AnnotationKind`, `HighlightColor`, `Annotation` (covers, touchesChapter,
+  isPoint, copyWith), `rangeWithContext` (quote capped at 1,000 units; bookmark quote = 64 units after the point; 32-unit
+  prefix/suffix; never splits a surrogate pair), `quoteMatches` (whitespace-insensitive), `reanchor`, `isTextSpace`
+  (same set as `lr_text_is_space`).
+- `reanchor`: whitespace-squeezed exact search; candidates scored by prefix/suffix agreement minus distance from the old
+  offset; edge whitespace of the quote given back; a range whose quote was capped keeps its old length.
+- Verified: `dart test` in packages/domain (97, incl. a 300-case property test: random text, edits before the range).
+- Decisions: the spec gained `touchesChapter` (used by the repo/reader to load ranges crossing a chapter).
+- Next session should know: re-anchoring is exact (no fuzzy match); a quote edited by the publisher is "orphaned".
