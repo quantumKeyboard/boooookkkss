@@ -1177,3 +1177,16 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: 6 new in-memory repo tests; data package 32 pass; `verify.sh --changed` OK.
 - Decisions: `updatedAt` is kept in `hlc` as a ms string (strictly increasing per repo) until Phase 8 replaces it.
 - Next session should know: `AppDatabase.close()` also closes the `changes` controller.
+
+## 2026-12-15 · T503 One-chapter fixture and chapter-text cache measurement
+- Did: `tool/make_fixtures.py one-chapter` → `fixtures/one-chapter.epub` (P&P's 17 spine items joined into one XHTML; no
+  images/ids/links; 286 KB; SHA-256 + expected.json entry; `check` OK). `lr_bench textcache <book>` measures the chapter-text
+  build, bytes per cached chapter, and the first/next `pageText` after layouts at 12/20/28 pt.
+- Measured (Windows Release, one-chapter.epub, 400×700 pt): layout 113 ms (697 pages); chapter text 733,191 units, build
+  312 ms, ≤ 4.4 MB cached; first pageText after a layout (the counting pass, doc mutex held) 202 ms @16, 194 @12,
+  214 @20, 263 @28; next page 0.3–0.7 ms; relayout 68–70 ms. Peak working set 98.7 MB during the build (transient).
+- Verified: `verify.sh --native` 51/51; reader_ffi tests 65 pass with the new fixture present.
+- Decisions: none taken: the MB cap is the owner's (OWNER_TODO "From M5", recommendation 24 MB + keep the count cap);
+  T516 is blocked on it.
+- Next session should know: the ~0.2 s counting pass happens on the first pageText after each relayout of a one-chapter
+  book; highlights/selection reuse the page text the views already fetch, so they add nothing to it.
