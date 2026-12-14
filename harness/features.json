@@ -297,7 +297,7 @@
       "acceptance": [
         "select text \u2192 highlight with colour; add note; both survive reopen"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-ANN-02",
@@ -306,7 +306,7 @@
       "acceptance": [
         "highlights stay on the same text after changing font size and margins"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-ANN-03",
@@ -315,7 +315,7 @@
       "acceptance": [
         "add/remove bookmark; list jumps to it"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-ANN-04",
@@ -325,7 +325,7 @@
         "manual export writes one .md per book with frontmatter, quotes, notes, locations",
         "auto-sync folder updates within 5 s of a change"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-VOC-01",

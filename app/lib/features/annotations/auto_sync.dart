@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:data/data.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../reader/reader_providers.dart';
@@ -92,3 +93,16 @@ final annotationAutoSyncProvider = FutureProvider<void>((ref) async {
   );
   ref.onDispose(sync.dispose);
 });
+
+/// Keeps [annotationAutoSyncProvider] running under every route (the reader is outside the shell). Wraps the app.
+class AutoSyncHost extends ConsumerWidget {
+  const AutoSyncHost({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(annotationAutoSyncProvider);
+    return child;
+  }
+}
