@@ -11,6 +11,7 @@ import 'package:reader_ffi/reader_ffi.dart';
 import 'reader_controller.dart';
 import 'reader_header.dart';
 import 'reader_sheet.dart';
+import 'toc_sheet.dart';
 import 'reader_providers.dart';
 import 'reader_style.dart';
 import 'paged_reader_view.dart';
@@ -105,8 +106,33 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
   /// `A` hides the sheet while the header stays; showing the chrome again brings it back.
   var _sheetHidden = false;
 
-  /// Contents, search and go-to (T315, T316) add themselves here.
-  List<ReaderSheetAction> get _sheetActions => const [];
+  /// Contents, search and go-to.
+  List<ReaderSheetAction> get _sheetActions => [
+    (label: 'Contents', key: const Key('sheet.contents'), onTap: _openToc),
+  ];
+
+  Future<void> _openToc() async {
+    final items = await _controller.outline();
+    if (!mounted) return;
+    final state = widget.state;
+    final picked = await showReaderSheet<OutlineItem>(
+      context,
+      state.prefs.theme,
+      TocSheet(
+        items: items,
+        position: ref
+            .read(readerControllerProvider(widget.bookId))
+            .value!
+            .position,
+        theme: state.prefs.theme,
+        onSelected: (item) => Navigator.of(context).pop(item),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    _controller
+      ..goTo(picked.target)
+      ..hideChrome();
+  }
 
   @override
   void didUpdateWidget(ReaderBody oldWidget) {

@@ -226,6 +226,15 @@ static int run(const char* path, float w, float h, float font) {
          now_ms() - t0, (long long)total_len, (int)longest, (int)longest_len);
   print_mem("after_chapter_lengths");
 
+  /* The table of contents (once, then again: what a second open of the TOC costs). */
+  for (int i = 0; i < 2; i++) {
+    double o0 = now_ms();
+    lr_outline o;
+    if (lr_outline_get(doc, &o) != LR_OK) die("lr_outline_get");
+    printf("outline%s_ms=%.1f\noutline_entries=%d\n", i ? "_again" : "", now_ms() - o0, (int)o.count);
+    lr_free_outline(&o);
+  }
+
   /* Anchor -> position for one chapter: page text of every page of the longest chapter. In tall mode this is
    * one page: the glyph y of an offset IS its scroll position, and the lowest glyph is the chapter's height. */
   int32_t lfirst = first_page_of(doc, longest);

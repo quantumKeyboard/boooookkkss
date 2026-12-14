@@ -3,7 +3,7 @@ id: 315
 title: "Table of contents"
 phase: 3
 type: feature
-status: todo
+status: done
 labels: [reader]
 milestone: M3
 blocked_by: [310]
@@ -20,9 +20,9 @@ TOC sheet that jumps to a chapter.
 - docs/modules/reader_ffi.md (outline)
 
 ## Tasks
-- [ ] TOC sheet (levels indented, current chapter marked), `outline(bookId:)` off the UI isolate, loaded once per open.
-- [ ] Tap → `goTo(target)`.
-- [ ] Measure the outline time for P&P; if > 300 ms in Release, group entries by (chapter, page) in libreader (contract proposal first if the header changes).
+- [x] TOC sheet (levels indented, current chapter marked), `outline(bookId:)` off the UI isolate, loaded once per open.
+- [x] Tap → `goTo(target)`.
+- [x] Measure the outline time for P&P; if > 300 ms in Release, group entries by (chapter, page) in libreader (contract proposal first if the header changes).
 
 ## Acceptance
 - Test: tapping an entry puts its anchor at the top.

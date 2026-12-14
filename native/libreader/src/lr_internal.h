@@ -166,6 +166,13 @@ fz_document* lr_text_reference(lr_doc* doc);
  * page and `page` is ignored). When nothing is drawn at or below `y` there: the length of the chapter text up to the
  * end of that page (the chapter length on its last page). Throws. */
 int lr_text_offset_at(lr_doc* doc, fz_document* src, int chapter, int page, float y);
+/* Reflowable: the chapter-text length before each of pages 0..pages-1 of `chapter` in `src`, and whether any
+ * content precedes it, in one walk (pages-1 pages extracted). Throws. */
+void lr_text_page_prefixes(lr_doc* doc, fz_document* src, int chapter, int pages, int* len, unsigned char* started);
+/* Reflowable: lr_text_offset_at for each of the `n` ascending `ys` on `page`, given the page's prefix (from
+ * lr_text_page_prefixes), in one extraction of the page. Throws. */
+void lr_text_offsets_in_page(lr_doc* doc, fz_document* src, int chapter, int page, const float* ys, int n,
+                             int prefix_len, int prefix_started, int* out);
 
 /* Takes a reference for a render job of `page`: LR_E_ARG if the document is closed, LR_E_RANGE if the page is
  * outside the current layout. Takes only doc->state, so it never waits for MuPDF work. */

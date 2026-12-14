@@ -853,3 +853,20 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Decisions: Ctrl+wheel zooms without the pointer-signal resolver (the list registers first and would win).
 - Next session should know: integration tests write their own temp app-support dir; the PDF is generated in the test (no new
   fixture).
+
+## 2026-12-14 · T315 Table of contents
+- Did: `toc_sheet.dart` `TocSheet` (reader theme surface, levels indented 16/level, current entry = last target ≤ position,
+  bold + dot, list opens near it) shown modally by `showReaderSheet` (≤ 640 wide, ≤ 80 % tall); "Contents" in the reader
+  sheet's action row; tap → `goTo(target)` + chrome hidden. `ReaderController.outline()` memoises the outline per open.
+  libreader (`lr_find.c`, `lr_text.c`, no header change): `lr_outline_get` resolves every link first, then computes offsets
+  grouped by chapter and page — one walk of each chapter's text before the last targeted page, and one extraction per targeted
+  page for all its entries (sink "marks" record where each y would stop without stopping). Previously each entry re-extracted
+  its chapter's (tall) reference page from the start. `lr_bench` prints `outline_ms`.
+- Verified: P&P outline (63 entries) 2242 ms debug / 801 ms profile before → **295 ms profile** (Windows, `flutter drive
+  --profile`), Release bench 765 → **207 ms**. New native test `outline_targets_headings_in_epubs` (P&P 63/63, Alice 16/16
+  entries land on their heading); its printed targets are byte-identical between the old and new code (79 entries). Native
+  suite 49/49. `toc_test.dart` (current entry; tap puts chapter 3 at the top); `integration_test/toc_test.dart` (P&P: entry 12
+  "CHAPTER XII." → position == its anchor).
+- Decisions: the outline is not prefetched at open (it holds the document mutex ~0.3 s and would delay the first tiles).
+- Next session should know: `test_driver/integration_test.dart` exists for profile runs:
+  `flutter drive --profile -d windows --driver=test_driver/integration_test.dart --target=integration_test/<file>.dart`.

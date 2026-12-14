@@ -80,6 +80,9 @@ typedef struct {
   int         stop;     /* ignore everything from the first character whose centre is at or below stop_y */
   float       stop_y;
   int         stopped;
+  const float* marks;   /* ascending ys: where each would stop, recorded in mark_out without stopping */
+  int*        mark_out; /* the offset a stop there gives (len, +1 for a pending separator), -1 before any text */
+  int         mark_count, mark_next;
 } sink;
 
 static void sink_drop(sink* s) {
@@ -130,6 +133,8 @@ static void sink_char(sink* s, int c, fz_rect box) {
     sink_break(s, SEP_SPACE);
     return;
   }
+  while (s->mark_next < s->mark_count && 0.5f * (box.y0 + box.y1) >= s->marks[s->mark_next])
+    s->mark_out[s->mark_next++] = s->started ? s->len + (s->pending != SEP_NONE ? 1 : 0) : -1;
   if (s->stop && (s->stopped || (s->stopped = 0.5f * (box.y0 + box.y1) >= s->stop_y))) return;
   if (s->mode == SINK_CHAPTER && s->started && s->pending != SEP_NONE)
     push_unit(s, s->pending == SEP_LINE ? '\n' : ' ', box, 0);
@@ -410,6 +415,47 @@ int lr_text_offset_at(lr_doc* doc, fz_document* src, int chapter, int page, floa
     fz_rethrow(ctx);
   /* The text walked so far is a prefix of the chapter text; the character we stopped at follows its separator. */
   return s.len + (s.stopped && s.started && s.pending != SEP_NONE ? 1 : 0);
+}
+
+void lr_text_page_prefixes(lr_doc* doc, fz_document* src, int chapter, int pages, int* len, unsigned char* started) {
+  fz_context* ctx = doc->ctx;
+  sink s = {ctx, SINK_CHAPTER};
+  fz_var(s);
+  fz_try(ctx) {
+    for (int i = 0; i < pages; i++) {
+      len[i] = s.len;
+      started[i] = (unsigned char)s.started;
+      if (i + 1 < pages) walk_loaded_page(ctx, src, 1, chapter, i, &s);
+    }
+  }
+  fz_always(ctx)
+    sink_drop(&s);
+  fz_catch(ctx)
+    fz_rethrow(ctx);
+}
+
+void lr_text_offsets_in_page(lr_doc* doc, fz_document* src, int chapter, int page, const float* ys, int n,
+                             int prefix_len, int prefix_started, int* out) {
+  fz_context* ctx = doc->ctx;
+  sink s = {ctx, SINK_CHAPTER};
+  s.marks = ys;
+  s.mark_out = out;
+  s.mark_count = n;
+  fz_var(s);
+  fz_try(ctx)
+    walk_loaded_page(ctx, src, 1, chapter, page, &s);
+  fz_always(ctx)
+    sink_drop(&s);
+  fz_catch(ctx)
+    fz_rethrow(ctx);
+  /* As lr_text_offset_at walking the prefix first: the page's first character follows a separator when text came
+   * before it; a y below everything on the page gives the end of the text so far (the prefix, on a page that shows
+   * nothing). */
+  int lead = prefix_len + (prefix_started ? 1 : 0);
+  for (int i = 0; i < n; i++) {
+    if (i < s.mark_next) out[i] = out[i] < 0 ? lead : lead + out[i];
+    else out[i] = s.started ? lead + s.len : prefix_len;
+  }
 }
 
 /* ---------- API ---------- */

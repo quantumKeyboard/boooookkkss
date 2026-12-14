@@ -2288,6 +2288,37 @@ static lr_outline checked_outline(lr_doc* doc, const char* name) {
   return o;
 }
 
+/* Every entry of the EPUB fixtures' outlines lands on its heading: the text at the target starts like the title
+ * ("CHAPTER XII." over "Chapter XII."). Prints every target, so a change in how targets are computed shows up. */
+static void outline_targets_headings_in_epubs(void) {
+  init_or_die();
+  const char* files[] = {"pride-and-prejudice.epub", "alice-in-wonderland.epub"};
+  for (int f = 0; f < 2; f++) {
+    lr_doc* doc = NULL;
+    CHECK_STATUS(lr_doc_open(fixture(files[f]), &doc), LR_OK);
+    if (!doc) continue;
+    lr_outline o = checked_outline(doc, files[f]);
+    int headings = 0;
+    for (int32_t i = 0; i < o.count; i++) {
+      const lr_outline_item* it = &o.items[i];
+      int32_t units = 0; /* the title's length in UTF-16 units (no astral characters in these titles) */
+      for (const unsigned char* c = (const unsigned char*)it->title; *c; c++) units += (*c & 0xC0) != 0x80;
+      char* at = text_at(doc, it->chapter, it->offset, units);
+      int same = loosely_equal(at, it->title);
+      headings += same;
+      printf("  %s %d: \"%s\" -> %d:%d \"%s\"%s\n", files[f], (int)i, it->title, (int)it->chapter, (int)it->offset, at,
+             same ? "" : " (differs)");
+      free(at);
+    }
+    printf("  %s: %d of %d entries on their heading\n", files[f], headings, (int)o.count);
+    CHECK(o.count > 10 && headings == o.count);
+    lr_free_outline(&o);
+    lr_doc_close(doc);
+  }
+  lr_shutdown();
+  check_all_released();
+}
+
 static void outline_validates_arguments(void) {
   init_or_die();
   lr_doc* doc = NULL;
@@ -2668,6 +2699,7 @@ static const test_case k_cases[] = {
   {"chapter_text_is_stable_across_layouts", chapter_text_is_stable_across_layouts},
   {"outline_validates_arguments", outline_validates_arguments},
   {"outline_of_fixtures", outline_of_fixtures},
+  {"outline_targets_headings_in_epubs", outline_targets_headings_in_epubs},
   {"outline_of_a_pdf_targets_mid_page", outline_of_a_pdf_targets_mid_page},
   {"outline_of_an_epub_is_stable_across_layouts", outline_of_an_epub_is_stable_across_layouts},
   {"search_validates_arguments", search_validates_arguments},

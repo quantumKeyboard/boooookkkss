@@ -27,9 +27,12 @@
 
 /* ---------- outline ---------- */
 
+/* While the tree is walked, an item's `offset` holds its target page and `ys[i]` the y on it; the offsets are
+ * computed afterwards, grouped by chapter, so each chapter's text before its pages is walked once. */
 typedef struct {
   fz_context*      ctx;
   lr_outline_item* items;
+  float*           ys;
   int              count, cap;
 } item_list;
 
@@ -44,6 +47,9 @@ static void items_push(item_list* a, int level, const char* title) {
     lr_outline_item* items = (lr_outline_item*)realloc(a->items, (size_t)grown * sizeof *items);
     if (!items) fz_throw(ctx, FZ_ERROR_SYSTEM, "out of memory (outline)");
     a->items = items;
+    float* ys = (float*)realloc(a->ys, (size_t)grown * sizeof *ys);
+    if (!ys) fz_throw(ctx, FZ_ERROR_SYSTEM, "out of memory (outline)");
+    a->ys = ys;
     a->cap = grown;
   }
   size_t n = title ? strlen(title) : 0;
@@ -51,12 +57,14 @@ static void items_push(item_list* a, int level, const char* title) {
   if (!copy) fz_throw(ctx, FZ_ERROR_SYSTEM, "out of memory (outline title)");
   if (n) memcpy(copy, title, n);
   copy[n] = '\0';
+  a->ys[a->count] = -FLT_MAX;
   a->items[a->count++] = (lr_outline_item){level, copy, -1, -1};
 }
 
-/* Resolves `uri` to a chapter and chapter-text offset; 0 when it points nowhere in this book. Throws only for
- * system errors (out of memory); a link MuPDF cannot follow counts as no target. */
-static int resolve_target(lr_doc* doc, fz_document* src, const char* uri, int* out_chapter, int* out_offset) {
+/* Resolves `uri` to a chapter, a page in it (reflowable) and a y; 0 when it points nowhere in this book. Throws
+ * only for system errors (out of memory); a link MuPDF cannot follow counts as no target. */
+static int resolve_target(lr_doc* doc, fz_document* src, const char* uri, int* out_chapter, int* out_page,
+                          float* out_y) {
   fz_context* ctx = doc->ctx;
   if (!uri || !*uri || fz_is_external_link(ctx, uri)) return 0;
   int found = 0;
@@ -75,7 +83,8 @@ static int resolve_target(lr_doc* doc, fz_document* src, const char* uri, int* o
     }
     if (chapter >= 0 && chapter < doc->chapter_count) {
       *out_chapter = chapter;
-      *out_offset = lr_text_offset_at(doc, src, chapter, page, isfinite(y) ? y : -FLT_MAX);
+      *out_page = page;
+      *out_y = isfinite(y) ? y : -FLT_MAX;
       found = 1;
     }
   }
@@ -91,10 +100,12 @@ static void walk_outline(lr_doc* doc, fz_document* src, fz_outline* node, int le
   for (; node; node = node->next) {
     int at = a->count;
     items_push(a, level, node->title);
-    int chapter = -1, offset = -1;
-    if (resolve_target(doc, src, node->uri, &chapter, &offset)) {
+    int chapter = -1, page = -1;
+    float y = -FLT_MAX;
+    if (resolve_target(doc, src, node->uri, &chapter, &page, &y)) {
       a->items[at].chapter = chapter;
-      a->items[at].offset = offset;
+      a->items[at].offset = page;
+      a->ys[at] = y;
     }
     if (node->down && level + 1 < LR_OUTLINE_DEPTH) walk_outline(doc, src, node->down, level + 1, a);
     if (a->items[at].chapter >= 0) continue;
@@ -104,11 +115,86 @@ static void walk_outline(lr_doc* doc, fz_document* src, fz_outline* node, int le
     if (i < a->count) {
       a->items[at].chapter = a->items[i].chapter;
       a->items[at].offset = a->items[i].offset;
+      a->ys[at] = a->ys[i];
     } else {
       items_free(a->items, at, a->count);
       a->count = at;
     }
   }
+}
+
+static int by_y(const void* a, const void* b) {
+  float ya = *(const float*)a, yb = *(const float*)b;
+  return (ya > yb) - (ya < yb);
+}
+
+/* Turns every item's (page, y) into a chapter-text offset. Reflowable: grouped by chapter and page, so each
+ * chapter's text before the last page any entry targets is walked once, and each targeted page is extracted once
+ * for all its entries (a chapter of the reference layout is often one tall page with many headings). Throws. */
+static void compute_offsets(lr_doc* doc, fz_document* src, item_list* a) {
+  fz_context* ctx = doc->ctx;
+  if (a->count == 0) return;
+  if (!doc->reflowable) {
+    for (int i = 0; i < a->count; i++)
+      a->items[i].offset = lr_text_offset_at(doc, src, a->items[i].chapter, 0, a->ys[i]);
+    return;
+  }
+  /* `pages` keeps each item's target page while `items[].offset` is overwritten. */
+  int* pages = fz_malloc_array(ctx, (size_t)a->count, int);
+  unsigned char* done = NULL;
+  int* len = NULL;
+  unsigned char* started = NULL;
+  float* ys = NULL;
+  int* out = NULL;
+  fz_var(done);
+  fz_var(len);
+  fz_var(started);
+  fz_var(ys);
+  fz_var(out);
+  fz_try(ctx) {
+    for (int i = 0; i < a->count; i++) pages[i] = a->items[i].offset;
+    done = fz_calloc(ctx, (size_t)a->count, 1);
+    ys = fz_malloc_array(ctx, (size_t)a->count, float);
+    out = fz_malloc_array(ctx, (size_t)a->count, int);
+    for (int i = 0; i < a->count; i++) {
+      if (done[i]) continue;
+      int chapter = a->items[i].chapter, last = 0;
+      for (int j = i; j < a->count; j++)
+        if (a->items[j].chapter == chapter && pages[j] > last) last = pages[j];
+      len = fz_malloc_array(ctx, (size_t)last + 1, int);
+      started = fz_malloc(ctx, (size_t)last + 1);
+      lr_text_page_prefixes(doc, src, chapter, last + 1, len, started);
+      for (int j = i; j < a->count; j++) {
+        if (done[j] || a->items[j].chapter != chapter) continue;
+        int page = pages[j], n = 0;
+        for (int k = j; k < a->count; k++)
+          if (!done[k] && a->items[k].chapter == chapter && pages[k] == page) ys[n++] = a->ys[k];
+        qsort(ys, (size_t)n, sizeof *ys, by_y);
+        lr_text_offsets_in_page(doc, src, chapter, page, ys, n, len[page], started[page], out);
+        for (int k = j; k < a->count; k++) {
+          if (done[k] || a->items[k].chapter != chapter || pages[k] != page) continue;
+          int m = 0;
+          while (m + 1 < n && ys[m] < a->ys[k]) m++;
+          a->items[k].offset = out[m];
+          done[k] = 1;
+        }
+      }
+      fz_free(ctx, len);
+      fz_free(ctx, started);
+      len = NULL;
+      started = NULL;
+    }
+  }
+  fz_always(ctx) {
+    fz_free(ctx, len);
+    fz_free(ctx, started);
+    fz_free(ctx, ys);
+    fz_free(ctx, out);
+    fz_free(ctx, done);
+    fz_free(ctx, pages);
+  }
+  fz_catch(ctx)
+    fz_rethrow(ctx);
 }
 
 LR_API lr_status lr_outline_get(lr_doc* doc, lr_outline* out) {
@@ -119,7 +205,7 @@ LR_API lr_status lr_outline_get(lr_doc* doc, lr_outline* out) {
   lr_mutex_lock(doc->mutex);
   fz_context* ctx = doc->ctx;
   lr_status status = LR_OK;
-  item_list a = {ctx, NULL, 0, 0};
+  item_list a = {ctx, NULL, NULL, 0, 0};
   fz_outline* outline = NULL;
   fz_var(a);
   fz_var(outline);
@@ -127,6 +213,7 @@ LR_API lr_status lr_outline_get(lr_doc* doc, lr_outline* out) {
     fz_document* src = doc->reflowable ? lr_text_reference(doc) : doc->fz;
     outline = fz_load_outline(ctx, src);
     walk_outline(doc, src, outline, 0, &a);
+    compute_offsets(doc, src, &a);
   }
   fz_always(ctx)
     fz_drop_outline(ctx, outline);
@@ -138,6 +225,7 @@ LR_API lr_status lr_outline_get(lr_doc* doc, lr_outline* out) {
     status = lr_fail_caught(ctx, LR_E_INTERNAL, "lr_outline_get");
   }
   lr_mutex_unlock(doc->mutex);
+  free(a.ys);
   if (status != LR_OK) return status;
   if (a.count == 0) {
     free(a.items);

@@ -326,6 +326,15 @@ class ReaderController extends AsyncNotifier<ReaderState> {
     if (relayout) await _relayout(l.viewport, prefs);
   }
 
+  Future<List<OutlineItem>>? _outline;
+
+  /// The book's table of contents, read once per open (off the UI isolate).
+  Future<List<OutlineItem>> outline() {
+    final s = _current;
+    if (s == null) return Future.value(const []);
+    return _outline ??= s.doc.outline(bookId: bookId);
+  }
+
   void toggleChrome() {
     final s = _current;
     if (s == null) return;
