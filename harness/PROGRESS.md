@@ -1242,3 +1242,17 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   T506 had been committed with that test red; from here on the close-out checks verify's exit status.
 - Next session should know: F-ANN-01 ("both survive reopen") is covered by widget tests; flipped after T515's
   integration test on the real engine.
+
+## 2026-12-15 · T508 Anchors survive relayout: verification, re-anchoring and the relayout matrix
+- Did: `packages/reader_ffi/test/relayout_anchor_test.dart` (real engine): three 60-unit ranges at 10/50/90 % of a chapter
+  must be spelled exactly by the glyphs of their pages in 4 layouts (12 pt/16 margin/Ink, 18/44/Paper, 26/16/Paper,
+  26/44/Ink; CSS of toUserCss's shape) on P&P chapter 8, `one-chapter.epub` and `text-outline.pdf`; the quotes stay the
+  same. App: `annotation_verifier.dart`: `AnnotationVerifier.ensure(chapter, annotations)` runs once per chapter per open
+  (from `AnnotatedPage`): compares each quote with the text at its offsets (one windowed `chapterTextRange` each); a
+  mismatch → `reanchor` in the chapter, then ±1 → written back; not found → `orphanedAnnotationsProvider` (kept unchanged).
+- Verified: engine matrix 3/3 (3 s, Release lib); verifier unit test; widget test (moved "world" 0..5 → 6..11, "zebra"
+  orphaned and unchanged, a correct one not rewritten); `verify.sh --changed` OK.
+- Decisions: orphaned is per open (no column); the lists show it (T510).
+- Next session should know: seeding several annotations inside ONE `tester.runAsync` hung the widget test for good
+  (drift's stream updates vs the fake zone); seed one write per `runAsync`. Use `--timeout` / `timeout` when running a new
+  widget test. F-ANN-02 is flipped after T515 (the app-level check on the real engine).
