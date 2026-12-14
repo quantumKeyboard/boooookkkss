@@ -8,13 +8,13 @@ abstract classes / headers) *before* it is implemented. An agent working on modu
 |---|---|---|
 | [libreader](libreader.md) | FINAL | 0–1 |
 | [reader_ffi](reader_ffi.md) | FINAL | 1 |
-| [domain](domain.md) | FINAL (core + Phase 3–4 types) | 1–4 |
+| [domain](domain.md) | FINAL (core + Phase 3–5 types) | 1–5 |
 | [design_system](design_system.md) | FINAL | 2 |
-| [data](data.md) | FINAL (Phase 3–4 repos) | 3–4 |
+| [data](data.md) | FINAL (Phase 3–5 repos) | 3–5 |
 | [reader](reader.md) | FINAL | 3 |
 | [indexer](indexer.md) | FINAL | 4 |
 | [library](library.md) | FINAL | 4 |
-| [annotations](annotations.md) | DRAFT | 5 |
+| [annotations](annotations.md) | FINAL | 5 |
 | [dictionary](dictionary.md) | DRAFT | 6 |
 | [stats](stats.md) | DRAFT | 7 |
 | [sync](sync.md) | DRAFT | 8 |
