@@ -117,6 +117,22 @@ String readerSignature(ReaderPrefs prefs, Size viewport) => layoutSignature(
   themeCss: prefs.userCssAt(viewport.width),
 );
 
+/// Where the next open of a book starts instead of its saved position (a highlight picked on the book detail
+/// screen). Read once and cleared by the controller. Not auto-disposed: it is set before the reader exists.
+final readerStartProvider =
+    NotifierProvider.family<ReaderStart, Anchor?, String>(ReaderStart.new);
+
+class ReaderStart extends Notifier<Anchor?> {
+  ReaderStart(this.bookId);
+
+  final String bookId;
+
+  @override
+  Anchor? build() => null;
+
+  void set(Anchor? at) => state = at;
+}
+
 final readerControllerProvider = AsyncNotifierProvider.autoDispose
     .family<ReaderController, ReaderState, String>(ReaderController.new);
 
@@ -137,7 +153,11 @@ class ReaderController extends AsyncNotifier<ReaderState> {
     final prefs = await _loadPrefs(db.settings);
     final saved = await db.progress.get(bookId);
     _saved = saved?.anchor;
-    _position = saved?.anchor;
+    final override = ref.read(readerStartProvider(bookId));
+    if (override != null) {
+      ref.read(readerStartProvider(bookId).notifier).set(null);
+    }
+    _position = override ?? saved?.anchor;
     _lifecycle = AppLifecycleListener(
       onPause: () => unawaited(flushPosition()),
       onHide: () => unawaited(flushPosition()),
@@ -146,8 +166,7 @@ class ReaderController extends AsyncNotifier<ReaderState> {
       _lifecycle?.dispose();
       unawaited(flushPosition()); // closing the reader
     });
-    final start =
-        saved?.anchor ?? Anchor(bookId: bookId, chapter: 0, offset: 0);
+    final start = _position ?? Anchor(bookId: bookId, chapter: 0, offset: 0);
     return ReaderState(
       book: opened.book,
       doc: opened.doc,

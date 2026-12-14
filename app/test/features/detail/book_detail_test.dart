@@ -1,9 +1,12 @@
+import 'package:boooookkkss/features/annotations/annotation_providers.dart';
 import 'package:boooookkkss/features/detail/book_detail_screen.dart';
 import 'package:boooookkkss/features/library/library_screen.dart';
+import 'package:boooookkkss/features/reader/reader_controller.dart';
 import 'package:boooookkkss/features/reader/reader_screen.dart';
 import 'package:design_system/testing.dart';
 import 'package:domain/domain.dart' hide Rect;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -186,5 +189,55 @@ void main() {
       find.byType(BookDetailScreen),
       matchesGoldenFile('goldens/detail_desktop.png'),
     );
+  });
+
+  testWidgets('Highlights opens the book highlights; a pick opens the reader '
+      'there', (tester) async {
+    final at = Anchor(bookId: emma.book.id, chapter: 2, offset: 40);
+    final hl = Annotation(
+      id: 'h1',
+      bookId: emma.book.id,
+      kind: AnnotationKind.highlight,
+      range: TextRange(
+        start: at,
+        end: Anchor(bookId: emma.book.id, chapter: 2, offset: 50),
+        quote: 'a fine quote',
+      ),
+      color: HighlightColor.green,
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+    );
+    await pump(
+      tester,
+      tall: true,
+      extra: [
+        bookAnnotationsProvider.overrideWith((ref, id) => Stream.value([hl])),
+        bookOutlineProvider.overrideWith(
+          (ref, id) async => (
+            outline: [
+              OutlineItem(
+                level: 0,
+                title: 'Chapter Three',
+                target: Anchor(bookId: id, chapter: 2, offset: 0),
+              ),
+            ],
+            fixedLayout: false,
+          ),
+        ),
+      ],
+    );
+    expect(find.byKey(const Key('detail.notes')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('detail.highlights')));
+    await tester.pumpAndSettle();
+    expect(find.text('a fine quote'), findsOneWidget);
+    expect(find.text('Chapter Three'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ann.row.h1')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(ReaderScreen), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ReaderScreen)),
+    );
+    expect(container.read(readerStartProvider(emma.book.id)), at);
   });
 }

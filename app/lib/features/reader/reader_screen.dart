@@ -9,6 +9,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:reader_ffi/reader_ffi.dart';
 
 import '../annotations/annotation_actions.dart';
+import '../annotations/annotation_providers.dart';
+import '../annotations/annotation_verifier.dart';
+import '../annotations/annotations_sheet.dart';
 import '../annotations/note_sheet.dart';
 import '../annotations/selection.dart';
 import '../annotations/selection_toolbar.dart';
@@ -208,6 +211,11 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
       key: const Key('sheet.bookmark'),
       onTap: () => unawaited(_toggleBookmark()),
     ),
+    (
+      label: 'Notes',
+      key: const Key('sheet.annotations'),
+      onTap: () => unawaited(_openAnnotations()),
+    ),
     (label: 'Contents', key: const Key('sheet.contents'), onTap: _openToc),
     (label: 'Search', key: const Key('sheet.search'), onTap: _openSearch),
     (label: 'Go to', key: const Key('sheet.goto'), onTap: _openGoTo),
@@ -253,6 +261,33 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
     if (page != null) await _controller.goToPage(page);
     if (pct != null) await _controller.goToPercent(pct);
     _controller.hideChrome();
+  }
+
+  /// The book's highlights, notes and bookmarks; a pick goes there.
+  Future<void> _openAnnotations() async {
+    final outline = await _controller.outline();
+    if (!mounted) return;
+    final state = widget.state;
+    final picked = await showReaderSheet<Annotation>(
+      context,
+      state.prefs.theme,
+      Consumer(
+        builder: (context, ref, _) => AnnotationsSheet(
+          theme: state.prefs.theme,
+          annotations:
+              ref.watch(bookAnnotationsProvider(widget.bookId)).value ??
+              const [],
+          orphaned: ref.watch(orphanedAnnotationsProvider(widget.bookId)),
+          outline: outline,
+          fixedLayout: !state.info.reflowable,
+          onSelected: (a) => Navigator.of(context).pop(a),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    _controller
+      ..goTo(picked.range.start)
+      ..hideChrome();
   }
 
   Future<void> _openToc() async {

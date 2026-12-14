@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
@@ -10,6 +12,8 @@ import '../../shell/form_factor.dart';
 import '../library/library_cover.dart';
 import '../library/library_providers.dart';
 import '../library/organise.dart';
+import '../annotations/annotations_sheet.dart' show AnnotationFilter;
+import '../annotations/book_annotations.dart';
 import '../reader/reader_screen.dart';
 
 /// Route of the detail screen of [bookId].
@@ -255,8 +259,30 @@ class _Detail extends ConsumerWidget {
             style: BkText.bodySmall.copyWith(color: BkColors.textLo),
           ),
           const OrnamentDivider(icon: OrnamentIcon.openBook),
-          const _LinkRow('Notes', last: false),
-          const _LinkRow('Highlights', last: false),
+          _LinkRow(
+            'Notes',
+            key: const Key('detail.notes'),
+            last: false,
+            onTap: () => unawaited(
+              showBookAnnotations(
+                context,
+                book.id,
+                filter: AnnotationFilter.notes,
+              ),
+            ),
+          ),
+          _LinkRow(
+            'Highlights',
+            key: const Key('detail.highlights'),
+            last: false,
+            onTap: () => unawaited(
+              showBookAnnotations(
+                context,
+                book.id,
+                filter: AnnotationFilter.highlights,
+              ),
+            ),
+          ),
           const _LinkRow('Vocab from this book', last: true),
         ],
       ),
@@ -354,39 +380,47 @@ class _ContinueButton extends StatelessWidget {
   }
 }
 
-/// A row that leads to a later phase's screen: disabled until then.
+/// A link row; one without [onTap] leads to a later phase's screen and is disabled until then.
 class _LinkRow extends StatelessWidget {
-  const _LinkRow(this.label, {required this.last});
+  const _LinkRow(this.label, {super.key, required this.last, this.onTap});
 
   final String label;
   final bool last;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    final color = enabled ? BkColors.textHi : BkColors.textLo;
     return Semantics(
-      enabled: false,
+      enabled: enabled,
+      button: enabled,
       label: label,
       child: ExcludeSemantics(
-        child: Container(
-          height: 56,
-          decoration: BoxDecoration(
-            border: last
-                ? null
-                : const Border(bottom: BorderSide(color: BkColors.line)),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: BkText.body.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: BkColors.textLo,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            height: 56,
+            decoration: BoxDecoration(
+              border: last
+                  ? null
+                  : const Border(bottom: BorderSide(color: BkColors.line)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: BkText.body.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: color,
+                    ),
                   ),
                 ),
-              ),
-              const Icon(Icons.chevron_right, size: 22, color: BkColors.textLo),
-            ],
+                Icon(Icons.chevron_right, size: 22, color: BkColors.textLo),
+              ],
+            ),
           ),
         ),
       ),

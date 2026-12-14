@@ -19,3 +19,26 @@ final bookAnnotationsProvider = StreamProvider.autoDispose
       final db = await ref.watch(appDatabaseProvider.future);
       yield* db.annotations.watchBook(bookId);
     });
+
+/// A book's outline and whether it is fixed-layout, for location labels outside the reader (opens the book briefly).
+final bookOutlineProvider = FutureProvider.autoDispose
+    .family<({List<OutlineItem> outline, bool fixedLayout}), String>((
+      ref,
+      bookId,
+    ) async {
+      final db = await ref.watch(appDatabaseProvider.future);
+      final engine = await ref.watch(readerEngineProvider.future);
+      final path = await db.books.localPath(bookId);
+      if (path == null) {
+        return (outline: const <OutlineItem>[], fixedLayout: false);
+      }
+      final doc = await engine.open(path);
+      try {
+        return (
+          outline: await doc.outline(bookId: bookId),
+          fixedLayout: !doc.info.reflowable,
+        );
+      } finally {
+        await doc.close();
+      }
+    });
