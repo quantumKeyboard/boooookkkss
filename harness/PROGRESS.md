@@ -702,3 +702,14 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Next session should know: regenerate with `dart run build_runner build` (in packages/data); after a schema change bump
   `schemaVersion`, run `dart run drift_dev make-migrations` and `schema generate`. sqlite3's hook may download a prebuilt SQLite
   at Flutter build time (check `flutter build apk` in T306). Repos are T305; `AppDatabase` has no repo getters yet.
+
+## 2026-12-14 · T305 data: Books, Progress, Settings, LayoutCache repos
+- Did: `packages/data/lib/src/repos_impl.dart`: drift implementations; `AppDatabase.books/progress/settings/layoutCache`.
+  `ensureOpened` is one transaction (select by hash → insert UUIDv7 row or update lastOpenedAt/title/author, upsert book_files).
+  `prune` is one SQL statement (keep the N signatures with the newest `writtenAt`). Synced writes go to the OpSink
+  (books, progress, settings); layout cache never does. Drift row classes renamed `*Row` (`BookRow`, ...) so they don't clash
+  with domain types (schema dump unchanged).
+- Verified: `verify.sh --changed` OK; `test/repos_test.dart` (idempotent by hash, title kept when null, moved path, recents
+  order + limit + stream updates, progress/settings upsert + watch, layout cache keyed lookups, prune keeps fresh signatures and
+  other books, op sink recording).
+- Next session should know: `AppDatabase.open` needs a real file path: the app gets it from path_provider (T306).
