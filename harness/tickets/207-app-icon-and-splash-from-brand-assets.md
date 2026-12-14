@@ -3,7 +3,7 @@ id: 207
 title: "App icon and splash from brand assets"
 phase: 2
 type: feature
-status: todo
+status: done
 labels: [app, design]
 milestone: M2
 blocked_by: [201, 206]
@@ -21,8 +21,8 @@ boooookkkss branding on both platforms.
 - docs/DESIGN.md §6.1
 
 ## Tasks
-- [ ] Generate Android adaptive icon + Windows .ico from the brand PNG (vetted package such as flutter_launcher_icons, or a script).
-- [ ] Splash on `ink` background with the logo.
+- [x] Generate Android adaptive icon + Windows .ico from the brand PNG (vetted package such as flutter_launcher_icons, or a script).
+- [x] Splash on `ink` background with the logo.
 
 ## Acceptance
 - Windows build and APK show the new icon.

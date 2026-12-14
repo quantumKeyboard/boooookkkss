@@ -608,3 +608,16 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   `package:flutter_riverpod/misc.dart` for `Override`; overrides cannot change length between builds.
 - Next session should know: F-DS-04 stays `passes: false` — its last step is the owner's check at M2. T207 (icon + splash) is next;
   then T299 (milestone). `app/pubspec.yaml` now bundles `assets/brand/`.
+
+## 2026-12-14 · T207 App icon and splash from brand assets
+- Did: `tool/make_brand_assets.py` (Pillow, a script, no new package) generates from `app/assets/brand/logo x2.png`: Android adaptive
+  foreground (glyph only, teal keyed to transparent, diagonal fitted into the 66 dp safe zone; also the monochrome layer) +
+  `mipmap-anydpi-v26/ic_launcher.xml` (background `#0F6F6A`), legacy `ic_launcher.png`, the pre-12 splash (`launch_background` =
+  `ink` + `launch_logo` tile 120 dp tall, radius 12 %), the Android 12+ splash (`values-v31`/`values-night-v31`: ink background,
+  foreground on the teal circle), and the Windows `app_icon.ico` (256/64/48/32/16, tile 92 % of the canvas, radius 22 %).
+- Verified: `flutter build windows --debug` and `flutter build apk --debug` OK; the APK contains the adaptive icon and `launch_logo`
+  at every density. Not yet seen on a device: look at it on the emulator in the M2 gate.
+- Decisions: Windows has no splash beyond the native window (Flutter paints its first frame at once; a fake splash would only delay
+  it); say if you want one. `values/colors.xml` holds two hex values (logo teal, and `ink` copied from `tokens.dart`): Android
+  resources cannot read Dart tokens.
+- Next session should know: F-DS-05 is flipped after the emulator check in the M2 gate. T299 is the milestone ticket.
