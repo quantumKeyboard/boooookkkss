@@ -1256,3 +1256,13 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Next session should know: seeding several annotations inside ONE `tester.runAsync` hung the widget test for good
   (drift's stream updates vs the fake zone); seed one write per `runAsync`. Use `--timeout` / `timeout` when running a new
   widget test. F-ANN-02 is flipped after T515 (the app-level check on the real engine).
+
+## 2026-12-15 · T509 Bookmarks
+- Did: the reader sheet's action row starts with **Bookmark** / **Remove bookmark** (key `sheet.bookmark`) and Ctrl+D
+  toggles too: a bookmark is a point at the position (top of the screen) with a 64-unit quote; "on this page" = its
+  anchor's page in the current layout equals the position's (`PageGeometry.locate`). `AnnotatedPage` shows a dimmed
+  `Icons.bookmark` (theme text, 20 dp) at the top-right of a page holding one (`bookmark-mark-<page>`).
+- Fixes found by the tests: `captureRange` cut a bookmark's quote to the context window (33 units); the sheet's action
+  row (now 4 actions) overflowed 400 dp: it is a `Wrap` (spaceAround) that wraps on narrow screens.
+- Verified: 2 bookmark tests (sheet add → stored point (1,100) + mark on page 5 only + label flips → remove; Ctrl+D twice);
+  reader + annotation tests 75 pass; `verify.sh --changed` OK.

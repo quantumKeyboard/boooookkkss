@@ -3,7 +3,7 @@ id: 509
 title: "Bookmarks"
 phase: 5
 type: feature
-status: todo
+status: done
 labels: [app, reader, annotations]
 milestone: M5
 blocked_by: [504]
@@ -20,9 +20,9 @@ Toggle a bookmark at the top of the screen; a bookmarked page shows a mark.
 - docs/modules/annotations.md 'app'
 
 ## Tasks
-- [ ] Reader sheet action **Bookmark** / **Remove bookmark** and Ctrl+D; bookmark = point anchor at the position.
-- [ ] Mark at the top-right of a page that holds a bookmark (theme text, dimmed).
-- [ ] Widget tests: add → mark shown and row stored; toggle again → removed.
+- [x] Reader sheet action **Bookmark** / **Remove bookmark** and Ctrl+D; bookmark = point anchor at the position.
+- [x] Mark at the top-right of a page that holds a bookmark (theme text, dimmed).
+- [x] Widget tests: add → mark shown and row stored; toggle again → removed.
 
 ## Acceptance
 - Widget tests pass.
