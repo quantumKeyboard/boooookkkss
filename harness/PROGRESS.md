@@ -946,3 +946,16 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   - The emulator's profile scroll fails the 32 ms bound on P&P (GLES translation).
 - Bookkeeping: T309's status was left `todo` at its commit although all its tasks were done; set to `done`.
 - Owner items: harness/reviews/OWNER_TODO.md "From M3".
+
+## 2026-12-14 · M3 accepted
+- The owner read a real book and accepted M3 ("everything works perfectly").
+- Gate (T399): `verify.sh --full` OK, `flutter build windows` OK, `flutter build apk --debug` OK,
+  `flutter test integration_test -d emulator-5554` OK.
+- All F-RDR-01..06 pass.
+- Still open in OWNER_TODO "From M3", none blocking Phase 4:
+  - proposal 317 (open without the default layout);
+  - the reader sheet's extra rows;
+  - OpenDyslexic spacing;
+  - F-ENG-05 on the S25+;
+  - push `main`.
+- Next: Phase 4 (Library).

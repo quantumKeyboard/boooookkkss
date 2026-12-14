@@ -37,7 +37,7 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 - [ ] Push `main` when you want (agents never push).
 
 ## From M3 (2026-12-14, waiting for acceptance)
-- [ ] Read a real book for 30 minutes on the laptop (`cd app && flutter run -d windows --release`) and on the S25+ or
+- [x] (2026-12-14: accepted) Read a real book for 30 minutes on the laptop (`cd app && flutter run -d windows --release`) and on the S25+ or
       emulator. This is M3's acceptance.
 - [ ] On the S25+: open a book. When page 1 of an EPUB and a PDF shows, F-ENG-05's last step is done: say so and the
       session flips it. Also watch scroll smoothness and open speed there. The emulator's GPU translation is no
