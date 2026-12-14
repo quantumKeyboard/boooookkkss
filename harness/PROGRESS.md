@@ -1154,3 +1154,6 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   5 skipped (desktop-only), 0 fail. Features F-LIB-01..06 all `passes: true`. No review at M4 (only M5 and M10).
 - Still open for the owner: F-ENG-05's last step (page 1 of an EPUB and a PDF on the S25+, say so and it is flipped) and pushing `main`.
 - Next: Phase 5 (Annotations + project review #1) in a new chat; no Phase 5 tickets exist yet (its kickoff writes 501..599).
+
+## 2026-12-15 · F-ENG-05 passes
+- The owner confirmed on the S25+ that an EPUB and a PDF both open on page 1 (the last step of F-ENG-05). `passes` flipped to true.

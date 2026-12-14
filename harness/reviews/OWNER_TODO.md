@@ -39,7 +39,7 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 ## From M3 (2026-12-14, waiting for acceptance)
 - [x] (2026-12-14: accepted) Read a real book for 30 minutes on the laptop (`cd app && flutter run -d windows --release`) and on the S25+ or
       emulator. This is M3's acceptance.
-- [ ] On the S25+: open a book. When page 1 of an EPUB and a PDF shows, F-ENG-05's last step is done: say so and the
+- [x] (2026-12-15: owner confirmed EPUB and PDF page 1 on the S25+; flipped) On the S25+: open a book. When page 1 of an EPUB and a PDF shows, F-ENG-05's last step is done: say so and the
       session flips it. Also watch scroll smoothness and open speed there. The emulator's GPU translation is no
       stand-in for a phone (it fails the 32 ms frame bound on P&P; the desktop passes with a 3–22 ms worst frame).
 - [x] (2026-12-14: owner took the defaults) approved; implemented by a Phase 4 ticket. Decide `harness/proposals/317-open-without-default-layout.md`: it saves ~150 ms per open and would bring P&P's
@@ -60,5 +60,5 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
       to open it, and that the reader opens from the Library. Relaunch and check no new grant is asked.
 - [x] (2026-12-14: keep as is, no title) Decide: the Library's top bar on phones shows the logo tile and the `…` / `+` pill, no title (VISUAL_SPEC §5.2 says so); say if it should say "LIBRARY".
 - [x] (2026-12-14: keep as is) Decide: the grid shows no title text on a cover that has a picture (only the fallback tile has one). OK?
-- [ ] F-ENG-05 (from M3) is still waiting for page 1 of an EPUB and a PDF on the S25+; the M4 check above covers it too.
+- [x] (2026-12-15: confirmed, flipped) F-ENG-05 (from M3) was waiting for page 1 of an EPUB and a PDF on the S25+; the M4 check above covers it too.
 - [ ] Push `main` when you want (agents never push).

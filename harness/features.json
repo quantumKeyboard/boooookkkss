@@ -92,7 +92,7 @@
         "integration test opens an EPUB and a PDF and shows page 1 on the Android emulator",
         "owner sees the same on the S25+"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-ENG-06",
