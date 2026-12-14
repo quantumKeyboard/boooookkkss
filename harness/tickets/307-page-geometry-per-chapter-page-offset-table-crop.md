@@ -3,7 +3,7 @@ id: 307
 title: "Page geometry: per-chapter page-offset table + cropped-heights test"
 phase: 3
 type: feature
-status: in-progress
+status: done
 labels: [reader, perf]
 milestone: M3
 blocked_by: [306]
@@ -21,10 +21,10 @@ Build each chapter's `ChapterPages` from page text off the UI isolate and cache 
 - docs/modules/reader.md (PageGeometry)
 
 ## Tasks
-- [ ] `PageGeometry` impl: chapter tables lazily, from `LayoutCacheRepo` or built via `pageText` per page; signature from ReaderPrefs + viewport (incl. height).
-- [ ] `locate(anchor)` and `anchorAt(page, y)`; unit tests with a fake document.
-- [ ] Integration test (Windows): P&P chapter 11 at the phone (400×700 pt, 12 pt) and desktop (700×900, 14 pt) layouts: the sum of cropped page heights equals the tall-page (1e5) content height (15,491.6 / 12,057.7 pt), within one line height; record the gap actually measured in PROGRESS.
-- [ ] Handle the blank page 0 of pride-and-prejudice.epub (empty page = zero height).
+- [x] `PageGeometry` impl: chapter tables lazily, from `LayoutCacheRepo` or built via `pageText` per page; signature from ReaderPrefs + viewport (incl. height).
+- [x] `locate(anchor)` and `anchorAt(page, y)`; unit tests with a fake document.
+- [x] Integration test (Windows): P&P chapter 11 at the phone (400×700 pt, 12 pt) and desktop (700×900, 14 pt) layouts: the sum of cropped page heights equals the tall-page (1e5) content height (15,491.6 / 12,057.7 pt), within one line height; record the gap actually measured in PROGRESS.
+- [x] Handle the blank page 0 of pride-and-prejudice.epub (empty page = zero height).
 
 ## Acceptance
 - Tables are built once per signature (second open reads the cache).

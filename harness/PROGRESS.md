@@ -734,3 +734,20 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   no DB) and `test/features/reader/fakes.dart` (fake engine/document).
 - Next session should know: the reader shows only the title until T309. The Android picker path behaviour was not checked on a
   device; the opener copies whatever path it gets.
+
+## 2026-12-14 · T307 Page geometry: per-chapter page-offset table + cropped-heights test
+- Did: `app/lib/features/reader/page_geometry.dart`: `PageGeometry` + `DocPageGeometry` (chapter tables built lazily from page
+  text, cached in memory and in `LayoutCacheRepo` by signature; content box = non-separator glyphs ∪ image blocks; a page
+  without text takes the next text offset, or the chapter length; fixed layout = one uncropped page per chapter; `locate`/`anchorAt`
+  via glyph boxes with an 8-page page-text LRU).
+- Verified: `verify.sh --changed` OK; `test/features/reader/page_geometry_test.dart` (cropping, blank pages, cache hit on a new
+  geometry = no page text calls, locate/anchorAt inverse, end-of-page → next start, fixed layout);
+  `integration_test/page_geometry_test.dart -d windows` (P&P chapter 11, real engine).
+- **Measured (ADR 0009's open item):** chapter 11, publisher CSS only. Phone 400×700 @ 12 pt: tall 15,441.1 pt, cropped sum
+  15,514.0 pt over 25 text pages (+2.9 pt per join). Desktop 700×900 @ 14 pt: tall 11,992.9 pt, cropped 12,031.8 pt over 15 pages
+  (+2.8 pt per join). Joins ADD ~3 pt instead of losing up to a line: glyph boxes (ascender→descender) are taller than the line
+  pitch, so a cut counts the overlap twice. Visually a join is a line pitch plus ~3 pt; no clipping. (ADR 0009's 15,491.6 /
+  12,057.7 were measured differently: about 50–65 pt more, likely bottom from page top.) The test asserts |difference| ≤ one font
+  size per join.
+- Next session should know: geometry needs the doc laid out at the signature's params first; the controller (T309/T310) owns
+  that and computes the signature. Only cropped *reflowable* pages; PDFs are shown whole.
