@@ -3,7 +3,7 @@ id: 514
 title: "Android: export folder through SAF"
 phase: 5
 type: feature
-status: todo
+status: done
 labels: [app, android, annotations]
 milestone: M5
 blocked_by: [512]
@@ -21,8 +21,8 @@ On Android the export folder is a SAF tree (e.g. an Obsidian vault in Documents)
 - app/lib/features/library/android_folder_source.dart
 
 ## Tasks
-- [ ] Channel method to write (create or replace) `name.md` in a granted tree; persisted grant.
-- [ ] Check on the emulator by hand (adb) that the file appears and is replaced.
+- [x] Channel method to write (create or replace) `name.md` in a granted tree; persisted grant.
+- [x] Check on the emulator by hand (adb) that the file appears and is replaced.
 
 ## Acceptance
 - Emulator check recorded in PROGRESS.

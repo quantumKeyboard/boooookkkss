@@ -1347,3 +1347,24 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Next session should know: the service tests could not use testWidgets' fake clock. Even the one-change case hung
   there (not root-caused; the same code passes in real time and end to end), so they use plain `test` with a short
   debounce.
+
+## 2026-12-15 · T514 Android: export folder through SAF
+- Did: Kotlin:
+  - `SafExport.kt` finds `name` at the top of the tree, or creates it as `application/octet-stream` so providers keep
+    the `.md` name, and writes it with mode "wt" (truncate).
+  - `MainActivity` channel `boooookkkss/saf`: `pickTree` takes `write: true` (persisted read+write grant); new
+    `writeFile` (on the worker thread) and `hasWriteGrant`; `release` takes `write`.
+- Did: Dart:
+  - `SafExportFolder` stores the tree URI in `annotations.exportFolder`; `current()` is null if the grant was revoked.
+  - `SafExportTarget` labels the tree, e.g. "Documents/Vault".
+  - `exportFolderProvider` picks SAF on Android and a disk folder elsewhere.
+- Verified:
+  - 4 channel tests (mocked).
+  - **Emulator check (emulator-5554, API 36):** a temporary integration test (removed afterwards) called
+    `pickTree(write)`, and the DocumentsUI picker was driven over adb (Documents › Vault › Use this folder › Allow).
+  - It wrote `Emma.md` twice through the real channel. `adb shell` showed `/sdcard/Documents/Vault/Emma.md` = "first
+    version" (14 B), then "second" (7 B): replaced in place, no "(1)" copy, no ".txt". The grant persisted
+    (`hasWriteGrant` true).
+  - `verify.sh --changed` OK.
+- Known limit: a SAF write is not atomic, because SAF has no rename-over (noted in `ExportTarget.write`). Files are
+  small, so a crash mid-write would leave a short file that the next export fixes.
