@@ -751,3 +751,15 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   size per join.
 - Next session should know: geometry needs the doc laid out at the signature's params first; the controller (T309/T310) owns
   that and computes the signature. Only cropped *reflowable* pages; PDFs are shown whole.
+
+## 2026-12-14 · T308 Tile cache (MB-capped LRU) and tile widget
+- Did: `features/reader/tile_cache.dart`: `TileKey` record (layout, page, scale, y, h, invert, background), `LruTileCache`
+  (byte cap, LRU, hands out `ui.Image.clone()`s so eviction never disposes an image being painted), `tileCacheProvider`
+  (150 MB desktop / 100 MB Android; Android clears on `AppLifecycleListener.onPause`). `page_tiles.dart`: `PageTiles` paints a
+  page cropped to [cropTop, cropBottom] pt from full-width tiles ≤ 512 device px tall, cache first, cancels renders on dispose
+  or when its inputs change.
+- Verified: `verify.sh --changed` OK; `test/features/reader/tile_cache_test.dart` (cap never exceeded under 20 inserts, LRU order,
+  clone survives eviction, oversize tile dropped, caps per platform, tile plan at dpr 2, cache reuse = one render).
+- Decisions: tiles are full page width (one column): a page is ≤ ~1400 px wide even on desktop; cheaper than a grid. The cap
+  counts cache-held images only; clones held by on-screen widgets are extra (bounded by what is visible + prefetch).
+- Next session should know: `bytes` is exposed for the T317 cap check.
