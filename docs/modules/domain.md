@@ -20,7 +20,7 @@ final class SearchHit { int chapter; int start; int end; }
 final class Anchor implements Comparable<Anchor> { String bookId; int chapter; int offset; }
 final class TextRange { Anchor start, end; String? quote, prefix, suffix; }
 String layoutSignature({required String fontFamily, required double fontSize, required double width,
-                        required double lineSpacing, required double margins, required String themeCss});
+                        required double height, required double lineSpacing, required double margins, required String themeCss});
 String partialHash(/* size + first/last 64 KB bytes */);   // sha256 hex
 ```
 (`Rect` here is a tiny domain value type, not `dart:ui`.)
@@ -33,7 +33,7 @@ final class ReaderPrefs { ReadingMode mode; String themeId, lightThemeId, darkTh
                           double sizePt, lineHeight, marginPt; FixedFit fit;
                           static const defaults; copyWith(...); Map<String, Object?> toJson(); static ReaderPrefs fromJson(Map); }
 final class PageExtent { int firstOffset; double contentTop, contentBottom; double get height; }  // empty page: top == bottom
-final class ChapterPages { int chapter; int firstPage; List<PageExtent> pages;
+final class ChapterPages { int chapter; int firstPage; List<PageExtent> pages; int get lastPage;
                            double get contentHeight;               // sum of cropped heights
                            int pageForOffset(int offset);          // binary search, absolute page index
                            Uint8List encode(); static ChapterPages decode(Uint8List bytes); }  // versioned blob
@@ -41,7 +41,7 @@ final class Book { String id; String partialHash; BookFormat format; String? tit
                    DateTime addedAt; DateTime? lastOpenedAt; }
 final class BookProgress { Anchor anchor; double percent; DateTime updatedAt; }
 ```
-- `layoutSignature` gains `required double height` (proposal 303, encoding `ls2`).
+- `layoutSignature` takes `required double height` (proposal 303, applied by T303; encoding tag `ls2`).
 - IDs (`fontId`, `themeId`) are design_system's stable ids; domain does not know fonts or colours.
 
 ## Later additions (by phase)

@@ -3,7 +3,7 @@ id: 303
 title: "Domain: reader prefs, page-offset table, Book, progress, signature height"
 phase: 3
 type: feature
-status: todo
+status: in-progress
 labels: [domain]
 milestone: M3
 blocked_by: [301]

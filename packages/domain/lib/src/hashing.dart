@@ -4,9 +4,10 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 /// The key of the device-local layout cache: a lowercase sha256 hex of
-/// everything that changes pagination.
+/// everything that changes pagination, including the page (viewport) size
+/// (ADR 0009, proposal 303).
 ///
-/// Persisted, so the encoding is frozen: the ASCII tag `ls1`, then the
+/// Persisted, so the encoding is frozen: the ASCII tag `ls2`, then the
 /// fields in parameter order, each string as a 4-byte unsigned big-endian
 /// UTF-8 byte length followed by its UTF-8 bytes, each number as an 8-byte
 /// big-endian IEEE-754 double (`-0.0` is written as `0.0`). Throws
@@ -15,15 +16,17 @@ String layoutSignature({
   required String fontFamily,
   required double fontSize,
   required double width,
+  required double height,
   required double lineSpacing,
   required double margins,
   required String themeCss,
 }) {
   final out = BytesBuilder(copy: false)
-    ..add(ascii.encode('ls1'))
+    ..add(ascii.encode('ls2'))
     ..add(_string(fontFamily))
     ..add(_number(fontSize, 'fontSize'))
     ..add(_number(width, 'width'))
+    ..add(_number(height, 'height'))
     ..add(_number(lineSpacing, 'lineSpacing'))
     ..add(_number(margins, 'margins'))
     ..add(_string(themeCss));
