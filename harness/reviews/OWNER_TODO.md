@@ -3,7 +3,7 @@
 Items only the owner can do. Each phase chat adds to this list when it closes; tick items off when done.
 
 ## From M0
-- [ ] Push `main` to GitHub when you want (agents never push).
+- [x] (2026-12-14: pushed) Push `main` to GitHub when you want (agents never push).
 - [x] Put the logo PNG (1024², SVG too if you have one) in `app/assets/brand/` before Phase 2 (tickets 201, 207).
 - [x] Send the design inspirations from the claude.ai chat "rust book reader" over Remote Control; they go into `docs/design/INSPIRATIONS.md`. (done 2026-12-13; no mockups will come)
 - [x] (2026-12-14: owner took the defaults) superseded by the M3 read. Optional: in a fresh Git Bash, run `cd app && flutter run -d windows` and look at the placeholder window.
@@ -27,14 +27,14 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
       `.txt` chapter (ADR 0009). Either change the reference layout or drop TXT (DESIGN §3 says "to verify").
 - [x] (2026-12-14: owner took the defaults) kept as applied. Reopen if you disagree: proposal 109 was applied by the session (`BookDocument.outline({required String bookId})`
       in the FINAL `docs/modules/reader_ffi.md`), as its recommended option.
-- [ ] Push `main` when you're happy with it.
+- [x] (2026-12-14: pushed) Push `main` when you're happy with it.
 
 ## From M2 (2026-12-14, waiting for acceptance)
 - [x] Look at the component gallery: `cd packages/design_system/example && flutter run -d windows`; compare with `docs/design/VISUAL_SPEC.md` §3.
 - [x] Look at the shell on Windows (`cd app && flutter run -d windows`) and on Android (emulator or S25+); compare with §3.11, §3.12, §5.11.
 - [x] When accepted, flip `F-DS-04` `passes` to true (the session does it when you accept in the chat).
 - [x] (2026-12-14: owner took the defaults) no Windows splash. Windows has no splash beyond the native window (decision in T207). Say if you want one.
-- [ ] Push `main` when you want (agents never push).
+- [x] (2026-12-14: pushed) Push `main` when you want (agents never push).
 
 ## From M3 (2026-12-14, waiting for acceptance)
 - [x] (2026-12-14: accepted) Read a real book for 30 minutes on the laptop (`cd app && flutter run -d windows --release`) and on the S25+ or
@@ -48,5 +48,5 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 - [x] (2026-12-14: owner took the defaults) the rows stay. Say whether the reader sheet's extra rows stay: theme swatches, Scroll/Pages, and Contents · Search · Go to.
       DESIGN §6.4 lists only typography.
 - [x] (2026-12-14: owner took the defaults) left as the font designs it. OpenDyslexic shows wide letter spacing. It looks like the font's own design; say if it should be tightened.
-- [ ] Push `main` when you want (agents never push).
+- [x] (2026-12-14: pushed) Push `main` when you want (agents never push).
 
