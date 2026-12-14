@@ -1391,3 +1391,11 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   end on both platforms; re-anchoring on EPUB, PDF and the one-chapter book by T507's engine test).
 - Not covered: the real folder dialogs are faked in this test (the Windows `getDirectoryPath` dialog; the SAF picker
   was checked by hand in T514).
+
+## 2026-12-15 · Phase 5 close: gate interrupted
+- Tickets 501–515 done; **516 blocked** on the owner's MB-cap decision (OWNER_TODO "From M5").
+- Gate started (`verify.sh --full` → `flutter build windows` → `flutter build apk --debug` → emulator integration
+  tests), but Claude Code stopped it, and the emulator, because the machine ran low on memory. It got as far as the app
+  unit tests inside `verify --full` (147 passed, none failed). The builds and the emulator run never started. Not
+  rerun automatically.
+- Not yet done: the full gate, the M5 evaluator review (`harness/reviews/M5.md`), and the owner checklist.

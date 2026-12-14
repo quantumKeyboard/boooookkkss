@@ -64,6 +64,11 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 - [ ] Push `main` when you want (agents never push).
 
 ## From M5 (Phase 5, overnight session 2026-12-15: decisions set aside for you)
+- [ ] **Annotations spec frozen without you** (kickoff): `docs/modules/annotations.md` (+ the Phase 5 sections of `domain.md`
+      and `data.md`) were marked FINAL during the overnight session so tickets could proceed. Skim the interfaces; any of
+      them can be reopened at M5. Notable choices: anchors = (bookId, chapter, UTF-16 offset in chapter text) + 32-unit
+      prefix/suffix + quote capped at 1,000 units; a lost highlight is kept and listed as "text not found", never deleted;
+      `AnnotationsRepo` has no "books with annotations" query (export-all walks the library instead).
 - [ ] **Chapter-text cache cap** (Phase 5 note 2, T503 → T516). Measured on `fixtures/one-chapter.epub` (P&P as ONE chapter,
       733k UTF-16 units), Windows Release: building its chapter text takes **312 ms** and keeps **≤ 4.4 MB** in the cache
       (2 B per unit + 4 B per content unit); the transient peak while building is ~50 MB working set (the reference layout).
