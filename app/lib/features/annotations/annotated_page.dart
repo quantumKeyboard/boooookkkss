@@ -1,0 +1,234 @@
+import 'dart:async';
+import 'dart:ui' as ui;
+
+import 'package:design_system/design_system.dart';
+import 'package:domain/domain.dart' as d;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../reader/page_text_cache.dart';
+import 'annotation_providers.dart';
+import 'line_rects.dart';
+
+/// The boxes (page points) of the glyphs of [page] that lie in [start, end).
+List<ui.Rect> glyphBoxesIn(d.PageText text, d.Anchor start, d.Anchor end) {
+  bool inside(d.Glyph g) {
+    final afterStart =
+        g.chapter > start.chapter ||
+        (g.chapter == start.chapter && g.offset >= start.offset);
+    final beforeEnd =
+        g.chapter < end.chapter ||
+        (g.chapter == end.chapter && g.offset < end.offset);
+    return afterStart && beforeEnd;
+  }
+
+  return [
+    for (final g in text.glyphs)
+      if (inside(g))
+        ui.Rect.fromLTRB(g.box.left, g.box.top, g.box.right, g.box.bottom),
+  ];
+}
+
+/// One painted range: line rectangles in page points, a fill, and whether a note marker follows it.
+@immutable
+final class PaintedRange {
+  const PaintedRange({
+    required this.id,
+    required this.rects,
+    required this.fill,
+    this.marker,
+  });
+
+  final String id;
+  final List<ui.Rect> rects;
+  final Color fill;
+
+  /// A note: the marker's colour, drawn after the last rectangle.
+  final Color? marker;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PaintedRange &&
+      other.id == id &&
+      other.fill == fill &&
+      other.marker == marker &&
+      _listEquals(other.rects, rects);
+
+  @override
+  int get hashCode => Object.hash(id, fill, marker, Object.hashAll(rects));
+}
+
+bool _listEquals<T>(List<T> a, List<T> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// A page's tiles with the book's highlights and notes painted over them.
+class AnnotatedPage extends ConsumerStatefulWidget {
+  const AnnotatedPage({
+    super.key,
+    required this.bookId,
+    required this.page,
+    required this.chapter,
+    required this.text,
+    required this.cropTop,
+    required this.scale,
+    required this.theme,
+    required this.child,
+  });
+
+  final String bookId;
+  final int page;
+
+  /// The chapter [page] belongs to (fixed layout: the page).
+  final int chapter;
+
+  /// Page text of the current layout.
+  final PageTextCache text;
+  final double cropTop;
+  final double scale;
+  final ReaderTheme theme;
+  final Widget child;
+
+  @override
+  ConsumerState<AnnotatedPage> createState() => _AnnotatedPageState();
+}
+
+class _AnnotatedPageState extends ConsumerState<AnnotatedPage> {
+  d.PageText? _text;
+  PageTextCache? _source;
+  int? _page;
+
+  void _load() {
+    if (identical(_source, widget.text) && _page == widget.page) return;
+    _source = widget.text;
+    _page = widget.page;
+    _text = null;
+    final source = widget.text, page = widget.page;
+    unawaited(
+      source.get(page).then((t) {
+        if (!mounted || !identical(source, _source) || page != _page) return;
+        setState(() => _text = t);
+      }, onError: (Object _) {}),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final annotations =
+        ref
+            .watch(
+              chapterAnnotationsProvider((
+                bookId: widget.bookId,
+                chapter: widget.chapter,
+              )),
+            )
+            .value ??
+        const <d.Annotation>[];
+    final ranges = annotations.where(
+      (a) => a.kind != d.AnnotationKind.bookmark,
+    );
+    if (ranges.isEmpty) return widget.child;
+    _load();
+    final text = _text;
+    if (text == null) return widget.child;
+    final theme = widget.theme;
+    final painted = <PaintedRange>[
+      for (final a in ranges)
+        if (lineRects(glyphBoxesIn(text, a.range.start, a.range.end))
+            case final rects when rects.isNotEmpty)
+          PaintedRange(
+            id: a.id,
+            rects: rects,
+            fill: ReaderHighlights.fill(theme, a.color.name),
+            marker: a.kind == d.AnnotationKind.note
+                ? ReaderHighlights.swatch(theme, a.color.name)
+                : null,
+          ),
+    ];
+    if (painted.isEmpty) return widget.child;
+    return Stack(
+      children: [
+        widget.child,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(
+              key: ValueKey('ann-${widget.page}'),
+              painter: AnnotationPainter(
+                ranges: painted,
+                cropTop: widget.cropTop,
+                scale: widget.scale,
+                blendMode: ReaderHighlights.blendMode(theme),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Paints highlight fills and note markers.
+@visibleForTesting
+class AnnotationPainter extends CustomPainter {
+  AnnotationPainter({
+    required this.ranges,
+    required this.cropTop,
+    required this.scale,
+    required this.blendMode,
+  });
+
+  final List<PaintedRange> ranges;
+  final double cropTop;
+  final double scale;
+  final BlendMode blendMode;
+
+  /// Note marker radius, logical pixels.
+  static const markerRadius = 3.0;
+
+  ui.Rect _toView(ui.Rect r) => ui.Rect.fromLTRB(
+    r.left * scale,
+    (r.top - cropTop) * scale,
+    r.right * scale,
+    (r.bottom - cropTop) * scale,
+  );
+
+  /// Each range's rectangles as painted (logical pixels from the tiles' top-left), by id.
+  Map<String, List<ui.Rect>> get painted => {
+    for (final r in ranges) r.id: [for (final x in r.rects) _toView(x)],
+  };
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final r in ranges) {
+      final fill = Paint()
+        ..color = r.fill
+        ..blendMode = blendMode;
+      for (final x in r.rects) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(_toView(x), const Radius.circular(2)),
+          fill,
+        );
+      }
+      final marker = r.marker;
+      if (marker != null) {
+        final last = _toView(r.rects.last);
+        canvas.drawCircle(
+          Offset(last.right + markerRadius + 1, last.top + markerRadius),
+          markerRadius,
+          Paint()..color = marker,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(AnnotationPainter old) =>
+      !_listEquals(old.ranges, ranges) ||
+      old.cropTop != cropTop ||
+      old.scale != scale ||
+      old.blendMode != blendMode;
+}

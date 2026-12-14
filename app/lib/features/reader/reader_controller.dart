@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:reader_ffi/reader_ffi.dart';
 
 import 'page_geometry.dart';
+import 'page_text_cache.dart';
 import 'reader_providers.dart';
 import 'reader_screen.dart';
 import 'reader_style.dart';
@@ -23,6 +24,7 @@ final class ReaderLayout {
     required this.chapterStarts,
     required this.geometry,
     required this.reflowable,
+    required this.text,
   });
 
   /// Logical pixels. Reflowable pages are laid out at this size, 1 pt = 1 dp.
@@ -34,6 +36,9 @@ final class ReaderLayout {
   final List<int> chapterStarts;
   final PageGeometry geometry;
   final bool reflowable;
+
+  /// Page text of this layout, shared by search hits, highlights and selection.
+  final PageTextCache text;
 
   /// The chapter that holds [page].
   int chapterOf(int page) {
@@ -201,6 +206,7 @@ class ReaderController extends AsyncNotifier<ReaderState> {
         pageCount: pages,
         chapterStarts: starts,
         reflowable: true,
+        text: PageTextCache(doc),
         geometry: DocPageGeometry(
           doc: doc,
           bookId: bookId,
@@ -218,6 +224,7 @@ class ReaderController extends AsyncNotifier<ReaderState> {
         pageCount: info.pageCount,
         chapterStarts: [for (var p = 0; p < info.pageCount; p++) p],
         reflowable: false,
+        text: PageTextCache(doc),
         geometry: DocPageGeometry(
           doc: doc,
           bookId: bookId,

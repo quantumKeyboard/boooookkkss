@@ -6,9 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:reader_ffi/reader_ffi.dart' show BookDocument;
 
+import '../annotations/annotated_page.dart';
 import 'hit_highlight.dart';
+import 'page_text_cache.dart';
 import 'page_tiles.dart';
 import 'reader_controller.dart';
 import 'reader_screen.dart' show ReaderNavigation;
@@ -39,7 +40,7 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
     with HitHighlights<ScrollReaderView>
     implements ReaderNavigation {
   @override
-  BookDocument get highlightDoc => widget.state.doc;
+  PageTextCache get highlightText => layout.text;
   @override
   SearchHit? get highlightHit => widget.state.highlightedHit;
   @override
@@ -359,7 +360,12 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
         background: theme.background,
         backgroundRgba: theme.engineBackgroundRgba,
       );
-      return withHighlight(page, tiles, cropTop: e.contentTop, scale: 1);
+      return withHighlight(
+        page,
+        _annotated(page, tiles, cropTop: e.contentTop, scale: 1),
+        cropTop: e.contentTop,
+        scale: 1,
+      );
     }
     if (!_pageSizes.containsKey(page)) unawaited(_loadPageSize(page));
     final size = _pageSizes[page] ?? _firstPageSize ?? l.viewport;
@@ -369,17 +375,22 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
       child: Center(
         child: withHighlight(
           page,
-          PageTiles(
-            doc: s.doc,
-            layoutKey: '${l.signature}:${theme.id}',
-            page: page,
-            pageWidthPt: size.width,
+          _annotated(
+            page,
             cropTop: 0,
-            cropBottom: size.height,
             scale: scale,
-            background: theme.background,
-            backgroundRgba: theme.engineBackgroundRgba,
-            invertText: theme.isDark,
+            PageTiles(
+              doc: s.doc,
+              layoutKey: '${l.signature}:${theme.id}',
+              page: page,
+              pageWidthPt: size.width,
+              cropTop: 0,
+              cropBottom: size.height,
+              scale: scale,
+              background: theme.background,
+              backgroundRgba: theme.engineBackgroundRgba,
+              invertText: theme.isDark,
+            ),
           ),
           cropTop: 0,
           scale: scale,
@@ -387,6 +398,23 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
       ),
     );
   }
+
+  /// [tiles] with the book's highlights and notes painted on them.
+  Widget _annotated(
+    int page,
+    Widget tiles, {
+    required double cropTop,
+    required double scale,
+  }) => AnnotatedPage(
+    bookId: widget.bookId,
+    page: page,
+    chapter: layout.chapterOf(page),
+    text: layout.text,
+    cropTop: cropTop,
+    scale: scale,
+    theme: widget.state.prefs.theme,
+    child: tiles,
+  );
 
   @override
   Widget build(BuildContext context) {

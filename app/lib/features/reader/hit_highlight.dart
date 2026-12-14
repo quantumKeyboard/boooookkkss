@@ -4,15 +4,16 @@ import 'dart:ui' as ui;
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart' as d;
 import 'package:material_ui/material_ui.dart';
-import 'package:reader_ffi/reader_ffi.dart';
+
+import 'page_text_cache.dart';
 
 /// The boxes (page points) of the glyphs of [hit] drawn on [page]; empty when the hit is not on it.
 Future<List<ui.Rect>> hitBoxes(
-  BookDocument doc,
+  PageTextCache pages,
   int page,
   d.SearchHit hit,
 ) async {
-  final text = await doc.pageText(page);
+  final text = await pages.get(page);
   return [
     for (final g in text.glyphs)
       if (g.chapter == hit.chapter &&
@@ -31,7 +32,8 @@ mixin HitHighlights<T extends StatefulWidget> on State<T> {
   d.SearchHit? _hit;
   Object? _layoutKey;
 
-  BookDocument get highlightDoc;
+  /// Page text of the current layout.
+  PageTextCache get highlightText;
   d.SearchHit? get highlightHit;
   ReaderTheme get highlightTheme;
 
@@ -62,7 +64,7 @@ mixin HitHighlights<T extends StatefulWidget> on State<T> {
       if (_loading.add(page)) {
         final key = _layoutKey;
         unawaited(
-          hitBoxes(highlightDoc, page, hit).then((b) {
+          hitBoxes(highlightText, page, hit).then((b) {
             if (!mounted || hit != _hit || !identical(key, _layoutKey)) return;
             setState(() => _boxes[page] = b);
           }),

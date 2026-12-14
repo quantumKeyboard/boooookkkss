@@ -72,3 +72,6 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
       is 4 × (giant chapter). **Recommendation:** keep the 4-chapter count cap AND add a **24 MB** cap (evict least recently
       used until under it, but always keep the chapter just built). P&P-sized books never hit it; a 4-million-character
       one-chapter book (~24 MB) would keep only itself. Say "24 MB" (or another number) and T516 applies it.
+- [ ] **Highlight colours** (T504): five muted marker hues in `packages/design_system/lib/src/reader_highlights.dart`
+      (yellow, green, blue, pink, purple; none teal), multiplied on light reader themes and a 30 % tint on dark ones.
+      They are an addition to design_system (FINAL spec lists tokens, not this palette). Say if you want other hues or count.
