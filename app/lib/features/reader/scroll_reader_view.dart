@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:reader_ffi/reader_ffi.dart' show BookDocument;
 
+import 'hit_highlight.dart';
 import 'page_tiles.dart';
 import 'reader_controller.dart';
 import 'reader_screen.dart' show ReaderNavigation;
@@ -34,7 +36,17 @@ class ScrollReaderView extends ConsumerStatefulWidget {
 
 @visibleForTesting
 class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
+    with HitHighlights<ScrollReaderView>
     implements ReaderNavigation {
+  @override
+  BookDocument get highlightDoc => widget.state.doc;
+  @override
+  SearchHit? get highlightHit => widget.state.highlightedHit;
+  @override
+  ReaderTheme get highlightTheme => widget.state.prefs.theme;
+  @override
+  int chapterOfPage(int page) => layout.chapterOf(page);
+
   final _tables = <int, ChapterPages>{};
   final _loading = <int>{};
   final _pageSizes = <int, Size>{}; // fixed layout, points
@@ -77,6 +89,7 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
 
   void _sync() {
     final s = widget.state;
+    syncHighlight(s.layout);
     if (!identical(s.layout, _layout)) {
       _layout = s.layout;
       _tables.clear();
@@ -335,7 +348,7 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
         return SizedBox(height: extent);
       }
       final e = table.pages[page - table.firstPage];
-      return PageTiles(
+      final tiles = PageTiles(
         doc: s.doc,
         layoutKey: l.signature,
         page: page,
@@ -346,6 +359,7 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
         background: theme.background,
         backgroundRgba: theme.engineBackgroundRgba,
       );
+      return withHighlight(page, tiles, cropTop: e.contentTop, scale: 1);
     }
     if (!_pageSizes.containsKey(page)) unawaited(_loadPageSize(page));
     final size = _pageSizes[page] ?? _firstPageSize ?? l.viewport;
@@ -353,17 +367,22 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
     return Padding(
       padding: const EdgeInsets.only(bottom: fixedPageGap),
       child: Center(
-        child: PageTiles(
-          doc: s.doc,
-          layoutKey: '${l.signature}:${theme.id}',
-          page: page,
-          pageWidthPt: size.width,
+        child: withHighlight(
+          page,
+          PageTiles(
+            doc: s.doc,
+            layoutKey: '${l.signature}:${theme.id}',
+            page: page,
+            pageWidthPt: size.width,
+            cropTop: 0,
+            cropBottom: size.height,
+            scale: scale,
+            background: theme.background,
+            backgroundRgba: theme.engineBackgroundRgba,
+            invertText: theme.isDark,
+          ),
           cropTop: 0,
-          cropBottom: size.height,
           scale: scale,
-          background: theme.background,
-          backgroundRgba: theme.engineBackgroundRgba,
-          invertText: theme.isDark,
         ),
       ),
     );

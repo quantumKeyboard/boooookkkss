@@ -4,7 +4,9 @@ import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart' hide Rect;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:reader_ffi/reader_ffi.dart' show BookDocument;
 
+import 'hit_highlight.dart';
 import 'page_tiles.dart';
 import 'reader_controller.dart';
 import 'reader_screen.dart' show ReaderNavigation;
@@ -24,7 +26,17 @@ class PagedReaderView extends ConsumerStatefulWidget {
 
 @visibleForTesting
 class PagedReaderViewState extends ConsumerState<PagedReaderView>
+    with HitHighlights<PagedReaderView>
     implements ReaderNavigation {
+  @override
+  BookDocument get highlightDoc => widget.state.doc;
+  @override
+  SearchHit? get highlightHit => widget.state.highlightedHit;
+  @override
+  ReaderTheme get highlightTheme => widget.state.prefs.theme;
+  @override
+  int chapterOfPage(int page) => layout.chapterOf(page);
+
   int? _page;
   int _jumpSeq = -1;
   ReaderLayout? _layout;
@@ -50,6 +62,7 @@ class PagedReaderViewState extends ConsumerState<PagedReaderView>
 
   void _sync() {
     final s = widget.state;
+    syncHighlight(s.layout);
     if (!identical(s.layout, _layout)) {
       _layout = s.layout;
       _pageSizes.clear();
@@ -132,16 +145,21 @@ class PagedReaderViewState extends ConsumerState<PagedReaderView>
     if (l.reflowable) {
       return Align(
         alignment: Alignment.topCenter,
-        child: PageTiles(
-          doc: s.doc,
-          layoutKey: l.signature,
-          page: page,
-          pageWidthPt: l.viewport.width,
+        child: withHighlight(
+          page,
           cropTop: 0,
-          cropBottom: l.viewport.height,
           scale: 1,
-          background: theme.background,
-          backgroundRgba: theme.engineBackgroundRgba,
+          PageTiles(
+            doc: s.doc,
+            layoutKey: l.signature,
+            page: page,
+            pageWidthPt: l.viewport.width,
+            cropTop: 0,
+            cropBottom: l.viewport.height,
+            scale: 1,
+            background: theme.background,
+            backgroundRgba: theme.engineBackgroundRgba,
+          ),
         ),
       );
     }
@@ -167,9 +185,10 @@ class PagedReaderViewState extends ConsumerState<PagedReaderView>
       backgroundRgba: theme.engineBackgroundRgba,
       invertText: theme.isDark,
     );
+    final lit = withHighlight(page, tiles, cropTop: 0, scale: scale);
     return size.height * scale > l.viewport.height
-        ? SingleChildScrollView(child: Center(child: tiles))
-        : Center(child: tiles);
+        ? SingleChildScrollView(child: Center(child: lit))
+        : Center(child: lit);
   }
 
   @override

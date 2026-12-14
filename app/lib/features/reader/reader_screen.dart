@@ -11,6 +11,7 @@ import 'package:reader_ffi/reader_ffi.dart';
 import 'reader_controller.dart';
 import 'reader_header.dart';
 import 'reader_sheet.dart';
+import 'search_sheet.dart';
 import 'toc_sheet.dart';
 import 'reader_providers.dart';
 import 'reader_style.dart';
@@ -109,7 +110,51 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
   /// Contents, search and go-to.
   List<ReaderSheetAction> get _sheetActions => [
     (label: 'Contents', key: const Key('sheet.contents'), onTap: _openToc),
+    (label: 'Search', key: const Key('sheet.search'), onTap: _openSearch),
+    (label: 'Go to', key: const Key('sheet.goto'), onTap: _openGoTo),
   ];
+
+  Future<void> _openSearch() async {
+    final state = widget.state;
+    final hit = await showReaderSheet<SearchHit>(
+      context,
+      state.prefs.theme,
+      SearchSheet(
+        doc: state.doc,
+        theme: state.prefs.theme,
+        search: _controller.search,
+      ),
+    );
+    if (hit == null || !mounted) return;
+    _controller
+      ..goToHit(hit)
+      ..hideChrome();
+  }
+
+  Future<void> _openGoTo() async {
+    final state = widget.state;
+    final layout = state.layout;
+    if (layout == null) return;
+    final percent = await _controller.percentOf(
+      ref.read(readerControllerProvider(widget.bookId)).value!.position,
+    );
+    if (!mounted) return;
+    final target = await showReaderSheet<GoToTarget>(
+      context,
+      state.prefs.theme,
+      GoToSheet(
+        theme: state.prefs.theme,
+        percent: percent,
+        pageCount: layout.pageCount,
+        showPages: !layout.reflowable,
+      ),
+    );
+    if (target == null || !mounted) return;
+    final page = target.page, pct = target.percent;
+    if (page != null) await _controller.goToPage(page);
+    if (pct != null) await _controller.goToPercent(pct);
+    _controller.hideChrome();
+  }
 
   Future<void> _openToc() async {
     final items = await _controller.outline();
@@ -160,6 +205,15 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
       return KeyEventResult.ignored;
     }
     final key = event.logicalKey;
+    final ctrl = HardwareKeyboard.instance.isControlPressed;
+    if (ctrl && key == LogicalKeyboardKey.keyF) {
+      unawaited(_openSearch());
+      return KeyEventResult.handled;
+    }
+    if (ctrl && key == LogicalKeyboardKey.keyG) {
+      unawaited(_openGoTo());
+      return KeyEventResult.handled;
+    }
     if (key == LogicalKeyboardKey.escape) {
       if (widget.state.chromeVisible) {
         _controller.hideChrome();

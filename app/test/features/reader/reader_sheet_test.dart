@@ -124,7 +124,7 @@ void main() {
   for (final theme in ['ink', 'paper']) {
     testWidgets('golden: reader sheet in $theme', (tester) async {
       tester.view
-        ..physicalSize = const Size(412, 300)
+        ..physicalSize = const Size(412, 360)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final prefs = ReaderPrefs.defaults.copyWith(themeId: theme);
@@ -143,6 +143,7 @@ void main() {
                 actions: [
                   (label: 'Contents', key: const Key('a'), onTap: () {}),
                   (label: 'Search', key: const Key('b'), onTap: () {}),
+                  (label: 'Go to', key: const Key('c'), onTap: () {}),
                 ],
               ),
             ),

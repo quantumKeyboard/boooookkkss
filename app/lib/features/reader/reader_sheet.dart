@@ -175,24 +175,24 @@ class _ReaderSheetState extends State<ReaderSheet> {
             const SizedBox(height: BkSpacing.s16),
             _themeRow(theme),
             const SizedBox(height: BkSpacing.s16),
-            Row(
-              children: [
-                SizedBox(
-                  width: 200,
-                  child: _Segmented<ReadingMode>(
-                    keyPrefix: 'sheet.mode',
-                    theme: theme,
-                    values: ReadingMode.values,
-                    selected: prefs.mode,
-                    label: (m) => m == ReadingMode.scroll ? 'Scroll' : 'Pages',
-                    onSelected: (m) => _set(prefs.copyWith(mode: m)),
-                  ),
-                ),
-                const Spacer(),
-                for (final a in widget.actions)
-                  _TextAction(theme: theme, action: a),
-              ],
+            _Segmented<ReadingMode>(
+              keyPrefix: 'sheet.mode',
+              theme: theme,
+              values: ReadingMode.values,
+              selected: prefs.mode,
+              label: (m) => m == ReadingMode.scroll ? 'Scroll' : 'Pages',
+              onSelected: (m) => _set(prefs.copyWith(mode: m)),
             ),
+            if (widget.actions.isNotEmpty) ...[
+              const SizedBox(height: BkSpacing.s8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  for (final a in widget.actions)
+                    _TextAction(theme: theme, action: a),
+                ],
+              ),
+            ],
           ],
         ),
       ),

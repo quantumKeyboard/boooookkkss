@@ -326,6 +326,38 @@ class ReaderController extends AsyncNotifier<ReaderState> {
     if (relayout) await _relayout(l.viewport, prefs);
   }
 
+  /// Every match of [query] in the book (a full text extraction, off the UI isolate).
+  Future<List<SearchHit>> search(String query) async {
+    final s = _current;
+    if (s == null || query.trim().isEmpty) return const [];
+    return s.doc.search(query);
+  }
+
+  /// Puts [hit] at the top and highlights it.
+  void goToHit(SearchHit hit) => goTo(
+    Anchor(bookId: bookId, chapter: hit.chapter, offset: hit.start),
+    highlight: hit,
+  );
+
+  /// Puts the first text of layout [page] (clamped) at the top.
+  Future<void> goToPage(int page) async {
+    final l = _current?.layout;
+    if (l == null) return;
+    final p = page.clamp(0, l.pageCount - 1);
+    final anchor = await l.geometry.anchorAt(p, 0);
+    goTo(anchor);
+  }
+
+  /// Goes to [percent] (0–1) of the book's pages in the current layout.
+  Future<void> goToPercent(double percent) async {
+    final l = _current?.layout;
+    if (l == null) return;
+    await goToPage((percent.clamp(0.0, 1.0) * (l.pageCount - 1)).round());
+  }
+
+  /// How far [position] is into the book, 0–1, by layout page.
+  Future<double> percentOf(Anchor position) => _percentOf(_layout, position);
+
   Future<List<OutlineItem>>? _outline;
 
   /// The book's table of contents, read once per open (off the UI isolate).

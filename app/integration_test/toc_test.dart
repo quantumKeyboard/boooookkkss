@@ -2,6 +2,7 @@
 // entry's anchor. Run: `flutter test integration_test/toc_test.dart -d windows`.
 import 'dart:io';
 
+import 'package:boooookkkss/features/reader/hit_highlight.dart';
 import 'package:boooookkkss/features/reader/page_tiles.dart';
 import 'package:boooookkkss/features/reader/reader_controller.dart';
 import 'package:boooookkkss/features/reader/reader_providers.dart';
@@ -69,6 +70,43 @@ void main() {
       expect(now.position, target);
       // ignore: avoid_print
       print('TOC jump to ${items[12].title} → $target');
+
+      // T316: search the real book, jump to a hit, and its glyph boxes are painted.
+      final controller = container.read(
+        readerControllerProvider(bookId).notifier,
+      );
+      final searchWatch = Stopwatch()..start();
+      final hits = await controller.search('Netherfield');
+      searchWatch.stop();
+      // ignore: avoid_print
+      print(
+        'TIMING search: ${hits.length} hits in ${searchWatch.elapsedMilliseconds} ms',
+      );
+      expect(hits.length, greaterThan(10));
+      final hit = hits[hits.length ~/ 2];
+      controller.goToHit(hit);
+      await _settle(tester);
+      await _settle(tester);
+      final after = container.read(readerControllerProvider(bookId)).value!;
+      expect(after.position.chapter, hit.chapter);
+      expect(after.position.offset, hit.start);
+      final lit = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is HitPainter,
+      );
+      expect(lit, findsWidgets);
+      final painter =
+          tester.widget<CustomPaint>(lit.first).painter! as HitPainter;
+      // One box per drawn glyph: a ligature ("fi" in Literata) draws two units as one, the second with an empty box.
+      expect(
+        painter.boxes.length,
+        inInclusiveRange(hit.end - hit.start - 2, hit.end - hit.start),
+      );
+      final text = await after.doc.chapterTextRange(
+        hit.chapter,
+        hit.start,
+        hit.end,
+      );
+      expect(text.toLowerCase(), 'netherfield');
     },
     skip: !Platform.isWindows, // T317 runs the reader on the emulator
   );

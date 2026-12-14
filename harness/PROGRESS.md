@@ -870,3 +870,17 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Decisions: the outline is not prefetched at open (it holds the document mutex ~0.3 s and would delay the first tiles).
 - Next session should know: `test_driver/integration_test.dart` exists for profile runs:
   `flutter drive --profile -d windows --driver=test_driver/integration_test.dart --target=integration_test/<file>.dart`.
+
+## 2026-12-14 · T316 In-book search and go-to
+- Did: `search_sheet.dart`: `SearchSheet` (query field, runs on submit, "N matches", each result shows ±40/60 units of
+  chapter text with the match bold, tap pops the hit) and `GoToSheet` (percentage slider in the theme text colour, applies on
+  release; fixed layout also takes a page number). `ReaderController.search / goToHit / goToPage / goToPercent / percentOf`.
+  `hit_highlight.dart`: `HitHighlights` mixin used by both views paints the highlighted hit's glyph boxes (theme text α0.22,
+  r2) over the tiles of its pages, boxes loaded per page from page text. Sheet actions: Contents · Search · Go to (own row);
+  Ctrl+F / Ctrl+G.
+- Verified: `search_test.dart` (hit jumps to the top, its 4 boxes painted at the right place in scroll and paged mode, not on
+  other pages; "No matches"; Ctrl+F; go-to 50 % → page 6 of 12; PDF page number); sheet goldens regenerated and checked;
+  `integration_test/toc_test.dart` (profile, Windows): P&P "Netherfield" 73 hits in 140 ms, a hit jumps (position == hit) and
+  its boxes are painted; text at the hit == "netherfield". F-RDR-04 → passes.
+- Decisions: a ligature ("fi" in Literata) draws two units as one glyph; the second has an empty box and is not painted.
+- Next session should know: T317 adds emulator runs, reopen, the 30 s profile scroll and timings.

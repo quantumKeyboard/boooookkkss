@@ -213,7 +213,7 @@
         "TOC jumps to chapter",
         "search results jump to the hit and highlight it"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-RDR-05",

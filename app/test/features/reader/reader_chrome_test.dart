@@ -1,5 +1,4 @@
 import 'package:boooookkkss/features/reader/reader_header.dart';
-import 'package:boooookkkss/features/reader/scroll_reader_view.dart';
 import 'package:design_system/design_system.dart';
 import 'package:design_system/testing.dart';
 import 'package:flutter/services.dart';
@@ -18,27 +17,28 @@ void main() {
 
   testWidgets('a centre tap toggles the header; edges do not', (tester) async {
     final h = ReaderHarness(FakeBookDocument(title: 'Emma'));
-    await h.pump(tester);
+    await h.pump(tester, size: const Size(400, 800)); // taps above the sheet
     expect(_chromeOpacity(tester), 0);
-    await tester.tapAt(const Offset(200, 300));
+    await tester.tapAt(const Offset(200, 200));
     await h.settle(tester, rounds: 2);
     expect(_chromeOpacity(tester), 1);
     expect(find.text('Emma'), findsOneWidget);
-    await tester.tapAt(const Offset(20, 300));
+    await tester.tapAt(const Offset(20, 200));
     await h.settle(tester, rounds: 2);
     expect(_chromeOpacity(tester), 1);
-    await tester.tapAt(const Offset(200, 300));
+    await tester.tapAt(const Offset(200, 200));
     await h.settle(tester, rounds: 2);
     expect(_chromeOpacity(tester), 0);
   });
 
   testWidgets('scrolling hides the header', (tester) async {
     final h = ReaderHarness(FakeBookDocument());
-    await h.pump(tester);
+    await h.pump(tester, size: const Size(400, 800));
     h.controller.toggleChrome();
     await h.settle(tester, rounds: 2);
     expect(_chromeOpacity(tester), 1);
-    await tester.drag(find.byType(ScrollReaderView), const Offset(0, -300));
+    // Above the sheet.
+    await tester.dragFrom(const Offset(200, 300), const Offset(0, -200));
     await h.settle(tester, rounds: 2);
     expect(_chromeOpacity(tester), 0);
   });

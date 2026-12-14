@@ -149,8 +149,14 @@ base class FakeBookDocument implements BookDocument {
   ];
 
   @override
-  Future<List<SearchHit>> search(String query, {int maxHits = 500}) async =>
-      const [];
+  Future<List<SearchHit>> search(String query, {int maxHits = 500}) async {
+    searches.add(query);
+    return searchHits;
+  }
+
+  /// What [search] returns; the queries it was asked.
+  List<SearchHit> searchHits = const [];
+  final searches = <String>[];
 
   @override
   Future<CoverImage?> cover({int maxW = 600, int maxH = 900}) async => null;
