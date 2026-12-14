@@ -75,3 +75,8 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 - [ ] **Highlight colours** (T504): five muted marker hues in `packages/design_system/lib/src/reader_highlights.dart`
       (yellow, green, blue, pink, purple; none teal), multiplied on light reader themes and a 30 % tint on dark ones.
       They are an addition to design_system (FINAL spec lists tokens, not this palette). Say if you want other hues or count.
+- [ ] Housekeeping (not done, your call): `app/test/features/detail/failures/` (golden failure images from T413) is
+      committed; it is test output and could be deleted and git-ignored.
+- [ ] **Detail goldens updated** (T510): "Notes" and "Highlights" on the book detail screen are now active rows (`textHi`,
+      VISUAL_SPEC §5.3) that open the book's list; "Vocab from this book" stays dim until Phase 6. Only those two labels
+      changed in `app/test/features/detail/goldens/*.png`.
