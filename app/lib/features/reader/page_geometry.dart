@@ -1,4 +1,3 @@
-import 'dart:collection';
 import 'dart:math' as math;
 
 import 'package:data/data.dart';
@@ -57,7 +56,7 @@ final class DocPageGeometry implements PageGeometry {
 
   bool get _reflowable => doc.info.reflowable;
   final _chapters = <int, Future<ChapterPages>>{};
-  final _texts = LinkedHashMap<int, Future<PageText>>();
+  final _texts = <int, Future<PageText>>{}; // insertion-ordered: an LRU
   static const _textCacheSize = 8;
 
   /// Page text, with a small LRU (anchor lookups hit the same few pages).
