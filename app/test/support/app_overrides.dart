@@ -1,3 +1,4 @@
+import 'package:boooookkkss/features/annotations/auto_sync.dart';
 import 'package:boooookkkss/features/library/library_providers.dart';
 import 'package:boooookkkss/features/reader/reader_providers.dart';
 import 'package:boooookkkss/shell/continue_reading.dart';
@@ -21,6 +22,7 @@ List<Override> appTestOverrides({
   bool stubLibrary = true,
 }) => [
   libraryStartupProvider.overrideWith((ref) async {}),
+  annotationAutoSyncProvider.overrideWith((ref) async {}),
   if (stubLibrary) ...[
     // The sidebar and the Library read these; keep them off the database.
     shelfCountsProvider.overrideWith((ref) => Stream.value(const [])),

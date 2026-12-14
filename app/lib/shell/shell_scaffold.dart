@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/annotations/auto_sync.dart';
 import '../features/library/library_providers.dart';
 import '../features/reader/reader_screen.dart';
 import '../features/library/library_cover.dart';
@@ -31,6 +32,7 @@ class ShellScaffold extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final formFactor = ref.watch(formFactorProvider);
     ref.watch(libraryStartupProvider); // starts the library scans
+    ref.watch(annotationAutoSyncProvider); // Markdown auto-sync, when on
     final reading = ref.watch(continueReadingProvider);
     final pill = reading == null
         ? null
