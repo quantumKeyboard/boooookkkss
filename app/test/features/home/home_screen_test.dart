@@ -58,7 +58,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(opener.opened, ['/books/emma.epub']);
     expect(find.byType(ReaderScreen), findsOneWidget);
-    expect(find.text('Emma'), findsOneWidget);
   });
 
   testWidgets('recent books are listed and open the reader', (tester) async {

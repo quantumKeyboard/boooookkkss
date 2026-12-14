@@ -21,11 +21,11 @@ The default reading view: a virtualised vertical list of cropped pages made of t
 - docs/adr/0009-continuous-layout.md
 
 ## Tasks
-- [ ] `ScrollReaderView`: lazy list of pages (estimated full height until the chapter table is known, then cropped; keep the anchor stable when estimates change).
-- [ ] Fixed layout: pages scaled to fit width, chapter = page.
-- [ ] Prefetch ±1 viewport; cancel tiles leaving the range.
-- [ ] Report the top-of-screen anchor to the controller.
-- [ ] Relayout on window resize (debounced).
+- [x] `ScrollReaderView`: lazy list of pages (estimated full height until the chapter table is known, then cropped; keep the anchor stable when estimates change).
+- [x] Fixed layout: pages scaled to fit width, chapter = page.
+- [x] Prefetch ±1 viewport; cancel tiles leaving the range.
+- [x] Report the top-of-screen anchor to the controller.
+- [x] Relayout on window resize (debounced).
 
 ## Acceptance
 - Widget tests with a fake document: scrolling reports anchors in order; no gaps or overlaps between pages.

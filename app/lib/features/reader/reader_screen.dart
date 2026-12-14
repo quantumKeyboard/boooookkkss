@@ -5,7 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader_ffi/reader_ffi.dart';
 
+import 'reader_controller.dart';
 import 'reader_providers.dart';
+import 'reader_style.dart';
+import 'scroll_reader_view.dart';
+import 'supported_formats.dart';
 
 /// The reader's route: full screen, outside the shell.
 const readerRoutePattern = '/read/:bookId';
@@ -45,41 +49,64 @@ class ReaderScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = ReaderThemes.defaultTheme;
-    final opened = ref.watch(openedBookProvider(bookId));
+    final reader = ref.watch(readerControllerProvider(bookId));
+    final theme = reader.value?.prefs.theme ?? ReaderThemes.defaultTheme;
     return Scaffold(
       backgroundColor: theme.background,
-      body: SafeArea(
-        child: switch (opened) {
-          AsyncData(:final value) => ReaderBody(opened: value),
-          AsyncError(:final error) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(BkSpacing.s24),
-              child: Text(
-                'This book could not be opened.\n$error',
-                textAlign: TextAlign.center,
-                style: BkText.body.copyWith(color: theme.text),
-              ),
+      body: switch (reader) {
+        AsyncData(:final value) => ReaderBody(bookId: bookId, state: value),
+        AsyncError(:final error) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(BkSpacing.s24),
+            child: Text(
+              error is UnsupportedFormatException
+                  ? '${error.format.name.toUpperCase()} books are not supported.'
+                  : 'This book could not be opened.\n$error',
+              textAlign: TextAlign.center,
+              style: BkText.body.copyWith(color: theme.text),
             ),
           ),
-          _ => const SizedBox.expand(),
-        },
-      ),
+        ),
+        _ => const SizedBox.expand(),
+      },
     );
   }
 }
 
-/// What the reader shows once the book is open. Replaced by the scroll and paged views (T309, T313).
-class ReaderBody extends StatelessWidget {
-  const ReaderBody({super.key, required this.opened});
+/// The open book: reports the viewport to the controller and shows the current reading mode.
+class ReaderBody extends ConsumerWidget {
+  const ReaderBody({super.key, required this.bookId, required this.state});
 
-  final OpenedBook opened;
+  final String bookId;
+  final ReaderState state;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Text(
-      opened.book.title ?? 'Untitled',
-      style: BkText.title.copyWith(color: ReaderThemes.defaultTheme.text),
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final controller = ref.read(readerControllerProvider(bookId).notifier);
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = constraints.biggest;
+          if (state.layout?.viewport != size) {
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => controller.setViewport(size),
+            );
+          }
+          return GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTapUp: (d) {
+              final third = size.width / 3;
+              if (d.localPosition.dx > third &&
+                  d.localPosition.dx < 2 * third) {
+                controller.toggleChrome();
+              }
+            },
+            child: state.layout == null
+                ? const SizedBox.expand()
+                : ScrollReaderView(bookId: bookId, state: state),
+          );
+        },
+      ),
+    );
+  }
 }

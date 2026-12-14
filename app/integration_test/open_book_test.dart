@@ -2,8 +2,12 @@
 // → the reader route shows the book. Run: `flutter test integration_test/open_book_test.dart -d windows`.
 import 'dart:io';
 
+import 'dart:ui' as ui;
+
+import 'package:boooookkkss/features/reader/page_tiles.dart';
 import 'package:boooookkkss/features/reader/reader_providers.dart';
 import 'package:boooookkkss/features/reader/reader_screen.dart';
+import 'package:flutter/rendering.dart';
 import 'package:boooookkkss/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -25,8 +29,11 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(HomeScreen.openBookButtonKey));
-      await _pumpUntil(tester, find.byType(ReaderBody));
-      expect(find.textContaining('Alice'), findsWidgets);
+      await _pumpUntil(tester, find.byType(PageTiles));
+      await _settle(tester);
+      expect(find.byType(PageTiles), findsWidgets);
+      final shot = Platform.environment['BK_SCREENSHOT'];
+      if (shot != null) await _screenshot(tester, shot);
     },
     skip: !Platform.isWindows, // T317 covers Android with bundled fixtures
   );
@@ -40,4 +47,21 @@ Future<void> _pumpUntil(WidgetTester tester, Finder finder) async {
     }
     await tester.pump(const Duration(milliseconds: 100));
   }
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 20; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+/// Writes the reader screen to [path] as a PNG (debugging aid: set `BK_SCREENSHOT` to a file path).
+Future<void> _screenshot(WidgetTester tester, String path) async {
+  RenderObject node = tester.renderObject(find.byType(ReaderScreen));
+  while (node is! RenderRepaintBoundary) {
+    node = node.parent!;
+  }
+  final image = await node.toImage();
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  File(path).writeAsBytesSync(png!.buffer.asUint8List());
 }

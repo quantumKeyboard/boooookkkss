@@ -763,3 +763,21 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Decisions: tiles are full page width (one column): a page is ≤ ~1400 px wide even on desktop; cheaper than a grid. The cap
   counts cache-held images only; clones held by on-screen widgets are extra (bounded by what is visible + prefetch).
 - Next session should know: `bytes` is exposed for the T317 cap check.
+
+## 2026-12-14 · T309 Continuous scroll view (EPUB + PDF)
+- Did: `features/reader/reader_controller.dart`: `ReaderController` (AsyncNotifier.autoDispose.family by bookId): loads the
+  opened book, prefs (`reader.book.<id>` → `reader.defaults` → built-in) and saved progress; `setViewport` lays out at the
+  viewport (1 pt = 1 dp; fixed layout: no relayout), builds `chapterStarts`, `DocPageGeometry`, prunes the layout cache; `goTo`,
+  `reportPosition`, chrome toggle. `ReaderState.jump` (anchor + seq) tells views to re-anchor. `readerSignature(prefs, viewport)`.
+  `scroll_reader_view.dart`: centre-anchored `CustomScrollView` (pages before the anchor page grow upward, so heights that become
+  known above never move the reading point), pages = `PageTiles` cropped by chapter tables (estimated 0.9 viewport until known,
+  empty pages zero height), PDFs whole + fit width/page + 8 dp gap + `invertText` in dark themes, prefetch one viewport each way,
+  reports the top anchor 150 ms after scrolling stops. `ReaderScreen` now shows the controller's state; centre third tap toggles
+  chrome.
+- Verified: `verify.sh --changed` OK; `test/features/reader/scroll_reader_view_test.dart` (layout at the viewport, cropped pages
+  contiguous, anchors advance and match the view's top, PDF fit width, no relayout for fixed); `integration_test/open_book_test.dart
+  -d windows` with a screenshot (`BK_SCREENSHOT=<png path>`) — Alice renders in Ink + Literata, cover image and text stacked.
+- Decisions: the reader position is reported debounced (150 ms); saving it is T310. Fixed-layout dark themes set invertText here
+  (T314 proves images are kept).
+- Next session should know: widget tests use `test/features/reader/reader_harness.dart` (in-memory DB, fake doc, `settle()` mixes
+  real async and fake-clock pumps). F-RDR-01 waits for the profile scroll test (T317).
