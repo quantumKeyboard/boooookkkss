@@ -3,7 +3,7 @@ id: 304
 title: "data: drift schema v1"
 phase: 3
 type: feature
-status: todo
+status: in-progress
 labels: [data]
 milestone: M3
 blocked_by: [303]

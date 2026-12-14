@@ -1,12 +1,13 @@
 # Module: data
 
 **Status:** FINAL for Phase 3 (repos of later phases are added in their phases) · **Path:** `packages/data/` ·
-**Depends on:** domain, drift (+ `drift_flutter` for the native SQLite), `uuid`
+**Depends on:** domain, drift (SQLite comes from `sqlite3` 3.x build hooks, so the package stays pure Dart; no
+`drift_flutter`), `uuid`
 
 ## Responsibility
 The drift (SQLite) database with the whole schema of DESIGN §11 (schema version 1), and repositories that expose
 domain types and streams. No Flutter widgets. Every query runs on drift's background isolate
-(`driftDatabase(...)`/`NativeDatabase.createInBackground`), never on the UI isolate.
+(`NativeDatabase.createInBackground`), never on the UI isolate.
 
 ## Public API (contract)
 ```dart

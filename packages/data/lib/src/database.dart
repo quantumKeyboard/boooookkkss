@@ -1,0 +1,90 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:meta/meta.dart';
+import 'package:uuid/uuid.dart';
+
+import 'repos.dart';
+import 'tables.dart';
+
+part 'database.g.dart';
+
+/// The drift database (schema version 1 = DESIGN §11). Package-private: callers use [AppDatabase].
+@DriftDatabase(
+  tables: [
+    Books,
+    BookFiles,
+    Shelves,
+    Collections,
+    CollectionBooks,
+    Tags,
+    BookTags,
+    Progress,
+    Annotations,
+    Sessions,
+    Vocab,
+    Recaps,
+    ChunkSummaries,
+    LayoutCache,
+    Settings,
+    SyncState,
+  ],
+)
+final class BkDatabase extends _$BkDatabase {
+  BkDatabase(super.e);
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+      await deviceId(); // made on first open
+    },
+  );
+
+  String? _deviceId;
+
+  /// This device's id (a UUIDv4 in `sync_state`, made on first open).
+  Future<String> deviceId() async {
+    final cached = _deviceId;
+    if (cached != null) return cached;
+    final row = await select(syncState).getSingleOrNull();
+    if (row != null) return _deviceId = row.deviceId;
+    final id = const Uuid().v4();
+    await into(syncState).insert(SyncStateCompanion.insert(deviceId: id));
+    return _deviceId = id;
+  }
+}
+
+/// The app's database: the DESIGN §11 schema and the repositories over it. Queries run on drift's
+/// background isolate, never on the caller's.
+final class AppDatabase {
+  AppDatabase._(this._db, this._opSink);
+
+  final BkDatabase _db;
+  // ignore: unused_field
+  final OpSink _opSink; // used by the repositories (T305)
+
+  /// Opens (or creates) the database file at [filePath].
+  static Future<AppDatabase> open(
+    String filePath, {
+    OpSink opSink = const NoOpSink(),
+  }) async {
+    final db = BkDatabase(NativeDatabase.createInBackground(File(filePath)));
+    await db.deviceId(); // opens it: schema errors surface here, not later
+    return AppDatabase._(db, opSink);
+  }
+
+  /// A fresh in-memory database (tests).
+  static AppDatabase inMemory({OpSink opSink = const NoOpSink()}) =>
+      AppDatabase._(BkDatabase(NativeDatabase.memory()), opSink);
+
+  Future<void> close() => _db.close();
+}
+
+/// The drift database behind [db], for tests in this package.
+@visibleForTesting
+BkDatabase debugDatabaseOf(AppDatabase db) => db._db;
