@@ -1,11 +1,20 @@
 name: indexer
-description: Folder scan, hashing, metadata, covers.
+description: Folder scan, hashing, metadata, covers, dominant colour.
 publish_to: none
 resolution: workspace
 
 environment:
   sdk: ^3.14.3
+  flutter: '>=3.3.0'
+
+dependencies:
+  data:
+  domain:
+  flutter:
+    sdk: flutter
+  reader_ffi:
 
 dev_dependencies:
+  flutter_test:
+    sdk: flutter
   lints: ^6.0.0
-  test: ^1.25.0

@@ -76,7 +76,7 @@ abstract interface class LibraryIndexer {
 }
 
 // Pure helpers (exported for tests):
-Future<List<FoundFile>> scanFolder(String rootPath);               // runs in an isolate
+Future<FolderScan> scanFolder(String rootPath);                      // files + errors; runs in an isolate
 int? dominantColorOf(CoverImage cover);                            // ARGB, or null
 Uint8List encodeCoverJpeg(CoverImage cover, {int quality = 85});
 ```

@@ -1003,3 +1003,8 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: data tests 25/25 (v1 → v2 migration keeps rows; moves keep ids; streams re-emit); analyze clean.
 - Decisions: added `fileByHash` to the spec (duplicate detection across roots). `shelves` table stays empty; shelves are
   a query. `books.coverPath` stores a file name.
+
+## 2026-12-14 · T404 Indexer: scan a folder for supported files
+- Did: indexer is now a Flutter package (domain, data, reader_ffi). `scanFolder` (isolate) returns a `FolderScan` (files with
+  shelf paths, mtime, size, plus errors); models IndexerConfig, FoundFile, ScanError, ScanReport, IndexEvent.
+- Verified: indexer tests 6/6, analyze clean. Spec: `scanFolder` returns `FolderScan` (not a bare list) so errors travel with it.
