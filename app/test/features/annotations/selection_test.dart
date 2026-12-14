@@ -97,12 +97,12 @@ void main() {
     await h.pump(tester, size: const Size(400, 800));
     await _mouseDrag(tester, h, _glyph(10, x: 28), _glyph(6));
     expect(_range(_sel(h)!), (6, 11));
-    // Shift-click below extends the end.
+    // Shift-click below (past the toolbar) extends the end.
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.tapAt(_glyph(13, x: 28), kind: PointerDeviceKind.mouse);
+    await tester.tapAt(_glyph(40, x: 28), kind: PointerDeviceKind.mouse);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await h.settle(tester, rounds: 2);
-    expect(_range(_sel(h)!), (6, 14));
+    expect(_range(_sel(h)!), (6, 41));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await h.settle(tester, rounds: 2);
     expect(_sel(h), isNull);
