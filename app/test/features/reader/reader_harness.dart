@@ -6,6 +6,7 @@ import 'package:data/data.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fakes.dart';
@@ -57,7 +58,19 @@ final class ReaderHarness {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(home: ReaderScreen(bookId: bookId)),
+        child: MaterialApp.router(
+          routerConfig: GoRouter(
+            initialLocation: readerRoute(bookId),
+            routes: [
+              GoRoute(path: '/', builder: (_, _) => const Text('home')),
+              GoRoute(
+                path: readerRoutePattern,
+                builder: (_, s) =>
+                    ReaderScreen(bookId: s.pathParameters['bookId']!),
+              ),
+            ],
+          ),
+        ),
       ),
     );
     await settle(tester);

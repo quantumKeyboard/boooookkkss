@@ -1,11 +1,13 @@
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader_ffi/reader_ffi.dart';
 
 import 'reader_controller.dart';
+import 'reader_header.dart';
 import 'reader_providers.dart';
 import 'reader_style.dart';
 import 'scroll_reader_view.dart';
@@ -73,39 +75,134 @@ class ReaderScreen extends ConsumerWidget {
   }
 }
 
-/// The open book: reports the viewport to the controller and shows the current reading mode.
-class ReaderBody extends ConsumerWidget {
+/// What keyboard and edge-tap navigation asks of the current reading view.
+abstract interface class ReaderNavigation {
+  /// Forward (`forward`) or back by about one screen.
+  void page({required bool forward});
+
+  /// Forward or back by a small step (arrow keys).
+  void step({required bool forward});
+}
+
+/// The open book: the reading view under the header band, the chrome, and the reader's keys.
+class ReaderBody extends ConsumerStatefulWidget {
   const ReaderBody({super.key, required this.bookId, required this.state});
 
   final String bookId;
   final ReaderState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(readerControllerProvider(bookId).notifier);
-    return SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final size = constraints.biggest;
-          if (state.layout?.viewport != size) {
-            WidgetsBinding.instance.addPostFrameCallback(
-              (_) => controller.setViewport(size),
-            );
-          }
-          return GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTapUp: (d) {
-              final third = size.width / 3;
-              if (d.localPosition.dx > third &&
-                  d.localPosition.dx < 2 * third) {
-                controller.toggleChrome();
-              }
-            },
-            child: state.layout == null
-                ? const SizedBox.expand()
-                : ScrollReaderView(bookId: bookId, state: state),
-          );
-        },
+  ConsumerState<ReaderBody> createState() => _ReaderBodyState();
+}
+
+class _ReaderBodyState extends ConsumerState<ReaderBody> {
+  final _view = GlobalKey();
+
+  ReaderController get _controller =>
+      ref.read(readerControllerProvider(widget.bookId).notifier);
+
+  ReaderNavigation? get _navigation => _view.currentState as ReaderNavigation?;
+
+  void _close() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
+    }
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.escape) {
+      if (widget.state.chromeVisible) {
+        _controller.hideChrome();
+      } else {
+        _close();
+      }
+      return KeyEventResult.handled;
+    }
+    final nav = _navigation;
+    if (nav == null) return KeyEventResult.ignored;
+    if (key == LogicalKeyboardKey.pageDown || key == LogicalKeyboardKey.space) {
+      nav.page(forward: true);
+    } else if (key == LogicalKeyboardKey.pageUp) {
+      nav.page(forward: false);
+    } else if (key == LogicalKeyboardKey.arrowDown ||
+        key == LogicalKeyboardKey.arrowRight) {
+      nav.step(forward: true);
+    } else if (key == LogicalKeyboardKey.arrowUp ||
+        key == LogicalKeyboardKey.arrowLeft) {
+      nav.step(forward: false);
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    final theme = state.prefs.theme;
+    final fade = motionDuration(context, BkMotion.fast);
+    return Focus(
+      autofocus: true,
+      onKeyEvent: _onKey,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final size = constraints.biggest;
+                  if (state.layout?.viewport != size) {
+                    WidgetsBinding.instance.addPostFrameCallback(
+                      (_) => _controller.setViewport(size),
+                    );
+                  }
+                  return GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTapUp: (d) {
+                      final third = size.width / 3;
+                      final x = d.localPosition.dx;
+                      if (x > third && x < 2 * third) {
+                        _controller.toggleChrome();
+                      }
+                    },
+                    child: state.layout == null
+                        ? const SizedBox.expand()
+                        : ScrollReaderView(
+                            key: _view,
+                            bookId: widget.bookId,
+                            state: state,
+                          ),
+                  );
+                },
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: IgnorePointer(
+              ignoring: !state.chromeVisible,
+              child: AnimatedOpacity(
+                key: const Key('reader.chrome'),
+                opacity: state.chromeVisible ? 1 : 0,
+                duration: fade,
+                child: ReaderHeader(
+                  title: state.book.title ?? state.info.title ?? 'Untitled',
+                  theme: theme,
+                  onSettings: _controller.toggleChrome,
+                  onClose: _close,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

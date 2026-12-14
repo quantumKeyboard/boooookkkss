@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'page_tiles.dart';
 import 'reader_controller.dart';
+import 'reader_screen.dart' show ReaderNavigation;
 import 'reader_style.dart';
 
 /// Space between fixed-layout pages, logical pixels. Reflowable pages join without a gap (ADR 0009).
@@ -30,7 +31,8 @@ class ScrollReaderView extends ConsumerStatefulWidget {
 }
 
 @visibleForTesting
-class ScrollReaderViewState extends ConsumerState<ScrollReaderView> {
+class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
+    implements ReaderNavigation {
   final _tables = <int, ChapterPages>{};
   final _loading = <int>{};
   final _pageSizes = <int, Size>{}; // fixed layout, points
@@ -196,6 +198,26 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView> {
     ref
         .read(readerControllerProvider(widget.bookId).notifier)
         .reportPosition(anchor);
+  }
+
+  @override
+  void page({required bool forward}) =>
+      _scrollBy((layout.viewport.height - 48) * (forward ? 1 : -1));
+
+  @override
+  void step({required bool forward}) =>
+      _scrollBy(layout.viewport.height * 0.1 * (forward ? 1 : -1));
+
+  void _scrollBy(double delta) {
+    final scroll = _scroll;
+    if (scroll == null || !scroll.hasClients) return;
+    final p = scroll.position;
+    final to = (p.pixels + delta).clamp(p.minScrollExtent, p.maxScrollExtent);
+    if (reduceMotion(context)) {
+      scroll.jumpTo(to);
+    } else {
+      scroll.animateTo(to, duration: BkMotion.fast, curve: BkMotion.curve);
+    }
   }
 
   @override

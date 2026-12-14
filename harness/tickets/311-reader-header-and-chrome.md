@@ -3,7 +3,7 @@ id: 311
 title: "Reader header and chrome"
 phase: 3
 type: feature
-status: todo
+status: done
 labels: [reader, design]
 milestone: M3
 blocked_by: [309]
@@ -21,9 +21,9 @@ Header band with title, `A` and `×`; tap centre toggles chrome; header hides on
 - docs/design/VISUAL_SPEC.md (reader)
 
 ## Tasks
-- [ ] Header per VISUAL_SPEC using the theme's headerBand; `×` closes to where you came from; `A` opens the sheet (T312).
-- [ ] Centre tap toggles; scroll hides; fades only (reduce-motion respected).
-- [ ] Desktop: Esc closes the sheet/reader; arrow/PageUp/PageDown scroll.
+- [x] Header per VISUAL_SPEC using the theme's headerBand; `×` closes to where you came from; `A` opens the sheet (T312).
+- [x] Centre tap toggles; scroll hides; fades only (reduce-motion respected).
+- [x] Desktop: Esc closes the sheet/reader; arrow/PageUp/PageDown scroll.
 
 ## Acceptance
 - Widget tests for toggle, hide-on-scroll and close; golden of the header in Ink and Paper.

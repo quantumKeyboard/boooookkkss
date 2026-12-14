@@ -794,3 +794,16 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Decisions: the position is kept in plain fields so it can be flushed while the provider is disposing.
 - Next session should know: in widget tests, await futures that touch drift with `ReaderHarness.resolve` (pumps while waiting);
   `tester.runAsync` around them can deadlock. Stale `flutter_tester.exe` from a killed run locks `build/native_assets/.../sqlite3.dll`.
+
+## 2026-12-14 · T311 Reader header and chrome
+- Did: `reader_header.dart` `ReaderHeader` (VISUAL_SPEC §5.5: 56 dp band + safe area in the theme's headerBand, optional
+  headerRule, title `BkText.title` one line ellipsis, `A` and `×` with 48 dp hit areas, no fill). `ReaderBody` is now stateful:
+  the view under an overlaid header that fades (`motionDuration(BkMotion.fast)`, instant under reduce motion) and ignores
+  pointers when hidden; centre-third tap toggles; scrolling hides (from T309); `×` pops or goes home. Keys (Focus on the body):
+  Esc hides the chrome, else closes; PageDown/Space, PageUp, arrows go through `ReaderNavigation` (implemented by the scroll
+  view; the paged view will implement it too).
+- Verified: `test/features/reader/reader_chrome_test.dart` (toggle + edges ignored, hide on scroll, × closes, Esc twice and
+  PageDown); goldens `reader_header_ink.png` / `reader_header_paper.png` checked by eye against §5.5; verify.
+- Decisions: `A` toggles the chrome for now; T312 makes it open the sheet (DESIGN §4.1: centre tap reveals header + sheet).
+  Contents/search/go-to have no place in the spec's two-icon header: they go in a small row in the reader sheet (owner check).
+- Next session should know: `ReaderHarness` now runs a GoRouter ('/' shows `home`).
