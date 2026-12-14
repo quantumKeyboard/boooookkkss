@@ -3,6 +3,7 @@
 library;
 
 export 'src/cover.dart';
+export 'src/library_indexer.dart' show LibraryIndexer;
 export 'src/models.dart';
 export 'src/probe.dart';
 export 'src/scan_folder.dart';

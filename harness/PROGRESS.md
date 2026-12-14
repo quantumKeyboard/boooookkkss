@@ -1017,3 +1017,16 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   pub.dev). `watcher` (dart.dev tools) comes with T406.
 - Verified: indexer tests 17 (7 fixtures incl. EPUB/MOBI/FB2/PDF/CBZ with real covers, corrupt + password failures,
   colour cases); analyze clean. The first run builds libreader for the host (~30 s) into packages/indexer/build.
+
+## 2026-12-14 · T406 Indexer: LibraryIndexer with parallel probing and identity-preserving moves
+- Did: `LibraryIndexer.start/scan/scanAll/watch/unwatch/dispose/events`. A scan walks (isolate), skips files whose
+  path+size+mtime match their row, hashes the rest (isolate) and only opens new hashes (N engines, each with its own helper
+  isolate; started lazily); a known hash with a cover is a move (`touchFile`, no open). Missing files → `presence cloud`;
+  copies of one book → `duplicates`; probe failures → `errors`, the book is not marked gone. Desktop watcher (`watcher`,
+  dart.dev tools publisher, vetted) with a debounce; `watch` completes when the watcher is ready.
+- Verified: 10 tests with the real engine and an in-memory database: nested shelves + covers, unchanged rescan opens
+  nothing, move/rename keeps id + progress with no open, delete → cloud → restore → local, duplicates, corrupt/password files,
+  serialised scans + events, engine count/dispose, scanAll with a missing root, watch → rescan.
+- Decisions: several engines in one isolate instead of engines in worker isolates: libreader's lr_shutdown is process-wide,
+  and a second isolate disposing its engine would shut libreader down under the first. Each engine has its own helper
+  isolate, so MuPDF work is parallel and off the UI isolate.
