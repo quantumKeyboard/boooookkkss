@@ -1,5 +1,4 @@
-/// drift database and repositories.
+/// drift database and repositories (docs/modules/data.md).
 library;
 
-/// Placeholder so the package builds; replaced by real API in later tickets.
-const String dataPackageName = 'data';
+export 'src/repos.dart';
