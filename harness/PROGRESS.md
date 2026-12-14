@@ -621,3 +621,12 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   it); say if you want one. `values/colors.xml` holds two hex values (logo teal, and `ink` copied from `tokens.dart`): Android
   resources cannot read Dart tokens.
 - Next session should know: F-DS-05 is flipped after the emulator check in the M2 gate. T299 is the milestone ticket.
+
+## 2026-12-14 · M2 gate (waiting for the owner's check)
+- Gate: `verify.sh --full` OK; `flutter build windows` (Release) OK; `flutter build apk --debug` OK; app integration tests on
+  emulator-5554 (bk_pixel): 6/6 (engine probe 2, reader theme CSS 4). Looked at on the emulator: launcher icon (adaptive, teal circle
+  mask), Android 12+ splash (ink + logo on the teal circle), and the shell (Home, Library tab): pill, floating tab bar, search button.
+  Windows exe icon extracted and checked. F-DS-05 → passes.
+- Gotcha: `flutter test integration_test -d <emulator>` leaves the *test* APK at `build/app/outputs/flutter-apk/app-debug.apk`; it
+  shows the splash forever if installed by hand. Rebuild with `flutter build apk --debug` before installing.
+- Open: F-DS-04's last step ("matches the approved mockups" = VISUAL_SPEC) is the owner's check; F-DS-04 stays `passes: false` until then.

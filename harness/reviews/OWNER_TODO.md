@@ -27,3 +27,10 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 - [ ] Reopen if you disagree: proposal 109 was applied by the session (`BookDocument.outline({required String bookId})`
       in the FINAL `docs/modules/reader_ffi.md`), as its recommended option.
 - [ ] Push `main` when you're happy with it.
+
+## From M2 (2026-12-14, waiting for acceptance)
+- [ ] Look at the component gallery: `cd packages/design_system/example && flutter run -d windows`; compare with `docs/design/VISUAL_SPEC.md` §3.
+- [ ] Look at the shell on Windows (`cd app && flutter run -d windows`) and on Android (emulator or S25+); compare with §3.11, §3.12, §5.11.
+- [ ] When accepted, flip `F-DS-04` `passes` to true (the session does it when you accept in the chat).
+- [ ] Windows has no splash beyond the native window (decision in T207). Say if you want one.
+- [ ] Push `main` when you want (agents never push).

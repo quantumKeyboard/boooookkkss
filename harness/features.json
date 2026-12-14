@@ -174,7 +174,7 @@
       "acceptance": [
         "logo assets in app/assets/brand are used for app icon (Windows + Android) and splash"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-RDR-01",
