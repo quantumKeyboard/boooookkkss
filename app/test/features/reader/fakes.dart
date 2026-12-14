@@ -44,7 +44,11 @@ base class FakeBookDocument implements BookDocument {
     this.glyphsPerPage = 100,
     this.contentTop = 10,
     this.contentBottom = 500,
+    this.emptyPages = const {},
   });
+
+  /// Pages with no text at all (e.g. a blank page 0).
+  final Set<int> emptyPages;
 
   final BookFormat format;
   final String? title;
@@ -104,6 +108,9 @@ base class FakeBookDocument implements BookDocument {
     final inChapter = page % pagesPerChapter;
     final chapter = page ~/ pagesPerChapter;
     final lineH = (contentBottom - contentTop) / glyphsPerPage;
+    if (emptyPages.contains(page)) {
+      return PageText(glyphs: const [], imageBlocks: const []);
+    }
     return PageText(
       glyphs: [
         for (var i = 0; i < glyphsPerPage; i++)

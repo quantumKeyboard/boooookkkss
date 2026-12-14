@@ -825,3 +825,17 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   the spec's two-icon header leaves no other place for them. The integration test now uses a temp app-support dir (it was
   writing to the real database).
 - Next session should know: F-RDR-03 waits for T317 to prove margins and theme on real pages too.
+
+## 2026-12-14 · T313 Paged mode
+- Did: `paged_reader_view.dart` `PagedReaderView`: one layout page per screen (reflowable: the whole viewport-sized page,
+  uncropped; fixed: fit width (scrolls if taller) or fit page), turned by horizontal swipe, edge-third taps (now also in scroll
+  mode: one screen), PageDown/Space/arrows; the turn is an `AnimatedSwitcher` fade (120 ms, instant under reduce motion); page ±1
+  rendered offstage so their tiles are cached; pages without content are skipped (P&P's blank page 0). Each turn reports the
+  page's first anchor and hides the chrome. `ReaderBody` picks the view from `prefs.mode`; `setPrefs` re-anchors on a mode change
+  (no relayout).
+- Verified: `paged_mode_test.dart` (scroll → paged → scroll keeps the anchor and the exact y, no relayout; swipe/edge/keys turn;
+  blank pages 0 and 5 skipped; full uncropped pages + neighbours prefetched; mode kept per book); `open_book_test.dart -d windows`
+  switches Alice to paged and turns a page (screenshots checked).
+- Decisions: paged mode doesn't slide (DESIGN §6.7: fades only).
+- Next session should know: OpenDyslexic renders with very wide letter spacing in MuPDF (looks like the font's design) — on the
+  owner checklist.

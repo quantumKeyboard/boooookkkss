@@ -315,7 +315,14 @@ class ReaderController extends AsyncNotifier<ReaderState> {
         l != null &&
         s.info.reflowable &&
         readerSignature(prefs, l.viewport) != l.signature;
-    state = AsyncData(s.copyWith(prefs: prefs));
+    // A new reading view starts from the current position.
+    final modeChanged = prefs.mode != s.prefs.mode;
+    state = AsyncData(
+      s.copyWith(
+        prefs: prefs,
+        jump: modeChanged ? (anchor: s.position, seq: ++_seq) : null,
+      ),
+    );
     if (relayout) await _relayout(l.viewport, prefs);
   }
 

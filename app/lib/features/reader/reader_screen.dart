@@ -13,6 +13,7 @@ import 'reader_header.dart';
 import 'reader_sheet.dart';
 import 'reader_providers.dart';
 import 'reader_style.dart';
+import 'paged_reader_view.dart';
 import 'scroll_reader_view.dart';
 import 'supported_formats.dart';
 
@@ -187,10 +188,18 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
                       final x = d.localPosition.dx;
                       if (x > third && x < 2 * third) {
                         _controller.toggleChrome();
+                      } else {
+                        _navigation?.page(forward: x >= 2 * third);
                       }
                     },
                     child: state.layout == null
                         ? const SizedBox.expand()
+                        : state.prefs.mode == ReadingMode.paged
+                        ? PagedReaderView(
+                            key: _view,
+                            bookId: widget.bookId,
+                            state: state,
+                          )
                         : ScrollReaderView(
                             key: _view,
                             bookId: widget.bookId,

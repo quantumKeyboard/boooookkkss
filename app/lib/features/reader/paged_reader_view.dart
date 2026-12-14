@@ -1,0 +1,200 @@
+import 'dart:async';
+
+import 'package:design_system/design_system.dart';
+import 'package:domain/domain.dart' hide Rect;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'page_tiles.dart';
+import 'reader_controller.dart';
+import 'reader_screen.dart' show ReaderNavigation;
+import 'reader_style.dart';
+
+/// Paged mode: one layout page per screen, turned by swiping, tapping the edges or the keys, with a fade
+/// (VISUAL_SPEC §5.5: the reader only fades). Pages without content (a blank page 0) are skipped.
+class PagedReaderView extends ConsumerStatefulWidget {
+  const PagedReaderView({super.key, required this.bookId, required this.state});
+
+  final String bookId;
+  final ReaderState state;
+
+  @override
+  ConsumerState<PagedReaderView> createState() => PagedReaderViewState();
+}
+
+@visibleForTesting
+class PagedReaderViewState extends ConsumerState<PagedReaderView>
+    implements ReaderNavigation {
+  int? _page;
+  int _jumpSeq = -1;
+  ReaderLayout? _layout;
+  final _pageSizes = <int, Size>{};
+  final _tables = <int, ChapterPages>{};
+
+  ReaderLayout get layout => widget.state.layout!;
+
+  /// The page on screen (null until the first jump is resolved).
+  int? get currentPage => _page;
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(PagedReaderView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  void _sync() {
+    final s = widget.state;
+    if (!identical(s.layout, _layout)) {
+      _layout = s.layout;
+      _pageSizes.clear();
+      _tables.clear();
+    }
+    if (s.jump.seq != _jumpSeq) {
+      _jumpSeq = s.jump.seq;
+      unawaited(_resolveJump(s.jump));
+    }
+  }
+
+  Future<void> _resolveJump(ReaderJump jump) async {
+    final l = layout;
+    final at = await l.geometry.locate(jump.anchor);
+    await _prepare(at.page);
+    if (!mounted || jump.seq != _jumpSeq || !identical(l, layout)) return;
+    setState(() => _page = at.page);
+  }
+
+  /// Loads what drawing [page] needs: its size (fixed layout) or its chapter's table (reflowable).
+  Future<void> _prepare(int page) async {
+    final l = layout;
+    if (l.reflowable) {
+      final chapter = l.chapterOf(page);
+      if (_tables.containsKey(chapter)) return;
+      final table = await l.geometry.chapter(chapter);
+      if (mounted && identical(l, layout)) _tables[chapter] = table;
+    } else if (!_pageSizes.containsKey(page)) {
+      final size = await widget.state.doc.pageSize(page);
+      if (mounted && identical(l, layout)) _pageSizes[page] = size;
+    }
+  }
+
+  Future<bool> _isEmpty(int page) async {
+    if (!layout.reflowable) return false;
+    await _prepare(page);
+    final table = _tables[layout.chapterOf(page)];
+    if (table == null) return false;
+    return table.pages[page - table.firstPage].height <= 0;
+  }
+
+  @override
+  void page({required bool forward}) => unawaited(_turn(forward ? 1 : -1));
+
+  @override
+  void step({required bool forward}) => page(forward: forward);
+
+  Future<void> _turn(int direction) async {
+    final from = _page;
+    if (from == null) return;
+    final l = layout;
+    var to = from + direction;
+    while (to >= 0 && to < l.pageCount && await _isEmpty(to)) {
+      to += direction;
+    }
+    if (to < 0 || to >= l.pageCount || !mounted || !identical(l, layout)) {
+      return;
+    }
+    await _prepare(to);
+    if (!mounted || _page != from) return;
+    setState(() => _page = to);
+    final controller = ref.read(
+      readerControllerProvider(widget.bookId).notifier,
+    );
+    controller.hideChrome();
+    final anchor = await l.geometry.anchorAt(to, 0);
+    if (mounted && identical(l, layout)) controller.reportPosition(anchor);
+  }
+
+  void _onDragEnd(DragEndDetails d) {
+    final v = d.primaryVelocity ?? 0;
+    if (v.abs() < 100) return;
+    page(forward: v < 0);
+  }
+
+  Widget _pageWidget(int page) {
+    final l = layout;
+    final s = widget.state;
+    final theme = s.prefs.theme;
+    if (l.reflowable) {
+      return Align(
+        alignment: Alignment.topCenter,
+        child: PageTiles(
+          doc: s.doc,
+          layoutKey: l.signature,
+          page: page,
+          pageWidthPt: l.viewport.width,
+          cropTop: 0,
+          cropBottom: l.viewport.height,
+          scale: 1,
+          background: theme.background,
+          backgroundRgba: theme.engineBackgroundRgba,
+        ),
+      );
+    }
+    final size = _pageSizes[page];
+    if (size == null) {
+      unawaited(_prepare(page).then((_) => mounted ? setState(() {}) : null));
+      return const SizedBox.expand();
+    }
+    final fitWidth = l.viewport.width / size.width;
+    final fitPage = l.viewport.height / size.height;
+    final scale = s.prefs.fit == FixedFit.page && fitPage < fitWidth
+        ? fitPage
+        : fitWidth;
+    final tiles = PageTiles(
+      doc: s.doc,
+      layoutKey: '${l.signature}:${theme.id}',
+      page: page,
+      pageWidthPt: size.width,
+      cropTop: 0,
+      cropBottom: size.height,
+      scale: scale,
+      background: theme.background,
+      backgroundRgba: theme.engineBackgroundRgba,
+      invertText: theme.isDark,
+    );
+    return size.height * scale > l.viewport.height
+        ? SingleChildScrollView(child: Center(child: tiles))
+        : Center(child: tiles);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = _page;
+    if (current == null) return const SizedBox.expand();
+    final l = layout;
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragEnd: _onDragEnd,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Neighbours render offstage so their tiles are cached before the turn.
+          for (final p in [current - 1, current + 1])
+            if (p >= 0 && p < l.pageCount) Offstage(child: _pageWidget(p)),
+          AnimatedSwitcher(
+            duration: motionDuration(context, BkMotion.fast),
+            child: KeyedSubtree(
+              key: ValueKey('page-$current'),
+              child: _pageWidget(current),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

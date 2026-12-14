@@ -3,7 +3,7 @@ id: 313
 title: "Paged mode"
 phase: 3
 type: feature
-status: todo
+status: done
 labels: [reader]
 milestone: M3
 blocked_by: [312]
@@ -21,9 +21,9 @@ One page per screen, switchable per book from the sheet, position kept.
 - docs/adr/0009-continuous-layout.md
 
 ## Tasks
-- [ ] `PagedReaderView` (PageView over the same layout; tap left/right edges and swipe; keys on desktop).
-- [ ] Switching modes keeps the anchor (no relayout).
-- [ ] Fade-only transition.
+- [x] `PagedReaderView` (PageView over the same layout; tap left/right edges and swipe; keys on desktop).
+- [x] Switching modes keeps the anchor (no relayout).
+- [x] Fade-only transition.
 
 ## Acceptance
 - Test: switch scroll → paged → scroll keeps the anchor; mode persists per book.

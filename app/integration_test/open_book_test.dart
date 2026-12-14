@@ -5,10 +5,13 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:boooookkkss/features/reader/page_tiles.dart';
+import 'package:boooookkkss/features/reader/paged_reader_view.dart';
 import 'package:boooookkkss/features/reader/reader_controller.dart';
 import 'package:boooookkkss/features/reader/reader_providers.dart';
 import 'package:boooookkkss/features/reader/reader_screen.dart';
+import 'package:domain/domain.dart' show ReadingMode;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:boooookkkss/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,6 +65,14 @@ void main() {
       expect(after.layout!.signature, isNot(before.layout!.signature));
       expect(after.layout!.pageCount, greaterThan(before.layout!.pageCount));
       if (shot != null) await _screenshot(tester, '$shot-2.png');
+
+      // Paged mode (T313) shows the same position one page at a time.
+      await controller.setPrefs(after.prefs.copyWith(mode: ReadingMode.paged));
+      await _settle(tester);
+      expect(find.byType(PagedReaderView), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+      await _settle(tester);
+      if (shot != null) await _screenshot(tester, '$shot-3.png');
     },
     skip: !Platform.isWindows, // T317 covers Android with bundled fixtures
   );
