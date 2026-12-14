@@ -154,21 +154,25 @@ class _SelectionToolbarState extends ConsumerState<SelectionToolbar> {
         borderRadius: BorderRadius.circular(BkRadii.tile),
         border: Border.all(color: theme.text.withValues(alpha: 0.12)),
       ),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          for (final id in ReaderHighlights.ids) dot(id),
-          const SizedBox(width: BkSpacing.s4),
-          action(
-            'toolbar.note',
-            existing?.note == null ? 'Note' : 'Edit note',
-            () => a.note(sel, existing),
-          ),
-          action('toolbar.copy', 'Copy', () => a.copy(sel)),
-          if (existing != null)
-            action('toolbar.delete', 'Delete', () => a.delete(existing!)),
-        ],
+      child: _withNote(
+        existing?.note,
+        theme,
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final id in ReaderHighlights.ids) dot(id),
+            const SizedBox(width: BkSpacing.s4),
+            action(
+              'toolbar.note',
+              existing?.note == null ? 'Note' : 'Edit note',
+              () => a.note(sel, existing),
+            ),
+            action('toolbar.copy', 'Copy', () => a.copy(sel)),
+            if (existing != null)
+              action('toolbar.delete', 'Delete', () => a.delete(existing!)),
+          ],
+        ),
       ),
     );
     return CustomSingleChildLayout(
@@ -179,6 +183,33 @@ class _SelectionToolbarState extends ConsumerState<SelectionToolbar> {
       child: bar,
     );
   }
+}
+
+/// [bar] with [note]'s text above it (an existing note shows what it says).
+Widget _withNote(String? note, ReaderTheme theme, Widget bar) {
+  if (note == null) return bar;
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          BkSpacing.s8,
+          BkSpacing.s12,
+          BkSpacing.s8,
+          0,
+        ),
+        child: Text(
+          note,
+          key: const Key('toolbar.noteText'),
+          maxLines: 4,
+          overflow: TextOverflow.ellipsis,
+          style: BkText.bodySmall.copyWith(color: theme.text),
+        ),
+      ),
+      bar,
+    ],
+  );
 }
 
 /// Above [target] when there is room, else below it (past the handles); clamped inside the view.

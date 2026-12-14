@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:reader_ffi/reader_ffi.dart';
 
 import '../annotations/annotation_actions.dart';
+import '../annotations/note_sheet.dart';
 import '../annotations/selection.dart';
 import '../annotations/selection_toolbar.dart';
 import '../annotations/selection_layer.dart';
@@ -151,8 +152,33 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
     if (mounted) _clearSelection();
   }
 
-  /// Opens the note editor for [sel] (a new highlight, or [existing]'s note). Ticket 507.
-  Future<void> _editNote(ReaderSelection sel, Annotation? existing) async {}
+  /// Opens the note editor for [sel]: a new highlight with a note, or [existing]'s note (a blank note clears it).
+  Future<void> _editNote(ReaderSelection sel, Annotation? existing) async {
+    final actions = _annotationActions;
+    if (actions == null) return;
+    final quote =
+        existing?.range.quote ??
+        await rangeText(widget.state.doc, sel.start, sel.end);
+    if (!mounted) return;
+    final theme = widget.state.prefs.theme;
+    final note = await showReaderSheet<String>(
+      context,
+      theme,
+      NoteSheet(theme: theme, quote: quote, initial: existing?.note),
+    );
+    if (note == null || !mounted) return;
+    _clearSelection();
+    if (existing != null) {
+      await actions.setNote(existing, note);
+    } else if (note.trim().isNotEmpty) {
+      await actions.highlight(
+        sel.start,
+        sel.end,
+        HighlightColor.yellow,
+        note: note,
+      );
+    }
+  }
 
   /// Shift-click: moves the nearer end of [sel] to the caret at [global].
   void _extendSelection(ReaderSelection sel, Offset global) {
