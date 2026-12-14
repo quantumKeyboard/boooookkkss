@@ -80,3 +80,5 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 - [ ] **Detail goldens updated** (T510): "Notes" and "Highlights" on the book detail screen are now active rows (`textHi`,
       VISUAL_SPEC §5.3) that open the book's list; "Vocab from this book" stays dim until Phase 6. Only those two labels
       changed in `app/test/features/detail/goldens/*.png`.
+- [ ] **Proposal 511 (ZWSP)**: `harness/proposals/511-zwsp-separator.md`. CJK exports are already clean; Thai shows a
+      space wherever the book had a zero-width space until this lands. Recommend: apply with a Thai fixture in Phase 6/8.
