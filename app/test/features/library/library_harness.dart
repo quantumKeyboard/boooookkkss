@@ -87,7 +87,7 @@ List<Override> libraryOverrides({
   shelvesProvider.overrideWithValue(shelves),
   scanStatusProvider.overrideWith((ref) => Stream.value(status)),
   watchedRootsProvider.overrideWith((ref) => Stream.value(const [])),
-  coverImageProvider.overrideWith((ref, path) => cover),
+  coverImageProvider.overrideWith((ref, path) => path == null ? null : cover),
   ...extra,
 ];
 

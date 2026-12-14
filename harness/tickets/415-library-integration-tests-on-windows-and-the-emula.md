@@ -3,7 +3,7 @@ id: 415
 title: "Library integration tests on Windows and the emulator"
 phase: 4
 type: feature
-status: todo
+status: in-progress
 labels: [app, tests]
 milestone: M4
 blocked_by: [409, 411, 412, 413, 414]
