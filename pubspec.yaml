@@ -8,6 +8,7 @@ environment:
 workspace:
   - app
   - packages/domain
+  - packages/annotations
   - packages/design_system
   - packages/design_system/example
   - packages/data
