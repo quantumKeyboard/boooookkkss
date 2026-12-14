@@ -127,6 +127,33 @@ abstract interface class TagsRepo {
   Stream<List<Tag>> watchAll();
 }
 
+/// Highlights, notes and bookmarks (docs/modules/annotations.md). Deletes are tombstones.
+abstract interface class AnnotationsRepo {
+  /// A new annotation (UUIDv7 id, createdAt = updatedAt = now).
+  Future<Annotation> add({
+    required String bookId,
+    required AnnotationKind kind,
+    required TextRange range,
+    HighlightColor color = HighlightColor.yellow,
+    String? note,
+  });
+
+  /// Writes [a]'s kind, range, colour and note; updatedAt becomes now.
+  Future<void> update(Annotation a);
+
+  /// Tombstones the annotation.
+  Future<void> delete(String id);
+
+  /// Annotations whose range touches [chapter] (start.chapter <= chapter <= end.chapter), by start.
+  Stream<List<Annotation>> watchChapter(String bookId, int chapter);
+
+  /// Every annotation of the book, by start, then createdAt.
+  Stream<List<Annotation>> watchBook(String bookId);
+
+  /// The book id of every add, update and delete (for auto-sync).
+  Stream<String> get changes;
+}
+
 /// Receives every write to a synced table. Phase 8 wires the op log.
 abstract interface class OpSink {
   Future<void> append(String table, String rowId, Map<String, Object?> row);
@@ -143,6 +170,12 @@ final class NoOpSink implements OpSink {
 
 /// Settings keys used by the reader.
 abstract final class SettingsKeys {
+  /// Where Markdown exports go: a folder path (desktop) or a SAF tree URI (Android).
+  static const annotationsExportFolder = 'annotations.exportFolder';
+
+  /// `'true'` when the export folder is kept in sync with every change.
+  static const annotationsAutoSync = 'annotations.autoSync';
+
   /// The last used [ReaderPrefs], given to books not opened yet.
   static const readerDefaults = 'reader.defaults';
 

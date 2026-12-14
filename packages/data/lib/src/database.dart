@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:meta/meta.dart';
 import 'package:uuid/uuid.dart';
 
+import 'annotations_impl.dart';
 import 'library_impl.dart';
 import 'repos.dart';
 import 'repos_impl.dart';
@@ -79,7 +80,8 @@ final class AppDatabase {
       layoutCache = DriftLayoutCacheRepo(_db),
       library = DriftLibraryRepo(_db, opSink),
       collections = DriftCollectionsRepo(_db, opSink),
-      tags = DriftTagsRepo(_db, opSink);
+      tags = DriftTagsRepo(_db, opSink),
+      annotations = DriftAnnotationsRepo(_db, opSink);
 
   final BkDatabase _db;
 
@@ -89,6 +91,7 @@ final class AppDatabase {
   final LibraryRepo library;
   final CollectionsRepo collections;
   final TagsRepo tags;
+  final AnnotationsRepo annotations;
 
   /// Device-local, never synced.
   final LayoutCacheRepo layoutCache;
@@ -107,7 +110,10 @@ final class AppDatabase {
   static AppDatabase inMemory({OpSink opSink = const NoOpSink()}) =>
       AppDatabase._(BkDatabase(NativeDatabase.memory()), opSink);
 
-  Future<void> close() => _db.close();
+  Future<void> close() async {
+    await (annotations as DriftAnnotationsRepo).dispose();
+    await _db.close();
+  }
 }
 
 /// The drift database behind [db], for tests in this package.
