@@ -3,7 +3,7 @@ id: 306
 title: "Open a book: picker, recents on Home, reader route, continue pill"
 phase: 3
 type: feature
-status: todo
+status: in-progress
 labels: [reader, app]
 milestone: M3
 blocked_by: [302, 305]

@@ -1,11 +1,12 @@
 import 'package:boooookkkss/main.dart';
-import 'package:boooookkkss/shell/continue_reading.dart';
 import 'package:design_system/design_system.dart';
 import 'package:design_system/testing.dart';
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../support/app_overrides.dart';
 
 void main() {
   setUpAll(loadDesignSystemFonts);
@@ -26,9 +27,7 @@ void main() {
     await tester.pumpWidget(
       BoooookkkssApp(
         initialLocation: location,
-        overrides: [
-          if (!hasPill) continueReadingProvider.overrideWithValue(null),
-        ],
+        overrides: appTestOverrides(reading: hasPill ? testReading : null),
       ),
     );
     await tester.runAsync(() async {

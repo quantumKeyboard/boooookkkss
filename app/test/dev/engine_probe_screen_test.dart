@@ -11,6 +11,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader_ffi/reader_ffi.dart';
 
+import '../support/app_overrides.dart';
+
 void main() {
   late _FakeEngine engine;
   late EngineProbeController controller;
@@ -170,7 +172,7 @@ void main() {
   testWidgets('outside release builds the home screen links to the probe', (
     tester,
   ) async {
-    await tester.pumpWidget(const BoooookkkssApp());
+    await tester.pumpWidget(BoooookkkssApp(overrides: appTestOverrides()));
     await tester.tap(find.byKey(HomeScreen.engineProbeButtonKey));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));

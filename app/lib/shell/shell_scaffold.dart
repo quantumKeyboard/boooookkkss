@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/reader/reader_screen.dart';
 import 'continue_reading.dart';
 import 'destinations.dart';
 import 'form_factor.dart';
@@ -24,9 +25,6 @@ class ShellScaffold extends ConsumerWidget {
   final String location;
   final Widget child;
 
-  /// Where the pill's tap goes until the reader exists (Phase 3).
-  static void _openReader(BuildContext context) {}
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final formFactor = ref.watch(formFactorProvider);
@@ -36,7 +34,7 @@ class ShellScaffold extends ConsumerWidget {
         : ContinuePill(
             title: reading.title,
             caption: reading.caption,
-            onOpen: () => _openReader(context),
+            onOpen: () => openReader(context, reading.bookId),
           );
     final tab = AppDestination.ofLocation(location);
     return Scaffold(
