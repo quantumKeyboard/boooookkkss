@@ -86,10 +86,26 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView> {
     final old = _scroll;
     setState(() {
       _anchorPage = at.page;
-      _scroll = ScrollController(initialScrollOffset: at.y * _scaleOf(at.page))
-        ..addListener(_onScroll);
+      // The reader restores positions itself (anchors), not PageStorage.
+      _scroll = ScrollController(
+        initialScrollOffset: at.y * _scaleOf(at.page),
+        keepScrollOffset: false,
+      )..addListener(_onScroll);
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
+    // The first layout clamps the initial offset before the pages' extents are known: set it again once
+    // the list is laid out.
+    final y = at.y * _scaleOf(at.page);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      old?.dispose();
+      final scroll = _scroll;
+      if (mounted &&
+          jump.seq == _jumpSeq &&
+          scroll != null &&
+          scroll.hasClients &&
+          scroll.offset != y) {
+        scroll.jumpTo(y);
+      }
+    });
   }
 
   Future<void> _loadChapter(int chapter) async {
@@ -243,6 +259,8 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView> {
     if (anchor == null || scroll == null) return const SizedBox.expand();
     final centerKey = ValueKey('center-$_jumpSeq');
     return CustomScrollView(
+      // A new scroll position per jump: a reused one would carry the old pixel offset over.
+      key: ValueKey('scroll-$_jumpSeq'),
       controller: scroll,
       center: centerKey,
       // Prefetch about one viewport each way.

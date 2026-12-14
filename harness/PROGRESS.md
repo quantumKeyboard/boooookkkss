@@ -781,3 +781,16 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   (T314 proves images are kept).
 - Next session should know: widget tests use `test/features/reader/reader_harness.dart` (in-memory DB, fake doc, `settle()` mixes
   real async and fake-clock pumps). F-RDR-01 waits for the profile scroll test (T317).
+
+## 2026-12-14 · T310 Position saved as anchor and restored
+- Did: `ReaderController.reportPosition` saves through `ProgressRepo` 1 s after the position settles, and at once on
+  pause/hide (`AppLifecycleListener`) and when the controller is disposed (reader closed); percent = page / (pages − 1) from the
+  chapter table. Opening starts at the saved anchor. `setPrefs` saves to `reader.book.<id>` and `reader.defaults`, and relays
+  out only when the signature changes; every relayout re-anchors on the current position. `ScrollReaderView`: a new keyed scroll
+  view per jump, and the offset is set again after the first frame (the first layout clamps `initialScrollOffset` before the
+  page extents are known — that bug put the anchor's page, not its line, at the top).
+- Verified: `test/features/reader/position_test.dart` (saved after 1 s and restored on reopen to the same glyph at the top;
+  closing saves immediately; font-size change relays out and keeps the same glyph at the top); all reader tests; verify.
+- Decisions: the position is kept in plain fields so it can be flushed while the provider is disposing.
+- Next session should know: in widget tests, await futures that touch drift with `ReaderHarness.resolve` (pumps while waiting);
+  `tester.runAsync` around them can deadlock. Stale `flutter_tester.exe` from a killed run locks `build/native_assets/.../sqlite3.dll`.

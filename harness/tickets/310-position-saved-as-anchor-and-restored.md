@@ -3,7 +3,7 @@ id: 310
 title: "Position saved as anchor and restored"
 phase: 3
 type: feature
-status: todo
+status: done
 labels: [reader]
 milestone: M3
 blocked_by: [309]
@@ -21,9 +21,9 @@ Closing and reopening restores the exact anchor; relayout keeps the same text on
 - DESIGN §8
 
 ## Tasks
-- [ ] `reportPosition` saves via ProgressRepo debounced (1 s) and on pause/close/dispose; percent from page index.
-- [ ] Open restores the saved anchor to the top of the viewport (`PageGeometry.locate`).
-- [ ] Font-size/window change: relayout, then put the same anchor back at the top.
+- [x] `reportPosition` saves via ProgressRepo debounced (1 s) and on pause/close/dispose; percent from page index.
+- [x] Open restores the saved anchor to the top of the viewport (`PageGeometry.locate`).
+- [x] Font-size/window change: relayout, then put the same anchor back at the top.
 
 ## Acceptance
 - Tests: reopen restores the exact anchor; after a font-size change the top anchor is the same glyph (± the line it sits on).

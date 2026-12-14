@@ -4,6 +4,7 @@ import 'dart:ui' show Size;
 
 import 'package:data/data.dart';
 import 'package:domain/domain.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:reader_ffi/reader_ffi.dart';
 
@@ -127,8 +128,19 @@ class ReaderController extends AsyncNotifier<ReaderState> {
     final opened = await ref.watch(openedBookProvider(bookId).future);
     refuseUnsupported(opened.doc.info);
     final db = await ref.watch(appDatabaseProvider.future);
+    _db = db;
     final prefs = await _loadPrefs(db.settings);
     final saved = await db.progress.get(bookId);
+    _saved = saved?.anchor;
+    _position = saved?.anchor;
+    _lifecycle = AppLifecycleListener(
+      onPause: () => unawaited(flushPosition()),
+      onHide: () => unawaited(flushPosition()),
+    );
+    ref.onDispose(() {
+      _lifecycle?.dispose();
+      unawaited(flushPosition()); // closing the reader
+    });
     final start =
         saved?.anchor ?? Anchor(bookId: bookId, chapter: 0, offset: 0);
     return ReaderState(
@@ -216,6 +228,7 @@ class ReaderController extends AsyncNotifier<ReaderState> {
     }
     if (gen != _layoutGen) return; // a newer layout started meanwhile
     final now = _current!;
+    _layout = layout;
     state = AsyncData(
       now.copyWith(
         prefs: prefs,
@@ -229,6 +242,7 @@ class ReaderController extends AsyncNotifier<ReaderState> {
   void goTo(Anchor anchor, {SearchHit? highlight}) {
     final s = _current;
     if (s == null) return;
+    _position = anchor;
     state = AsyncData(
       s.copyWith(
         position: anchor,
@@ -244,6 +258,65 @@ class ReaderController extends AsyncNotifier<ReaderState> {
     final s = _current;
     if (s == null || s.position == top) return;
     state = AsyncData(s.copyWith(position: top));
+    _position = top;
+    _saveTimer?.cancel();
+    _saveTimer = Timer(saveDelay, () => unawaited(flushPosition()));
+  }
+
+  /// How long the position must stay still before it is saved.
+  static const saveDelay = Duration(seconds: 1);
+  Timer? _saveTimer;
+  Anchor? _saved;
+
+  // The latest position and layout, readable while the provider is being disposed.
+  Anchor? _position;
+  ReaderLayout? _layout;
+  AppDatabase? _db;
+  AppLifecycleListener? _lifecycle;
+
+  /// Saves the current position now (pause, close, and 1 s after scrolling stops).
+  Future<void> flushPosition() async {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    final anchor = _position, db = _db;
+    if (anchor == null || db == null || anchor == _saved) return;
+    _saved = anchor;
+    await db.progress.save(
+      BookProgress(
+        anchor: anchor,
+        percent: await _percentOf(_layout, anchor),
+        updatedAt: DateTime.now().toUtc(),
+      ),
+    );
+  }
+
+  Future<double> _percentOf(ReaderLayout? l, Anchor anchor) async {
+    if (l == null || l.pageCount <= 1) return 0;
+    try {
+      final page = (await l.geometry.chapter(anchor.chapter))
+          .pageForOffset(anchor.offset);
+      return (page / (l.pageCount - 1)).clamp(0.0, 1.0);
+    } on Object {
+      return 0;
+    }
+  }
+
+  /// Applies new reader settings: relays out when they change the layout (keeping the anchor at the top)
+  /// and saves them for this book and as the default for books not opened yet.
+  Future<void> setPrefs(ReaderPrefs prefs) async {
+    final s = _current;
+    if (s == null || s.prefs == prefs) return;
+    final db = _db!;
+    final json = jsonEncode(prefs.toJson());
+    unawaited(db.settings.put(SettingsKeys.readerBook(bookId), json));
+    unawaited(db.settings.put(SettingsKeys.readerDefaults, json));
+    final l = s.layout;
+    final relayout =
+        l != null &&
+        s.info.reflowable &&
+        readerSignature(prefs, l.viewport) != l.signature;
+    state = AsyncData(s.copyWith(prefs: prefs));
+    if (relayout) await _relayout(l.viewport, prefs);
   }
 
   void toggleChrome() {

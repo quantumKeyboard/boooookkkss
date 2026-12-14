@@ -10,14 +10,18 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fakes.dart';
 
-/// A reader screen over [doc] with an in-memory database, at [size] logical pixels.
+/// A reader screen over [doc] with an in-memory database, at a given size in logical pixels.
 final class ReaderHarness {
-  ReaderHarness(this.doc);
+  ReaderHarness(this.doc, {AppDatabase? db})
+    : db = db ?? AppDatabase.inMemory();
 
   final FakeBookDocument doc;
-  final db = AppDatabase.inMemory();
+  final AppDatabase db;
   late final String bookId;
   late final ProviderContainer container;
+
+  /// Whether tear-down closes [db] (false when another harness reuses it).
+  var closeDb = true;
 
   Future<void> pump(
     WidgetTester tester, {
@@ -48,7 +52,7 @@ final class ReaderHarness {
     addTearDown(() async {
       container.read(tileCacheProvider).clear();
       container.dispose();
-      await tester.runAsync(db.close);
+      if (closeDb) await tester.runAsync(db.close);
     });
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -59,18 +63,54 @@ final class ReaderHarness {
     await settle(tester);
   }
 
-  /// Lets real async work (drift, tiles, timers) finish, pumping frames in between.
+  /// Lets real async work (drift, tiles) finish, pumping frames and fake-clock timers (debounces) in
+  /// between: each round is 30 ms of real time and 60 ms of fake time.
   Future<void> settle(WidgetTester tester, {int rounds = 12}) async {
     for (var i = 0; i < rounds; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 30)),
       );
-      await tester.pump(
-        const Duration(milliseconds: 60),
-      ); // fake-clock timers (debounces)
+      await tester.pump(const Duration(milliseconds: 60));
     }
   }
 
-  Anchor? get position =>
-      container.read(readerControllerProvider(bookId)).value?.position;
+  /// Waits for [future] by pumping (it may depend on work queued in the test's fake-async zone, which
+  /// `runAsync` alone would deadlock on).
+  Future<T> resolve<T>(WidgetTester tester, Future<T> future) async {
+    T? value;
+    Object? error;
+    var done = false;
+    future.then(
+      (v) {
+        value = v;
+        done = true;
+      },
+      onError: (Object e) {
+        error = e;
+        done = true;
+      },
+    );
+    for (var i = 0; i < 100 && !done; i++) {
+      await settle(tester, rounds: 1);
+    }
+    if (!done) fail('future did not complete');
+    if (error != null) throw error!;
+    return value as T;
+  }
+
+  /// Leaves the reader (its screen is replaced); the controller is disposed.
+  Future<void> close(WidgetTester tester) async {
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const SizedBox()),
+    );
+    await settle(tester);
+  }
+
+  ReaderController get controller =>
+      container.read(readerControllerProvider(bookId).notifier);
+
+  ReaderState? get state =>
+      container.read(readerControllerProvider(bookId)).value;
+
+  Anchor? get position => state?.position;
 }
