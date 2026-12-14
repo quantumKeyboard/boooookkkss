@@ -154,7 +154,7 @@
         "every component in docs/modules/design_system.md has a golden test",
         "gallery app shows all components"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-DS-04",

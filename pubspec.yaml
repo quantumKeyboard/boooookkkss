@@ -9,6 +9,7 @@ workspace:
   - app
   - packages/domain
   - packages/design_system
+  - packages/design_system/example
   - packages/data
   - packages/indexer
   - packages/dictionary
