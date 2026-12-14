@@ -1281,3 +1281,17 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   two labels changed, checked on the isolated diff); `verify.sh --changed` OK.
 - Decisions: the start override replaces the saved position for that open (like a TOC jump; scrolling saves it).
 - Next session should know: chips scroll horizontally on narrow screens (tests use `ensureVisible`).
+
+## 2026-12-15 · T511 Markdown rendering (packages/annotations)
+- Did: new pure-Dart workspace package `packages/annotations` (deps: `domain` only; no third-party dependency added).
+  `renderMarkdown`: YAML frontmatter (title, author, tags, book_id, format, `added:` when known, exported, counts; strings
+  double-quoted and escaped), `# title`, `*author*`, "## Highlights and notes" with a `### <location>` heading whenever the
+  location changes, each quote as `>` paragraphs (Markdown block starts escaped), the note, then `*colour · note · date*`;
+  "## Bookmarks" as a list; empty book → "_No highlights yet._". `displayQuote` drops a ' ' between two Han/Kana/CJK
+  punctuation characters (Phase 5 note 4); Thai, Korean, Latin keep theirs. `exportFileName`: strips `<>:"/\|?*#^[]` and
+  control characters, trailing dots/spaces, reserved device names (→ `CON_`), 120-character cap, "Untitled"; a taken
+  name (case-insensitive) adds " - author", then " (first 8 of id)".
+- Proposal for the owner: `harness/proposals/511-zwsp-separator.md` (chapter text would keep U+200B as its own separator,
+  so Thai exports lose their stray spaces; not blocking).
+- Verified: 7 snapshot/unit tests (`dart test` in packages/annotations); `verify.sh --changed` OK.
+- Decisions: frontmatter also has `format` (useful for Obsidian queries; the spec lists the minimum).
