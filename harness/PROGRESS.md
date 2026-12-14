@@ -683,3 +683,22 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   ≥ 1 page), so they are not const. Offsets stored as float64 (tiny blobs; no precision loss).
 - Next session should know: `ReaderPrefs.defaults` duplicates design_system's defaults by value (domain can't import it); T312
   should test they agree.
+
+## 2026-12-14 · T304 data: drift schema v1
+- Did: `packages/data/lib/src/tables.dart` (all 16 DESIGN §11 tables; `Synced`/`SyncedRecord` mixins give `id`, `hlc` '',
+  `deleted`, `deviceId`), `database.dart` (`BkDatabase`, schema 1, `PRAGMA foreign_keys = ON`, device id = UUIDv4 in `sync_state`
+  made on first open; public `AppDatabase.open(path)` via `NativeDatabase.createInBackground` / `inMemory()` / `close()`).
+  Schema dump `drift_schemas/app/drift_schema_v1.json` (`build.yaml` + `dart run drift_dev make-migrations`) and helpers in
+  `test/drift/app/generated/` (excluded from analysis).
+- Verified: `verify.sh` OK; `test/database_test.dart` (every table exists, device id survives reopen of a file DB),
+  `test/drift/app/schema_test.dart` (SchemaVerifier: the code creates exactly v1).
+- Dependencies (owner approved 2026-12-14; vetted against upstream): `drift ^2.36.0`, `uuid ^4.7.0`, `meta`, dev `drift_dev ^2.36.0`,
+  `build_runner ^2.17.1`. Publishers: simonbinder.eu (drift, drift_dev; drift.simonbinder.eu/setup is the install source),
+  yuli.dev (uuid, github.com/Daegalus/dart-uuid), tools.dart.dev (build_runner). `drift_flutter` NOT added: `sqlite3` 3.9.3
+  ships SQLite through build hooks, so `data` stays pure Dart (`dart test` works); data.md updated to say so.
+- Decisions: timestamps are integer ms since epoch (UTC) columns, not drift DateTime (seconds). Additions to §11 for Phase 3:
+  `progress.updatedAt` + `deviceId`, `layout_cache.writtenAt` (prune order), `settings.deviceId`, `recaps.deviceId`; link tables
+  (collection_books, book_tags) are synced records with their own id + a unique pair.
+- Next session should know: regenerate with `dart run build_runner build` (in packages/data); after a schema change bump
+  `schemaVersion`, run `dart run drift_dev make-migrations` and `schema generate`. sqlite3's hook may download a prebuilt SQLite
+  at Flutter build time (check `flutter build apk` in T306). Repos are T305; `AppDatabase` has no repo getters yet.
