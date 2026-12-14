@@ -1030,3 +1030,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Decisions: several engines in one isolate instead of engines in worker isolates: libreader's lr_shutdown is process-wide,
   and a second isolate disposing its engine would shut libreader down under the first. Each engine has its own helper
   isolate, so MuPDF work is parallel and off the UI isolate.
+
+## 2026-12-14 · T407 Indexer budget: 1,000 generated books in under 60 s
+- Did: test support writes 700 tiny valid EPUBs (own stored-zip writer) and 300 one-page PDFs over 30 nested folders
+  into a temp dir (deleted afterwards, never committed). `budget_test.dart` indexes them and rescans.
+- Verified: first scan **11.2 s** for 1,000 books (budget 60 s; flutter test = JIT, default 4 probe engines), 1,000 distinct ids,
+  1,000 cover files; unchanged rescan **108 ms** (budget 5 s). F-LIB-02 flipped to passes (budget + move-keeps-identity tests).

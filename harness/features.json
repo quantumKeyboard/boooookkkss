@@ -252,7 +252,7 @@
         "1,000-file synthetic library indexes in < 60 s on desktop",
         "moving a file between folders keeps its identity"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-LIB-03",
