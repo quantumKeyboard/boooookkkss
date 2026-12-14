@@ -29,6 +29,7 @@ the pull-out interaction, and the book detail screen. The indexer fills the data
 // providers (app/lib/features/library/library_providers.dart)
 final watchedRootsProvider = StreamProvider<List<WatchedRoot>>(...);
 final libraryEntriesProvider = StreamProvider<List<LibraryEntry>>(...);   // every book with progress, presence, tags
+final bookEntryProvider = Provider.autoDispose.family<LibraryEntry?, String>(...);  // detail: one entry by book id
 final shelvesProvider = Provider<List<ShelfView>>(...);                   // derived, titles disambiguated, sorted
 final libraryFilterProvider = NotifierProvider<LibraryFilter, LibraryFilterState>(...);  // shelf | tag | collection
 final libraryIndexerProvider = FutureProvider<LibraryIndexer>(...);
@@ -56,7 +57,7 @@ class BookDetailScreen extends ConsumerWidget {}                           // ro
 - A tag or collection filter (chips under the top bar) narrows every section to its books; "Currently Reading" is
   filtered too. A shelf filter (sidebar row) shows that one section; choosing the same row again clears it.
 - Cover = `CoverCard`; fallback tile when `coverPath == null`; a **cloud-only** book is dimmed with a cloud badge and
-  its tap says "Not on this device". Grid columns per VISUAL_SPEC.
+  its tap opens the detail, which says "Not on this device" instead of Continue. Grid columns per VISUAL_SPEC.
 - Windows: the sidebar's shelf rows come from `shelvesProvider` (count = books in the shelf).
 - Empty library: the "NO BOOKS YET" state with an **Add books** button (opens Add folder).
 

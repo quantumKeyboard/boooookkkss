@@ -1,3 +1,4 @@
+import 'package:boooookkkss/features/detail/book_detail_screen.dart';
 import 'package:boooookkkss/features/library/library_providers.dart';
 import 'package:boooookkkss/main.dart' show BoooookkkssApp;
 import 'package:boooookkkss/features/library/library_screen.dart';
@@ -169,28 +170,30 @@ void main() {
     expect(find.text('FICTION / CLASSICS'), findsOneWidget);
   });
 
-  testWidgets('a cloud-only book is dimmed and says so when tapped', (
-    tester,
-  ) async {
-    await pumpLibrary(
-      tester,
-      size: phoneSize,
-      overrides: await overrides(tester: tester),
-      cover: lastCover,
-    );
-    await tester.scrollUntilVisible(
-      find.byKey(LibraryScreen.coverKey('6')),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    // Clear of the pill and the bottom bar.
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -250));
-    await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.cloud_outlined), findsOneWidget);
-    await tester.tap(find.byKey(LibraryScreen.coverKey('6')));
-    await tester.pump();
-    expect(find.text('Not on this device'), findsOneWidget);
-  });
+  testWidgets(
+    'a cloud-only book is dimmed; its detail says it is not on this device',
+    (tester) async {
+      await pumpLibrary(
+        tester,
+        size: phoneSize,
+        overrides: await overrides(tester: tester),
+        cover: lastCover,
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(LibraryScreen.coverKey('6')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      // Clear of the pill and the bottom bar.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -250));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.cloud_outlined), findsOneWidget);
+      await tester.tap(find.byKey(LibraryScreen.coverKey('6')));
+      await tester.pumpAndSettle();
+      // The detail screen says why there is no Continue.
+      expect(find.byKey(BookDetailScreen.notOnDeviceKey), findsOneWidget);
+    },
+  );
 
   testWidgets('an empty library offers Add books', (tester) async {
     final log = <String>[];

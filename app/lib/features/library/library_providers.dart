@@ -225,3 +225,16 @@ class LibraryActions {
     await source.release(root);
   }
 }
+
+/// Which grid cover was opened last, `<sectionId>|<bookId>`: only that one carries the Hero tag, because a book
+/// in progress appears twice (Currently Reading and its shelf).
+final openingCoverProvider = NotifierProvider<OpeningCover, String?>(
+  OpeningCover.new,
+);
+
+class OpeningCover extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String sectionId, String bookId) => state = '$sectionId|$bookId';
+}

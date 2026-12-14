@@ -1080,3 +1080,16 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: 11 PullOutCover tests (fake time, TestGesture, mocked haptic channel) + a grid test (hold lifts, scrolling over a cover
   does not); app tests pass. F-LIB-04 flipped. The "looked at on Windows" step is on the M4 owner checklist (hover a cover 1.3 s).
 - Notes: tap/click still opens the reader until T412 adds the detail route; T412 rewires `onOpen`.
+
+## 2026-12-14 · T412 Book detail screen
+- Did: `BookDetailScreen` at `/book/:bookId` (full screen above the shell): hero gradient from `dominantColor` (tealDeep fallback) to
+  ink, centred cover (148 × 222; 180 × 270 and a 640 column on desktop), title / author caps, 64 dp Continue straddling the
+  sheet (→ `openReader`), PROGRESS block (`N %`, `GradientProgressBar`, "Not started" / "N % read · Reading time appears after
+  your first sessions"), WHERE YOU LEFT OFF "No recap yet", ornament dividers, disabled Notes / Highlights / Vocab rows. A
+  cloud-only book shows a "Not on this device" chip instead of Continue. No page count anywhere. A missing book shows a message
+  and Back. The grid tap now opens the detail (`openBookDetail`); Hero tag `cover:<bookId>` is carried by the opened grid cover
+  only (`openingCoverProvider`: a book in progress shows twice), with a shuttle that flies the detail's picture.
+  `bookEntryProvider` picks one entry out of `libraryEntriesProvider`.
+- Verified: 10 detail tests (content, not started, Continue → reader, cloud, back, missing book, grid → detail → back) + goldens
+  `detail_phone`, `detail_fallback`, `detail_desktop`; app tests 126 pass. F-LIB-05 flipped.
+- Notes: the detail's `…` menu (tags and collections) arrives with T413. `docs/modules/library.md` updated (cloud tap, `bookEntryProvider`).

@@ -279,7 +279,7 @@
       "acceptance": [
         "hero uses dominant cover colour \u2192 ink; progress, time remaining placeholder, sections per DESIGN \u00a74.3"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-LIB-06",

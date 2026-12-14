@@ -6,17 +6,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart'
-    show
-        Icons,
-        PopupMenuButton,
-        PopupMenuItem,
-        ScaffoldMessenger,
-        SnackBar,
-        showModalBottomSheet;
+    show Icons, PopupMenuButton, PopupMenuItem, showModalBottomSheet;
 
 import '../../shell/destinations.dart';
 import '../../shell/form_factor.dart';
-import '../reader/reader_screen.dart';
+import '../detail/book_detail_screen.dart';
 import 'library_cover.dart';
 import 'library_providers.dart';
 import 'library_sections.dart';
@@ -43,6 +37,7 @@ class LibraryScreen extends ConsumerWidget {
     final shelves = ref.watch(shelvesProvider);
     final filter = ref.watch(libraryFilterProvider);
     final status = ref.watch(scanStatusProvider).value;
+    final opening = ref.watch(openingCoverProvider);
     final entries = entriesAsync.value ?? const <LibraryEntry>[];
     final sections = buildSections(
       entries: entries,
@@ -99,7 +94,10 @@ class LibraryScreen extends ConsumerWidget {
                         child: LibraryCover(
                           key: LibraryScreen.coverKey(entry.book.id),
                           entry: entry,
-                          onOpen: () => _open(context, entry),
+                          heroTag: opening == '${section.id}|${entry.book.id}'
+                              ? coverHeroTag(entry.book.id)
+                              : null,
+                          onOpen: () => _open(context, ref, section.id, entry),
                         ),
                       );
                     },
@@ -138,14 +136,15 @@ class LibraryScreen extends ConsumerWidget {
     );
   }
 
-  void _open(BuildContext context, LibraryEntry entry) {
-    if (entry.presence != BookPresence.local) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text('Not on this device', style: BkText.body)),
-      );
-      return;
-    }
-    openReader(context, entry.book.id);
+  /// A tap opens the detail screen (which says "Not on this device" for a cloud-only book).
+  void _open(
+    BuildContext context,
+    WidgetRef ref,
+    String sectionId,
+    LibraryEntry entry,
+  ) {
+    ref.read(openingCoverProvider.notifier).set(sectionId, entry.book.id);
+    openBookDetail(context, entry.book.id);
   }
 }
 

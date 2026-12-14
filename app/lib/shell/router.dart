@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/home/home_screen.dart';
+import '../features/detail/book_detail_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/reader/reader_screen.dart';
 import '../features/search/search_screen.dart';
@@ -24,7 +25,7 @@ Page<void> _fade(GoRouterState state, Widget child) =>
           : FadeTransition(opacity: animation, child: child),
     );
 
-/// The app's routes: the four tabs plus Search and Settings inside the adaptive shell; the reader
+/// The app's routes: the four tabs plus Search and Settings inside the adaptive shell; the book detail and the reader
 /// full-screen above it.
 GoRouter createRouter({String initialLocation = '/'}) => GoRouter(
   initialLocation: initialLocation,
@@ -58,6 +59,11 @@ GoRouter createRouter({String initialLocation = '/'}) => GoRouter(
           pageBuilder: (c, s) => _fade(s, const SettingsScreen()),
         ),
       ],
+    ),
+    GoRoute(
+      path: bookDetailRoutePattern,
+      builder: (context, state) =>
+          BookDetailScreen(bookId: state.pathParameters['bookId']!),
     ),
     GoRoute(
       path: readerRoutePattern,

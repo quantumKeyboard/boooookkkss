@@ -33,6 +33,7 @@ class LibraryCover extends ConsumerWidget {
     required this.entry,
     required this.onOpen,
     this.onMenu,
+    this.heroTag,
   });
 
   final LibraryEntry entry;
@@ -40,6 +41,10 @@ class LibraryCover extends ConsumerWidget {
 
   /// A right click on the cover (the menus arrive in T413).
   final VoidCallback? onMenu;
+
+  /// Makes the cover the source of a Hero flight (the one being opened; the same book can show in two
+  /// sections, so only one cover may carry the tag).
+  final Object? heroTag;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -75,7 +80,22 @@ class LibraryCover extends ConsumerWidget {
     return PullOutCover(
       onOpen: onOpen,
       onMenu: onMenu,
-      builder: (context, lifted) => card(lifted),
+      builder: (context, lifted) => heroTag == null
+          ? card(lifted)
+          : Hero(
+              tag: heroTag!,
+              // The grid cover has a % line the detail's cover does not: fly the detail's picture.
+              flightShuttleBuilder: (context, animation, direction, from, to) {
+                final detail =
+                    (direction == HeroFlightDirection.push ? to : from).widget
+                        as Hero;
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: AspectRatio(aspectRatio: 2 / 3, child: detail.child),
+                );
+              },
+              child: card(lifted),
+            ),
     );
   }
 }

@@ -21,6 +21,7 @@ LibraryEntry entry(
   DateTime? lastReadAt,
   String? author,
   String? coverPath = 'c.jpg',
+  int? dominantColor,
   Set<String> tagIds = const {},
   Set<String> collectionIds = const {},
 }) => LibraryEntry(
@@ -33,6 +34,7 @@ LibraryEntry entry(
     author: author,
     shelfPath: rootId == null ? null : shelf,
     coverPath: coverPath,
+    dominantColor: dominantColor,
   ),
   presence: presence,
   percent: percent,
@@ -88,6 +90,7 @@ Future<void> pumpLibrary(
   required List<Override> overrides,
   TargetPlatform platform = TargetPlatform.android,
   ImageProvider? cover,
+  String location = '/library',
 }) async {
   tester.view
     ..physicalSize = size
@@ -96,7 +99,7 @@ Future<void> pumpLibrary(
   debugDefaultTargetPlatformOverride = platform;
   addTearDown(() => debugDefaultTargetPlatformOverride = null);
   await tester.pumpWidget(
-    BoooookkkssApp(initialLocation: '/library', overrides: overrides),
+    BoooookkkssApp(initialLocation: location, overrides: overrides),
   );
   await tester.runAsync(() async {
     final context = tester.element(find.byType(BoooookkkssApp));
