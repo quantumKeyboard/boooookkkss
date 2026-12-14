@@ -117,6 +117,9 @@ class _Detail extends ConsumerWidget {
   static const _heroHeight = 420.0;
   static const _overlap = 28.0;
 
+  /// Half of the 64 dp Continue button: it straddles the sheet's top edge.
+  static const _buttonHalf = 32.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final book = entry.book;
@@ -141,7 +144,7 @@ class _Detail extends ConsumerWidget {
           left: 0,
           right: 0,
           top: 0,
-          bottom: -_overlap,
+          bottom: -(_overlap + _buttonHalf),
           child: DecoratedBox(
             decoration: BoxDecoration(gradient: BkGradients.hero(tint)),
           ),
@@ -149,11 +152,12 @@ class _Detail extends ConsumerWidget {
         ConstrainedBox(
           constraints: BoxConstraints(
             minWidth: double.infinity,
-            minHeight: _heroHeight + top - _overlap,
+            minHeight: _heroHeight + top - _overlap - _buttonHalf,
           ),
           child: Padding(
-            // 32 + 16: the upper half of the Continue button and a gap
-            padding: EdgeInsets.only(top: top + 64, bottom: 48),
+            // The Continue button's upper half is laid out below, in the sheet's Stack (so it can be tapped);
+            // 16 is the gap above it.
+            padding: EdgeInsets.only(top: top + 64, bottom: 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -285,17 +289,22 @@ class _Detail extends ConsumerWidget {
           )
         : _ContinueButton(onPressed: () => openReader(context, book.id));
 
+    // The button straddles the sheet's top edge, so the Stack is 32 dp taller than the sheet and the button is
+    // inside its bounds: a touch on its upper half still hits it.
     final column = Column(
       children: [
         hero,
         Stack(
-          clipBehavior: Clip.none,
           children: [
-            sheet,
+            Padding(
+              padding: const EdgeInsets.only(top: _buttonHalf),
+              child: sheet,
+            ),
             Positioned(
-              top: cloud ? -20 : -32,
+              top: 0,
               left: 0,
               right: 0,
+              height: 2 * _buttonHalf,
               child: Center(child: action),
             ),
           ],

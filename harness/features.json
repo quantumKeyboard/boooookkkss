@@ -242,7 +242,7 @@
         "each folder at any depth under a watched root is a shelf, shown flat; collisions show parent path",
         "Android uses a persisted SAF folder grant"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-LIB-02",

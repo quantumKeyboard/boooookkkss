@@ -3,7 +3,7 @@ id: 415
 title: "Library integration tests on Windows and the emulator"
 phase: 4
 type: feature
-status: in-progress
+status: done
 labels: [app, tests]
 milestone: M4
 blocked_by: [409, 411, 412, 413, 414]
@@ -21,11 +21,11 @@ End-to-end proof on both platforms with a generated library.
 - docs/modules/library.md
 
 ## Tasks
-- [ ] integration_test: generate a library (nested folders, ~30 books from the fixtures), add it as a root, wait for the scan, see shelves and covers, open a detail, tap Continue, reach the reader; hold-pull a cover on Windows (mouse hover) and the emulator (long press); move a file and see the same book and progress.
-- [ ] Run on Windows and on emulator-5554; record timings (scan of 30 books, library first paint) in PROGRESS.
-- [ ] Flip F-LIB-0x `passes` only where every acceptance step is now verified.
+- [x] integration_test: generate a library (nested folders, ~30 books from the fixtures), add it as a root, wait for the scan, see shelves and covers, open a detail, tap Continue, reach the reader; hold-pull a cover on Windows (mouse hover) and the emulator (long press); move a file and see the same book and progress.
+- [x] Run on Windows and on emulator-5554; record timings (scan of 30 books, library first paint) in PROGRESS.
+- [x] Flip F-LIB-0x `passes` only where every acceptance step is now verified.
 
-- [ ] SAF on the emulator (moved from T409): push a few fixture books into a folder under /sdcard, add it with the system picker (drive it with adb input / uiautomator), see them mirrored, indexed and open one from the mirror path; relaunch needs no new grant.
+- [x] SAF on the emulator (moved from T409): push a few fixture books into a folder under /sdcard, add it with the system picker (drive it with adb input / uiautomator), see them mirrored, indexed and open one from the mirror path; relaunch needs no new grant.
 
 ## Acceptance
 - Both integration runs green.

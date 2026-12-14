@@ -1114,3 +1114,27 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: Home tests updated (not deleted) + one new test for covers on Home and the pill; app tests pass.
 - Notes: picker-opened books have no generated cover yet (the opener does not probe), so they show the tile. A recent's tap still opens
   the reader (resume), the grid's tap opens the detail.
+
+## 2026-12-14 · T415 Library integration tests on Windows and the emulator
+- Did: `app/integration_test/library_test.dart` (+ `support/library_gen.dart`, a copy of the indexer's test generator): 30 generated
+  books (20 EPUB, 10 PDF) in 30 nested folders → Add books (the picker is faked with `DesktopFolderSource(pickDirectory:)`, so the
+  same test runs on both platforms) → scan → every book has a cover file → 30 shelves with unique titles → a cover opens the detail →
+  Continue reaches the reader → back → pull-out (Windows: mouse hover 1.0 s no lift, 1.5 s lifted, leaving lowers; Android: hold,
+  lift, release shows the book menu) → a file moved to another folder: same id, same hash, progress 0.5 kept, shelf changed, 30 books.
+- Verified (both green): `flutter test integration_test/library_test.dart -d windows` and `-d emulator-5554`.
+  Timings (debug builds): Windows first paint 791–882 ms, scan of 30 books 1.6–1.8 s, rescan after a move 117–172 ms;
+  emulator first paint 1068 ms, scan of 30 books 2.3 s, rescan after a move 140 ms.
+- SAF on the emulator, by hand with adb + uiautomator (the system tree picker is not drivable from integration_test): pushed
+  2 EPUBs + 1 PDF into `/sdcard/Download/BKBooks/{Fiction,Docs}`, tapped Add books → Download → BKBooks → Use this folder → Allow:
+  the tree was mirrored into `files/saf/<id>/…` (same layout), the shelves FICTION (2) and DOCS (1) appeared with real covers,
+  a cover opened the detail, Continue opened P&P from the mirror, and after a force-stop and relaunch the library was still
+  there with no new grant. This found a real bug: the **upper half of the 64 dp Continue button was not tappable** (it hung out
+  of its Stack's bounds, so a touch at the sheet's top edge missed; `tester.tap` hit exactly the boundary and passed). Fixed
+  (the button now sits inside the Stack's bounds) with a widget test that taps its upper half; goldens unchanged.
+- Cached-open timings, profile builds (`flutter drive --profile`), P&P: **Windows cached reopen 279 ms** (was 398–455 ms), first
+  open 532 ms, PDF 199 ms; **emulator cached reopen 100 ms** (was 501 ms), first open 401 ms, PDF 217 ms. Proposal 317 paid
+  off: both are under the 400 ms budget. (The same test in a debug build shows 1.6 s on Windows: debug only.)
+- Real books: a throw-away probe of the 6 files in "Interesting Stuff" (not committed, not in the repo) gave title, author, cover
+  and colour for all of them in 56–252 ms each, including the MOBI-free EPUB/PDF copies of Man's Search for Meaning; the
+  Game Theory PDF has no title metadata, so its title is the file name.
+- Flips: F-LIB-01 (shelves flat at any depth; SAF persisted grant on the emulator). F-LIB-02..06 were flipped by T407–T413.

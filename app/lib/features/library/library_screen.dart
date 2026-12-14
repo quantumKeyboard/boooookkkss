@@ -411,13 +411,15 @@ class _EmptyLibrary extends ConsumerWidget {
                   color: s.pressed ? BkColors.tealDeep : BkColors.teal,
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: Center(
-                  widthFactor: 1,
-                  child: Text(
-                    'Add books',
-                    style: BkText.body.copyWith(
-                      color: BkColors.ink,
-                      fontWeight: FontWeight.w700,
+                child: ExcludeSemantics(
+                  child: Center(
+                    widthFactor: 1,
+                    child: Text(
+                      'Add books',
+                      style: BkText.body.copyWith(
+                        color: BkColors.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),

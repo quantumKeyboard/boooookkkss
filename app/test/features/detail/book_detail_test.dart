@@ -96,6 +96,15 @@ void main() {
     );
   });
 
+  testWidgets('Continue answers a touch on its upper half too', (tester) async {
+    await pump(tester, tall: true);
+    // The button straddles the sheet's top edge: its upper half is above the sheet.
+    final c = tester.getCenter(find.byKey(BookDetailScreen.continueKey));
+    await tester.tapAt(c - const Offset(0, 24));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReaderScreen), findsOneWidget);
+  });
+
   testWidgets('a cloud-only book says so instead of Continue', (tester) async {
     await pump(
       tester,
