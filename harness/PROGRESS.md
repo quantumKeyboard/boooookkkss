@@ -653,3 +653,20 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `verify.sh --changed` OK; `test/features/reader/supported_formats_test.dart`.
 - Decisions: `BookFormat.txt` stays in the FINAL enum; refusal is the reader's job (T306 calls it after open).
 - Next session should know: Markdown/Office stay "to verify"; nothing in Phase 3 depends on them.
+
+## 2026-12-14 · T302 Register bundled reader fonts with MuPDF
+- Did: proposal 302 applied. C `lr_register_font` (`src/lr_fonts.c`): a process-wide registry of font files (fz_buffers) behind its
+  own mutex, served through `fz_install_load_system_font_funcs` on the base context (clones share it); family matched
+  case-insensitively; a missing style uses the closest registered one with fake bold/italic; released with the base context.
+  Dart `ReaderEngine.registerFont` (helper isolate). App `installReaderFonts` (`app/lib/features/reader/reader_fonts.dart`) copies
+  design_system's reader font assets into a cache dir (writes on a background isolate) and registers each face; T306 calls it.
+- Verified: `verify.sh` and `verify.sh --native` OK (48 C cases); new C cases `register_font_validates_arguments`,
+  `registered_font_changes_layout_not_text` (mutation-checked: a no-op loader makes it fail; built-in 1414.2 vs Lora/Manrope
+  widths differ); Dart `packages/reader_ffi/test/fonts_test.dart` (Raleway changes glyph widths, same text/offsets; error
+  mapping); `app/test/features/reader/reader_fonts_test.dart`.
+- Decisions: the tests compare glyph boxes from page text (what the font changes), not tile pixels. Variable fonts (Lora,
+  Literata, ...) are registered once; MuPDF uses their default instance and synthesises bold. The header's tall-page comment had
+  already been fixed by proposal 110. Regenerate bindings with `bash native/scripts/generate_ffi_bindings.sh` (not plain ffigen:
+  no libclang on PATH).
+- Next session should know: fonts are cached per document by MuPDF's HTML font set, so register before opening books
+  (readerEngineProvider does it at start). The CSS family is `ReaderFont.family` (e.g. `AndadaPro`, no space).

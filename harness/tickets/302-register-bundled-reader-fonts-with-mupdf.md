@@ -3,7 +3,7 @@ id: 302
 title: "Register bundled reader fonts with MuPDF"
 phase: 3
 type: feature
-status: in-progress
+status: done
 labels: [engine, reader]
 milestone: M3
 blocked_by: [301]
@@ -23,10 +23,10 @@ Make the CSS-chosen reader font actually render (proposal 302).
 - third_party/mupdf/source/html/html-font.c (fz_load_html_font)
 
 ## Tasks
-- [ ] Apply proposal 302 to libreader.h, libreader.md, reader_ffi.md (allowed edits: exactly those in the proposal) and mark it APPLIED.
-- [ ] C: `lr_register_font` with a process-wide registry behind `fz_install_load_system_font_funcs`; C test: an EPUB laid out with `font-family: "Lora"` after registering Lora renders differently from before, and page text is unchanged.
-- [ ] Regenerate ffigen bindings; `ReaderEngine.registerFont` (runs off the UI isolate); Dart test.
-- [ ] A helper in the app (used by T306) that copies design_system's reader font assets to a cache dir once and registers each (regular/bold/italic where bundled).
+- [x] Apply proposal 302 to libreader.h, libreader.md, reader_ffi.md (allowed edits: exactly those in the proposal) and mark it APPLIED.
+- [x] C: `lr_register_font` with a process-wide registry behind `fz_install_load_system_font_funcs`; C test: an EPUB laid out with `font-family: "Lora"` after registering Lora renders differently from before, and page text is unchanged.
+- [x] Regenerate ffigen bindings; `ReaderEngine.registerFont` (runs off the UI isolate); Dart test.
+- [x] A helper in the app (used by T306) that copies design_system's reader font assets to a cache dir once and registers each (regular/bold/italic where bundled).
 
 ## Acceptance
 - Changing the reader font changes the rendered EPUB tile (test in C and Dart).
