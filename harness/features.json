@@ -193,7 +193,7 @@
       "acceptance": [
         "user can switch a book to paged mode and back; position kept"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-RDR-03",
@@ -232,7 +232,7 @@
       "acceptance": [
         "in Ink theme a PDF page's text is inverted but embedded images are not"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-LIB-01",

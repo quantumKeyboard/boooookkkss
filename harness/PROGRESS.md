@@ -839,3 +839,17 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Decisions: paged mode doesn't slide (DESIGN §6.7: fades only).
 - Next session should know: OpenDyslexic renders with very wide letter spacing in MuPDF (looks like the font's design) — on the
   owner checklist.
+
+## 2026-12-14 · T314 Fixed layout: dark themes keep images, fit width/page, zoom
+- Did: dark themes request PDF tiles with `invertText` over the theme background (T309; the tile key carries both).
+  `ScrollReaderView` for fixed layout: zoom 1–4× over the fit scale by pinch (two pointers, applied on release) or Ctrl+wheel
+  (±25 %), tiles re-requested at the new scale, a horizontal scroll when wider than the view; zoom and fit changes keep the same
+  point of the top page at the top (`_placeAt` re-places the list; the fit change measures with the old fit). Fit width/page is
+  in the sheet (T312). Zoom is per open, not saved; paged mode uses fit only.
+- Verified: `fixed_layout_test.dart` (Ink inverts, Paper doesn't; Ctrl+wheel → 1.25 × and tiles at 1.25, top kept; pinch → 2×;
+  fit page halves a 1200 pt page and keeps the top); `integration_test/pdf_dark_theme_test.dart -d windows` on a generated PDF
+  (black HELLO + red image): Ink → image (255,0,0), 2597 light text px, 0 black px, background (20,19,18); Paper → image red,
+  2361 dark text px. F-RDR-06 → passes. F-RDR-02 → passes (T313 widget test + Windows switch).
+- Decisions: Ctrl+wheel zooms without the pointer-signal resolver (the list registers first and would win).
+- Next session should know: integration tests write their own temp app-support dir; the PDF is generated in the test (no new
+  fixture).

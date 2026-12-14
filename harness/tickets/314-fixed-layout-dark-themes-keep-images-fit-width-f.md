@@ -3,7 +3,7 @@ id: 314
 title: "Fixed layout: dark themes keep images; fit width / fit page / zoom"
 phase: 3
 type: feature
-status: todo
+status: done
 labels: [reader]
 milestone: M3
 blocked_by: [312]
@@ -21,9 +21,9 @@ PDFs in dark reader themes invert text but not images; fit and zoom for fixed la
 - docs/modules/libreader.md (invert_text)
 
 ## Tasks
-- [ ] Dark theme → `TileRequest.invertText` + theme background; tile cache keys include it.
-- [ ] Integration test on a PDF fixture with an image: pixels inside an image block keep their colours, text pixels invert.
-- [ ] Fit width / fit page in the sheet for fixed layout; pinch and Ctrl+wheel zoom (tiles re-requested at the new scale).
+- [x] Dark theme → `TileRequest.invertText` + theme background; tile cache keys include it.
+- [x] Integration test on a PDF fixture with an image: pixels inside an image block keep their colours, text pixels invert.
+- [x] Fit width / fit page in the sheet for fixed layout; pinch and Ctrl+wheel zoom (tiles re-requested at the new scale).
 
 ## Acceptance
 - F-RDR-06's acceptance verified by the integration test.

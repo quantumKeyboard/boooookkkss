@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart' hide Rect;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'page_tiles.dart';
@@ -55,8 +57,23 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
   @override
   void didUpdateWidget(ScrollReaderView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final oldFit = oldWidget.state.prefs.fit, newFit = widget.state.prefs.fit;
+    if (oldFit != newFit &&
+        identical(oldWidget.state.layout, widget.state.layout) &&
+        !layout.reflowable &&
+        _anchorPage != null) {
+      // Measure the top at the old fit, then place it at the new one.
+      _fitOverride = oldFit;
+      final top = topOfViewport();
+      final oldScale = _scaleOf(top.page);
+      _fitOverride = null;
+      _placeAt(top.page, top.y / oldScale * _scaleOf(top.page));
+    }
     _sync();
   }
+
+  /// Set while measuring with the previous fit.
+  FixedFit? _fitOverride;
 
   void _sync() {
     final s = widget.state;
@@ -73,6 +90,8 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
     }
   }
 
+  var _placeGen = 0;
+
   Future<void> _resolveJump(ReaderJump jump) async {
     final l = layout;
     if (!l.reflowable) _firstPageSize ??= await widget.state.doc.pageSize(0);
@@ -85,29 +104,100 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
     final at = await l.geometry.locate(jump.anchor);
     if (!l.reflowable) await _loadPageSize(at.page);
     if (!mounted || jump.seq != _jumpSeq || !identical(l, layout)) return;
+    _placeAt(at.page, at.y * _scaleOf(at.page));
+  }
+
+  /// Puts [page] at the top, scrolled [y] logical pixels into it, in a fresh scroll view (a reused
+  /// position would carry the old pixel offset over).
+  void _placeAt(int page, double y) {
     final old = _scroll;
+    final gen = ++_placeGen;
     setState(() {
-      _anchorPage = at.page;
+      _anchorPage = page;
       // The reader restores positions itself (anchors), not PageStorage.
       _scroll = ScrollController(
-        initialScrollOffset: at.y * _scaleOf(at.page),
+        initialScrollOffset: y,
         keepScrollOffset: false,
       )..addListener(_onScroll);
     });
     // The first layout clamps the initial offset before the pages' extents are known: set it again once
     // the list is laid out.
-    final y = at.y * _scaleOf(at.page);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       old?.dispose();
       final scroll = _scroll;
       if (mounted &&
-          jump.seq == _jumpSeq &&
+          gen == _placeGen &&
           scroll != null &&
           scroll.hasClients &&
           scroll.offset != y) {
         scroll.jumpTo(y);
       }
     });
+  }
+
+  /// Applies [change] to the page scale (zoom, fit) and keeps the same point of the page at the top.
+  void _rescale(void Function() change) {
+    if (_anchorPage == null) {
+      change();
+      return;
+    }
+    final top = topOfViewport();
+    final yPt = top.y / _scaleOf(top.page);
+    change();
+    _placeAt(top.page, yPt * _scaleOf(top.page));
+  }
+
+  /// Zoom over the fit scale, fixed layout only (pinch, Ctrl+wheel). Not kept between opens.
+  double get zoom => _zoom;
+  var _zoom = 1.0;
+  static const minZoom = 1.0, maxZoom = 4.0;
+
+  void setZoom(double zoom) {
+    final z = zoom.clamp(minZoom, maxZoom);
+    if (layout.reflowable || z == _zoom) return;
+    _rescale(() => _zoom = z);
+  }
+
+  // Pinch: the distance between two pointers, at the start and now.
+  final _pointers = <int, Offset>{};
+  double? _pinchStart;
+  double _pinchZoom = 1;
+
+  double get _pinchDistance {
+    final p = _pointers.values.toList();
+    return (p[0] - p[1]).distance;
+  }
+
+  void _onPointerDown(PointerDownEvent e) {
+    _pointers[e.pointer] = e.position;
+    if (_pointers.length == 2) {
+      _pinchStart = _pinchDistance;
+      _pinchZoom = _zoom;
+    }
+  }
+
+  void _onPointerMove(PointerMoveEvent e) {
+    if (!_pointers.containsKey(e.pointer)) return;
+    _pointers[e.pointer] = e.position;
+  }
+
+  void _onPointerUp(PointerEvent e) {
+    final start = _pinchStart;
+    if (_pointers.length == 2 && start != null && start > 0) {
+      setZoom(_pinchZoom * _pinchDistance / start);
+    }
+    _pointers.remove(e.pointer);
+    if (_pointers.length < 2) _pinchStart = null;
+  }
+
+  void _onPointerSignal(PointerSignalEvent e) {
+    if (e is! PointerScrollEvent ||
+        !HardwareKeyboard.instance.isControlPressed) {
+      return;
+    }
+    // Not through the pointer-signal resolver: the list below registers first and would win. The list may
+    // still scroll the old position, which the re-placement replaces.
+    setZoom(_zoom * (e.scrollDelta.dy < 0 ? 1.25 : 0.8));
   }
 
   Future<void> _loadChapter(int chapter) async {
@@ -138,9 +228,13 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
     final size = _pageSizes[page] ?? _firstPageSize;
     if (size == null || size.width == 0) return 1;
     final fitWidth = layout.viewport.width / size.width;
-    if (widget.state.prefs.fit == FixedFit.width) return fitWidth;
     final fitPage = layout.viewport.height / size.height;
-    return fitPage < fitWidth ? fitPage : fitWidth;
+    final fit =
+        (_fitOverride ?? widget.state.prefs.fit) == FixedFit.page &&
+            fitPage < fitWidth
+        ? fitPage
+        : fitWidth;
+    return fit * _zoom;
   }
 
   /// The page's extent in the scroll view, logical pixels (an estimate until its chapter or size is known).
@@ -279,10 +373,10 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
   Widget build(BuildContext context) {
     final anchor = _anchorPage, scroll = _scroll;
     if (anchor == null || scroll == null) return const SizedBox.expand();
-    final centerKey = ValueKey('center-$_jumpSeq');
-    return CustomScrollView(
-      // A new scroll position per jump: a reused one would carry the old pixel offset over.
-      key: ValueKey('scroll-$_jumpSeq'),
+    final centerKey = ValueKey('center-$_placeGen');
+    final list = CustomScrollView(
+      // A new scroll position per placement: a reused one would carry the old pixel offset over.
+      key: ValueKey('scroll-$_placeGen'),
       controller: scroll,
       center: centerKey,
       // Prefetch about one viewport each way.
@@ -302,6 +396,21 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
           ),
         ),
       ],
+    );
+    if (layout.reflowable) return list;
+    final width = layout.viewport.width * _zoom;
+    return Listener(
+      onPointerDown: _onPointerDown,
+      onPointerMove: _onPointerMove,
+      onPointerUp: _onPointerUp,
+      onPointerCancel: _onPointerUp,
+      onPointerSignal: _onPointerSignal,
+      child: _zoom == 1
+          ? list
+          : SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(width: width, child: list),
+            ),
     );
   }
 }
