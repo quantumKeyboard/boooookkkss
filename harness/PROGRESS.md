@@ -1190,3 +1190,15 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   T516 is blocked on it.
 - Next session should know: the ~0.2 s counting pass happens on the first pageText after each relayout of a one-chapter
   book; highlights/selection reuse the page text the views already fetch, so they add nothing to it.
+
+## 2026-12-15 · T504 Reader: highlights painted from annotations
+- Did: design_system `ReaderHighlights` (ids, `swatch`, `fill`, `blendMode`: multiply on light themes, 30 % tint on dark).
+  `PageTextCache` (LRU 48 pages, failed fetches dropped) on `ReaderLayout.text`, now used by search-hit boxes too.
+  `features/annotations/`: `chapterAnnotationsProvider`/`bookAnnotationsProvider`, `lineRects` (glyph boxes → one rect per
+  run on a line), `AnnotatedPage` + `AnnotationPainter` (fills, note marker after the last rect), wrapped around the tiles
+  in both views (reflowable and fixed).
+- Verified: design_system palette tests; 3 lineRects tests; 3 widget tests (scroll + paged, delete, note marker, a range
+  crossing chapters on both pages, PDF scale); app 140 pass; `verify.sh --changed` OK.
+- Decisions: the palette is a design_system addition (listed in OWNER_TODO for review).
+- Next session should know: `AnnotatedPage` only fetches page text when its chapter has annotations; selection (505)
+  should reuse `layout.text`.

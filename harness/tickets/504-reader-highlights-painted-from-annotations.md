@@ -3,7 +3,7 @@ id: 504
 title: "Reader: highlights painted from annotations"
 phase: 5
 type: feature
-status: todo
+status: done
 labels: [app, reader, annotations]
 milestone: M5
 blocked_by: [502]
@@ -22,10 +22,10 @@ Pages show the book's highlights and notes in their colours, in scroll and paged
 - app/lib/features/reader/hit_highlight.dart
 
 ## Tasks
-- [ ] design_system: `ReaderHighlights` (five muted fills per light/dark reader theme; no teal).
-- [ ] A per-layout page-text cache shared by hit highlights, annotation painting and (505) selection.
-- [ ] `chapterAnnotationsProvider` (watchChapter) and a painter: glyphs inside a range are filled; a note gets a small marker after its last glyph.
-- [ ] Widget tests with the fake document: a stored highlight is painted on its page in both modes; a deleted one disappears.
+- [x] design_system: `ReaderHighlights` (five muted fills per light/dark reader theme; no teal).
+- [x] A per-layout page-text cache shared by hit highlights, annotation painting and (505) selection.
+- [x] `chapterAnnotationsProvider` (watchChapter) and a painter: glyphs inside a range are filled; a note gets a small marker after its last glyph.
+- [x] Widget tests with the fake document: a stored highlight is painted on its page in both modes; a deleted one disappears.
 
 ## Acceptance
 - Widget tests pass; highlights painted under a dark and a light theme.
