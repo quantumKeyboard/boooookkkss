@@ -713,3 +713,24 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   order + limit + stream updates, progress/settings upsert + watch, layout cache keyed lookups, prune keeps fresh signatures and
   other books, op sink recording).
 - Next session should know: `AppDatabase.open` needs a real file path: the app gets it from path_provider (T306).
+
+## 2026-12-14 · T306 Open a book: picker, recents on Home, reader route, continue pill
+- Did: `features/reader/reader_providers.dart` (support dir, `appDatabaseProvider` = `<support>/boooookkkss.sqlite`,
+  `readerEngineProvider` starts the engine and installs reader fonts into `<support>/fonts`, `bookOpenerProvider`,
+  `recentBooksProvider`, `bookProgressProvider`, `pickBookFileProvider` (file_selector; Android: no type filter)).
+  `book_opener.dart`: `EngineBookOpener` + `hashAndPlace` (partial hash and the Android copy to `<support>/books/<hash>.<ext>` on
+  a background isolate; refuses TXT; `ensureOpened` with engine title/author). `reader_screen.dart`: route `/read/:bookId`
+  (full screen, outside the shell), `openedBookProvider` (autoDispose; closes the doc), placeholder `ReaderBody` (title only;
+  T309 renders pages). Home: "Open a book…" + recent books. Pill: real data (most recent book + its progress), opens the reader.
+  `reader_style.dart`: ReaderPrefs → design_system theme/typography/user CSS.
+- Verified: `verify.sh` OK; app widget tests (Home open flow, recents, pill tap, continueReadingProvider, prefs defaults agree
+  with design_system); `integration_test/open_book_test.dart -d windows` (real path_provider + drift + engine + fonts);
+  `flutter build windows --debug` and `flutter build apk --debug` OK (APK has libsqlite3.so and libreader.so for each ABI).
+- Dependencies (owner approved 2026-12-14): `file_selector ^1.1.0`, `path_provider ^2.1.6` (both publisher flutter.dev, repo
+  github.com/flutter/packages; install line `flutter pub add <name>` from their pub.dev install tabs); app now depends on `data`.
+- Decisions: the pill caption is "Continue reading · N %" (pages depend on the layout); shell goldens regenerated and checked
+  by eye. `android/gradle.properties`: `kotlin.incremental=false` (Kotlin incremental caches fail when the pub cache is on C:
+  and the project on D:; file_selector_android broke the build). Widget tests use `test/support/app_overrides.dart` (no plugins,
+  no DB) and `test/features/reader/fakes.dart` (fake engine/document).
+- Next session should know: the reader shows only the title until T309. The Android picker path behaviour was not checked on a
+  device; the opener copies whatever path it gets.
