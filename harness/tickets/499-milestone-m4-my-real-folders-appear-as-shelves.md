@@ -3,7 +3,7 @@ id: 499
 title: "Milestone M4: my real folders appear as shelves"
 phase: 4
 type: milestone
-status: todo
+status: done
 labels: [milestone]
 milestone: M4
 blocked_by: [401, 402, 403, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413, 414, 415]
@@ -20,8 +20,8 @@ Close Phase 4 (prompts.md 'Closing a phase').
 - prompts.md
 
 ## Tasks
-- [ ] Gate: verify --full, Windows release build, debug APK, integration tests on the emulator.
-- [ ] Owner checklist; OWNER_TODO; wait for acceptance.
+- [x] Gate: verify --full, Windows release build, debug APK, integration tests on the emulator.
+- [x] Owner checklist; OWNER_TODO; wait for acceptance.
 
 ## Acceptance
 - The owner adds their real folders and sees them as shelves; accepts M4.

@@ -51,14 +51,14 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 - [x] (2026-12-14: pushed) Push `main` when you want (agents never push).
 
 
-## From M4 (2026-12-14, waiting for acceptance)
-- [ ] On Windows (`cd app && flutter run -d windows`): add a real folder of books with **+ → Add folder**; see the shelves in the sidebar
+## From M4 (, accepted 2026-12-14)
+- [x] (2026-12-14: tested, good) On Windows (`cd app && flutter run -d windows`): add a real folder of books with **+ → Add folder**; see the shelves in the sidebar
       and the covers; hover a cover for 1.3 s (it should rise with a soft shadow) and click it for the detail screen; Continue opens
       the reader. Compare with VISUAL_SPEC §5.2 and §5.3.
-- [ ] On the S25+ (a debug build over USB, or an APK): **+ → Add folder**, pick a folder on the phone with the system picker, wait for the
+- [x] (2026-12-14: tested, good) On the S25+ (a debug build over USB, or an APK): **+ → Add folder**, pick a folder on the phone with the system picker, wait for the
       mirror (a big folder takes a while the first time); check covers, shelves, press and hold a cover for 1.3 s (haptic, lift), drag
       to open it, and that the reader opens from the Library. Relaunch and check no new grant is asked.
-- [ ] Decide: the Library's top bar on phones shows the logo tile and the `…` / `+` pill, no title (VISUAL_SPEC §5.2 says so); say if it should say "LIBRARY".
-- [ ] Decide: the grid shows no title text on a cover that has a picture (only the fallback tile has one). OK?
+- [x] (2026-12-14: keep as is, no title) Decide: the Library's top bar on phones shows the logo tile and the `…` / `+` pill, no title (VISUAL_SPEC §5.2 says so); say if it should say "LIBRARY".
+- [x] (2026-12-14: keep as is) Decide: the grid shows no title text on a cover that has a picture (only the fallback tile has one). OK?
 - [ ] F-ENG-05 (from M3) is still waiting for page 1 of an EPUB and a PDF on the S25+; the M4 check above covers it too.
 - [ ] Push `main` when you want (agents never push).

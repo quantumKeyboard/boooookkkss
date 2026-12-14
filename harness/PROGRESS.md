@@ -1146,3 +1146,11 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   rescan after a move 181 ms, P&P cached reopen 173 ms (debug) / 100 ms (profile).
 - Nothing flaky seen. Slow: the full gate takes ~15 min on this laptop (Windows debug builds of each integration file).
 - Owner checklist posted in the chat and in `harness/reviews/OWNER_TODO.md` ("From M4"). Not accepted yet: M4 stays open.
+
+## 2026-12-14 · M4 accepted
+- The owner tested Phase 4 on Windows and on the phone and accepted M4. Layout decisions kept as they are: no "LIBRARY" title on the
+  phone Library top bar (logo tile and the `…` / `+` pill), and no title text on a cover that has a picture.
+- Gate results: `verify.sh --full` OK; `flutter build windows` OK; `flutter build apk --debug` OK; emulator integration suite 9 pass,
+  5 skipped (desktop-only), 0 fail. Features F-LIB-01..06 all `passes: true`. No review at M4 (only M5 and M10).
+- Still open for the owner: F-ENG-05's last step (page 1 of an EPUB and a PDF on the S25+, say so and it is flipped) and pushing `main`.
+- Next: Phase 5 (Annotations + project review #1) in a new chat; no Phase 5 tickets exist yet (its kickoff writes 501..599).
