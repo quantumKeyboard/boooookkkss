@@ -19,6 +19,7 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 
 ## From M1 (2026-12-14, phase 1 closed in an interactive session; the loop is retired, see `prompts.md`)
 - [ ] Look at a book on the laptop: `cd app && flutter run -d windows`, tap **Engine probe (dev)**, tap each fixture.
+      (The probe was deleted in T318: use **Open a book…** in the reader instead; the M3 items below cover it.)
 - [ ] Same on the S25+ (USB debugging): `cd app && flutter run -d <device-id>`. When it shows page 1 of the EPUB and
       the PDF, flip `F-ENG-05` `passes` to true (its only unverified step) and commit.
 - [x] Proposals 108 and 110 approved and applied (2026-12-14).
@@ -34,3 +35,18 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 - [x] When accepted, flip `F-DS-04` `passes` to true (the session does it when you accept in the chat).
 - [ ] Windows has no splash beyond the native window (decision in T207). Say if you want one.
 - [ ] Push `main` when you want (agents never push).
+
+## From M3 (2026-12-14, waiting for acceptance)
+- [ ] Read a real book for 30 minutes on the laptop (`cd app && flutter run -d windows --release`) and on the S25+ or
+      emulator. This is M3's acceptance.
+- [ ] On the S25+: open a book. When page 1 of an EPUB and a PDF shows, F-ENG-05's last step is done: say so and the
+      session flips it. Also watch scroll smoothness and open speed there. The emulator's GPU translation is no
+      stand-in for a phone (it fails the 32 ms frame bound on P&P; the desktop passes with a 3–22 ms worst frame).
+- [ ] Decide `harness/proposals/317-open-without-default-layout.md`: it saves ~150 ms per open and would bring P&P's
+      cached open (398–455 ms Windows, ~500 ms emulator) under the 400 ms budget. It needs a FINAL `libreader.h`
+      comment change.
+- [ ] Say whether the reader sheet's extra rows stay: theme swatches, Scroll/Pages, and Contents · Search · Go to.
+      DESIGN §6.4 lists only typography.
+- [ ] OpenDyslexic shows wide letter spacing. It looks like the font's own design; say if it should be tightened.
+- [ ] Push `main` when you want (agents never push).
+

@@ -930,3 +930,19 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   proposal). `verify.sh --full` failed only on the two shell goldens, whose isolated diff is exactly the removed link; they
   were regenerated, and `flutter test` (73) passes. reader_theme_css_test passes on Windows and emulator-5554. The full
   gate runs again in T399.
+
+## 2026-12-14 · T399 M3 gate (waiting for the owner)
+- Gate:
+  - `bash scripts/verify.sh --full`: OK in 348 s (app 73, packages, native 49/49, Windows integration 11 + 2 profile-only
+    skips).
+  - `flutter build windows` (Release): OK.
+  - `flutter build apk --debug`: OK.
+  - `flutter test integration_test -d emulator-5554`: OK in 202 s. 8 pass. 5 skipped: 3 desktop-fixture tests that
+    reader_test covers on Android, and the 2 profile-only scroll tests.
+- Slow or flaky:
+  - P&P cached open misses the 400 ms budget (proposal 317).
+  - Debug first open of P&P takes 3–5 s on Windows (profile: 0.75 s).
+  - The root-FFI 1 ms debug budget was hit by scheduler jitter under full-suite load, so integration tests use 8 ms.
+  - The emulator's profile scroll fails the 32 ms bound on P&P (GLES translation).
+- Bookkeeping: T309's status was left `todo` at its commit although all its tasks were done; set to `done`.
+- Owner items: harness/reviews/OWNER_TODO.md "From M3".

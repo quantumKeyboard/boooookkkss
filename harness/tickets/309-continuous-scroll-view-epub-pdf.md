@@ -3,7 +3,7 @@ id: 309
 title: "Continuous scroll view (EPUB + PDF)"
 phase: 3
 type: feature
-status: todo
+status: done
 labels: [reader, perf]
 milestone: M3
 blocked_by: [307, 308]

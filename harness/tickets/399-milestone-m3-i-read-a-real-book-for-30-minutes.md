@@ -3,7 +3,7 @@ id: 399
 title: "Milestone M3: I read a real book for 30 minutes"
 phase: 3
 type: milestone
-status: todo
+status: in-progress
 labels: [milestone]
 milestone: M3
 blocked_by: [301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318]
@@ -20,7 +20,7 @@ Close Phase 3 (prompts.md 'Closing a phase').
 - prompts.md
 
 ## Tasks
-- [ ] Gate: verify --full, Windows release build, debug APK, integration tests on the emulator.
+- [x] Gate: verify --full, Windows release build, debug APK, integration tests on the emulator.
 - [ ] Owner checklist; OWNER_TODO; wait for acceptance.
 
 ## Acceptance
