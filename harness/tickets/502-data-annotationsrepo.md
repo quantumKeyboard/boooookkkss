@@ -3,7 +3,7 @@ id: 502
 title: "Data: AnnotationsRepo"
 phase: 5
 type: feature
-status: todo
+status: done
 labels: [data, annotations]
 milestone: M5
 blocked_by: [501]
@@ -22,8 +22,8 @@ modules: [annotations, data]
 - packages/data/lib/src/repos.dart
 
 ## Tasks
-- [ ] Tests first (in-memory): add/update/delete (tombstone, skipped by reads), `watchChapter` includes ranges crossing the chapter, `watchBook` order, `changes` emits book ids.
-- [ ] Writes go through OpSink; `updatedAt` kept in `hlc` (ms string) until Phase 8.
+- [x] Tests first (in-memory): add/update/delete (tombstone, skipped by reads), `watchChapter` includes ranges crossing the chapter, `watchBook` order, `changes` emits book ids.
+- [x] Writes go through OpSink; `updatedAt` kept in `hlc` (ms string) until Phase 8.
 
 ## Acceptance
 - Repo tests pass; schema unchanged (schema tests still green).

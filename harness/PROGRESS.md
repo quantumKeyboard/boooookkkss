@@ -1168,3 +1168,12 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `dart test` in packages/domain (97, incl. a 300-case property test: random text, edits before the range).
 - Decisions: the spec gained `touchesChapter` (used by the repo/reader to load ranges crossing a chapter).
 - Next session should know: re-anchoring is exact (no fuzzy match); a quote edited by the publisher is "orphaned".
+
+## 2026-12-15 · T502 Data: AnnotationsRepo
+- Did: `AnnotationsRepo` (repos.dart) + `DriftAnnotationsRepo` (annotations_impl.dart) over the v1 `annotations` table, no
+  migration: add (UUIDv7), update, delete (tombstone), `watchChapter` (start.chapter <= c <= end.chapter, by start),
+  `watchBook` (by start, then createdAt), `changes` (broadcast of book ids). Every write → OpSink. `SettingsKeys`
+  gained `annotationsExportFolder` and `annotationsAutoSync`.
+- Verified: 6 new in-memory repo tests; data package 32 pass; `verify.sh --changed` OK.
+- Decisions: `updatedAt` is kept in `hlc` as a ms string (strictly increasing per repo) until Phase 8 replaces it.
+- Next session should know: `AppDatabase.close()` also closes the `changes` controller.
