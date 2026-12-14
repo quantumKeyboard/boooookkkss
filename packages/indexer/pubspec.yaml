@@ -12,6 +12,7 @@ dependencies:
   domain:
   flutter:
     sdk: flutter
+  image: ^4.5.4
   reader_ffi:
 
 dev_dependencies:

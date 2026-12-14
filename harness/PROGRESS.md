@@ -1008,3 +1008,12 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Did: indexer is now a Flutter package (domain, data, reader_ffi). `scanFolder` (isolate) returns a `FolderScan` (files with
   shelf paths, mtime, size, plus errors); models IndexerConfig, FoundFile, ScanError, ScanReport, IndexEvent.
 - Verified: indexer tests 6/6, analyze clean. Spec: `scanFolder` returns `FolderScan` (not a bare list) so errors travel with it.
+
+## 2026-12-14 · T405 Indexer: probe a book (hash, metadata, cover, dominant colour)
+- Did: `hashFile`, `probeBook` (open → lay a reflowable book out at 400×600 so page/text-layer facts are real → cover
+  400×600 → JPEG file `<hash>.jpg` written on an isolate), `dominantColorOf` (median cut to 16 colours, skips
+  near-black/near-white), `encodeCoverJpeg`, typed `ProbeFailure` (corrupt, password, unsupported, unreadable).
+- Dependency added: `image` (brendan-duncan/image, publisher taosengine.com, v4.x, the de-facto pure-Dart encoder; vetted on
+  pub.dev). `watcher` (dart.dev tools) comes with T406.
+- Verified: indexer tests 17 (7 fixtures incl. EPUB/MOBI/FB2/PDF/CBZ with real covers, corrupt + password failures,
+  colour cases); analyze clean. The first run builds libreader for the host (~30 s) into packages/indexer/build.

@@ -2,5 +2,7 @@
 /// Contract: docs/modules/indexer.md.
 library;
 
+export 'src/cover.dart';
 export 'src/models.dart';
+export 'src/probe.dart';
 export 'src/scan_folder.dart';
