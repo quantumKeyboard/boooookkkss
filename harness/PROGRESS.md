@@ -1324,3 +1324,26 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Not yet: the hand check on Windows (T515's run and the owner checklist).
 - Next session should know: in widget tests, a drift DB that streams were read from must be closed while pumping. A
   plain `runAsync(db.close)` hangs (see library_screen_test).
+
+## 2026-12-15 · T513 Auto-sync to the export folder
+- Did: `auto_sync.dart`:
+  - `AnnotationAutoSync` listens to `AnnotationsRepo.changes` and debounces 1 s per book. Writes are queued one at a
+    time; a failure goes to `onError` and the service keeps going; `dispose` drops pending changes.
+  - `autoSyncEnabledProvider` (`annotations.autoSync` = "true"), `autoSyncErrorProvider` (shown once in the sheet, then
+    cleared).
+  - `annotationAutoSyncProvider` runs the service while auto-sync is on; the shell watches it; with no folder it
+    writes nothing.
+- Did: the Notes sheet's footer has an **Auto-sync** switch: one semantics node (toggled, label, hint), in theme
+  colours, no teal. Turning it on with no folder asks for one, stores the setting and writes this book at once.
+  `appTestOverrides` stubs the service for shell tests.
+- Verified:
+  - Service tests in real time at a 100 ms debounce (5 tests): one write after the debounce; quick edits give one
+    write; books are independent; a delete is a change; a failure is reported and the next change still writes;
+    dispose drops pending writes. The default debounce is 1 s.
+  - End to end (in-memory DB, real providers, temp folder, real 1 s debounce): add → file in **1037 ms**, delete →
+    file in **1034 ms** (budget 5 s).
+  - Switch widget test (picks the folder, setting = true, toggled semantics, "Exported …").
+  - `verify.sh --changed` OK.
+- Next session should know: the service tests could not use testWidgets' fake clock. Even the one-change case hung
+  there (not root-caused; the same code passes in real time and end to end), so they use plain `test` with a short
+  debounce.
