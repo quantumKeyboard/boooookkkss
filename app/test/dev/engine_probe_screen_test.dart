@@ -198,6 +198,14 @@ final class _FakeEngine implements ReaderEngine {
   }
 
   @override
+  Future<void> registerFont({
+    required String family,
+    required String path,
+    bool bold = false,
+    bool italic = false,
+  }) async {}
+
+  @override
   Future<void> dispose() async => disposed = true;
 }
 

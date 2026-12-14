@@ -1,6 +1,7 @@
 # Proposal (Phase 3 kickoff, applied by T302): register the bundled reader fonts with MuPDF
 
-**Status:** APPROVED 2026-12-14 by the owner in the Phase 3 chat. To be applied by ticket 302.
+**Status:** APPLIED 2026-12-14 by T302 (approved by the owner in the Phase 3 chat). The `page_height_pt` comment had
+already been corrected by proposal 110, so only the new function was added to the header.
 
 ## The problem
 `toUserCss` (design_system, FINAL) writes `font-family: "Lora", serif`. MuPDF's HTML engine resolves a family through

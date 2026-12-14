@@ -3,7 +3,7 @@ id: 302
 title: "Register bundled reader fonts with MuPDF"
 phase: 3
 type: feature
-status: todo
+status: in-progress
 labels: [engine, reader]
 milestone: M3
 blocked_by: [301]

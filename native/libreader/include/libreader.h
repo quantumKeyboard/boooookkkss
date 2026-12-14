@@ -44,6 +44,13 @@ LR_API const char* lr_last_error(void);
 LR_API lr_status lr_init(void* dart_api_dl_data, int32_t worker_threads, int64_t store_limit_bytes);
 LR_API void      lr_shutdown(void);
 
+/* Makes a font file available to reflowable layout under a CSS font-family name (matched case-insensitively).
+ * Call after lr_init and before lr_layout needs it; registering the same family/bold/italic again replaces it.
+ * The file is read now. A family without the requested style uses its closest registered style, with bold/italic
+ * synthesised. Fonts stay registered until the library is released (lr_shutdown and the last document closed).
+ * bold, italic: 0 or 1. Errors: LR_E_ARG (not initialised, bad argument), LR_E_OPEN (unreadable or not a font). */
+LR_API lr_status lr_register_font(const char* utf8_family, const char* utf8_path, int32_t bold, int32_t italic);
+
 /* ---------- documents ---------- */
 typedef struct lr_doc lr_doc;   /* opaque */
 

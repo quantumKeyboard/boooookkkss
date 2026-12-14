@@ -163,6 +163,7 @@ static lr_status create_base(int64_t store_limit_bytes) {
     fz_drop_context(ctx);
     return status;
   }
+  lr_fonts_install(ctx);
   g_base = ctx;
   return LR_OK;
 }
@@ -170,6 +171,7 @@ static lr_status create_base(int64_t store_limit_bytes) {
 /* Caller holds the global mutex. */
 static void drop_base_if_unused(void) {
   if (!g_initialised && g_live_clones == 0 && g_base) {
+    lr_fonts_release(g_base);
     fz_drop_context(g_base);
     g_base = NULL;
   }

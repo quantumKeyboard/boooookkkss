@@ -69,6 +69,22 @@ void nativeInit(int apiDlData, int workerThreads, int storeLimitBytes) {
 
 void nativeShutdown() => helperBindings.lr_shutdown();
 
+/// `lr_register_font`: reads the font file now.
+void nativeRegisterFont(String family, String path, bool bold, bool italic) {
+  final b = helperBindings;
+  using((arena) {
+    _check(
+      b,
+      b.lr_register_font(
+        family.toNativeUtf8(allocator: arena).cast(),
+        path.toNativeUtf8(allocator: arena).cast(),
+        bold ? 1 : 0,
+        italic ? 1 : 0,
+      ),
+    );
+  });
+}
+
 /// Opens [path]; returns the `lr_doc*` address and its info. Nothing leaks if reading the info fails.
 (int, DocInfo) nativeOpen(String path) {
   final b = helperBindings;

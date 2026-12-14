@@ -31,6 +31,12 @@ per-thread cloned `fz_context`, the render queue, cancellation, and posting resu
   - Chapter-text cache: 4 chapters (count-capped, like the 8-entry display-list cache): an explicit exception
     to "caches are MB-capped" until measured.
 
+- **Reader fonts** (proposal 302): `lr_register_font` keeps font files (as `fz_buffer`s) in a process-wide registry
+  behind its own mutex (always taken last), served through `fz_install_load_system_font_funcs`. MuPDF asks it only for
+  families that are neither `@font-face` rules nor built-ins. A missing style uses the family's closest registered
+  style with fake bold/italic. Released with the base context. Fonts are cached per document (HTML font set), so a
+  family registered later reaches a document when it is reopened.
+
 ## Build
 - `native/libreader/CMakeLists.txt` builds `libreader` (shared) linking MuPDF static libs.
 - `native/scripts/build_mupdf_windows.ps1` (MSVC x64) and `native/scripts/build_mupdf_android.sh` (NDK; arm64-v8a, x86_64).

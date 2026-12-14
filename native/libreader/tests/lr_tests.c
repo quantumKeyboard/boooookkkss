@@ -2555,6 +2555,77 @@ static void search_finds_fixture_phrases(void) {
 
 /* ---------- runner ---------- */
 typedef struct { const char* name; void (*fn)(void); } test_case;
+
+/* ---------- fonts ---------- */
+static char g_font_path[1024];
+static const char* reader_font(const char* name) {
+  snprintf(g_font_path, sizeof g_font_path, "%s/%s", LR_FONTS_DIR, name);
+  return g_font_path;
+}
+
+static void register_font_validates_arguments(void) {
+  lr_shutdown(); /* other cases leave the library initialised */
+  CHECK_FAILS_WITH(lr_register_font("Lora", reader_font("Lora.ttf"), 0, 0), LR_E_ARG); /* not initialised */
+  init_or_die();
+  CHECK_FAILS_WITH(lr_register_font(NULL, reader_font("Lora.ttf"), 0, 0), LR_E_ARG);
+  CHECK_FAILS_WITH(lr_register_font("", reader_font("Lora.ttf"), 0, 0), LR_E_ARG);
+  CHECK_FAILS_WITH(lr_register_font("Lora", NULL, 0, 0), LR_E_ARG);
+  CHECK_FAILS_WITH(lr_register_font("Lora", reader_font("Lora.ttf"), 2, 0), LR_E_ARG);
+  CHECK_FAILS_WITH(lr_register_font("Lora", reader_font("Lora.ttf"), 0, -1), LR_E_ARG);
+  CHECK_FAILS_WITH(lr_register_font("Lora", reader_font("no-such-font.ttf"), 0, 0), LR_E_OPEN);
+  CHECK_FAILS_WITH(lr_register_font("Lora", fixture("expected.json"), 0, 0), LR_E_OPEN); /* not a font */
+  CHECK_STATUS(lr_register_font("Lora", reader_font("Lora.ttf"), 0, 0), LR_OK);
+  CHECK_STATUS(lr_register_font("Lora", reader_font("Lora.ttf"), 0, 0), LR_OK); /* again: replaces */
+}
+
+/* Sum of glyph widths and a checksum of (code unit, offset) for the first `limit` glyphs of chapter 1's first page,
+ * laid out on a tall page so the page holds the same text whatever the font. */
+static void chapter_one_metrics(lr_doc* doc, const char* css, int limit, double* width, long* checksum) {
+  *width = 0;
+  *checksum = 0;
+  layout_pages(doc, 400, 100000, 12, css);
+  lr_location loc = {1, 0};
+  int32_t page = -1;
+  CHECK_STATUS(lr_location_to_page(doc, loc, &page), LR_OK);
+  lr_page_text text;
+  CHECK_STATUS(lr_page_text_get(doc, page, &text), LR_OK);
+  CHECK(text.count >= limit);
+  for (int i = 0; i < text.count && i < limit; i++) {
+    *width += text.glyphs[i].x1 - text.glyphs[i].x0;
+    *checksum = *checksum * 31 + text.glyphs[i].ch * 7 + text.glyphs[i].offset;
+  }
+  lr_free_page_text(&text);
+}
+
+static void registered_font_changes_layout_not_text(void) {
+  lr_shutdown();
+  init_or_die();
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(fixture("pride-and-prejudice.epub"), &doc), LR_OK);
+  if (!doc) return;
+  const char* lora = "body { font-family: \"Lora\", serif !important; }";
+  const char* manrope = "body { font-family: \"manrope\", sans-serif !important; }"; /* case-insensitive */
+  double before, lora_w, manrope_w;
+  long sum_before, sum_lora, sum_manrope;
+  chapter_one_metrics(doc, lora, 300, &before, &sum_before); /* not registered yet: built-in fallback */
+  CHECK_STATUS(lr_register_font("Lora", reader_font("Lora.ttf"), 0, 0), LR_OK);
+  CHECK_STATUS(lr_register_font("Manrope", reader_font("Manrope.ttf"), 0, 0), LR_OK);
+  lr_doc_close(doc);
+  doc = NULL;
+  CHECK_STATUS(lr_doc_open(fixture("pride-and-prejudice.epub"), &doc), LR_OK); /* fonts are cached per document */
+  if (!doc) return;
+  chapter_one_metrics(doc, lora, 300, &lora_w, &sum_lora);
+  chapter_one_metrics(doc, manrope, 300, &manrope_w, &sum_manrope);
+  if (fabs(lora_w - before) < 0.01 * before || fabs(manrope_w - lora_w) < 0.01 * lora_w) {
+    fprintf(stderr, "  glyph widths: built-in %.1f, Lora %.1f, Manrope %.1f\n", before, lora_w, manrope_w);
+    g_failures++;
+  }
+  CHECK(sum_before == sum_lora && sum_lora == sum_manrope); /* same characters at the same chapter offsets */
+  lr_doc_close(doc);
+  lr_shutdown();
+  init_or_die();
+}
+
 static const test_case k_cases[] = {
   {"errors_before_init", errors_before_init}, /* must stay first: it needs a never-initialised library */
   {"init_validates_arguments", init_validates_arguments},
@@ -2602,6 +2673,8 @@ static const test_case k_cases[] = {
   {"search_validates_arguments", search_validates_arguments},
   {"search_matches_chapter_text", search_matches_chapter_text},
   {"search_finds_fixture_phrases", search_finds_fixture_phrases},
+  {"register_font_validates_arguments", register_font_validates_arguments},
+  {"registered_font_changes_layout_not_text", registered_font_changes_layout_not_text},
 };
 
 int main(int argc, char** argv) {

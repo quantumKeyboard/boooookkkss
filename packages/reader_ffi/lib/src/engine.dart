@@ -28,6 +28,18 @@ abstract interface class ReaderEngine {
   /// once [dispose] has been called.
   Future<BookDocument> open(String path);
 
+  /// Makes a font file available to reflowable layout under the CSS family name [family] (matched
+  /// case-insensitively). Registering the same family, [bold] and [italic] again replaces the font.
+  /// Fonts are cached per document, so a document picks up a newly registered family when it is next
+  /// opened. Throws `ReaderException` (`open` for an unreadable file or not a font, `argument` for an
+  /// empty family); throws [StateError] synchronously once [dispose] has been called.
+  Future<void> registerFont({
+    required String family,
+    required String path,
+    bool bold = false,
+    bool italic = false,
+  });
+
   /// Closes this engine's open documents and stops its helper; the last live engine also shuts
   /// libreader down. Idempotent.
   Future<void> dispose();
@@ -152,6 +164,17 @@ final class _NativeReaderEngine implements ReaderEngine {
     final settled = opening.then<void>((_) {}, onError: (Object _) {});
     _opening.add(settled);
     return opening.whenComplete(() => _opening.remove(settled));
+  }
+
+  @override
+  Future<void> registerFont({
+    required String family,
+    required String path,
+    bool bold = false,
+    bool italic = false,
+  }) {
+    _checkLive();
+    return _helper.run(() => nativeRegisterFont(family, path, bold, italic));
   }
 
   Future<BookDocument> _openDoc(String path) async {

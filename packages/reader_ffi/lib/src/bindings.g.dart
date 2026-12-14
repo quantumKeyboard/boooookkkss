@@ -385,6 +385,38 @@ class LibReaderBindings {
         int Function(ffi.Pointer<lr_doc>, int, ffi.Pointer<lr_location>)
       >();
 
+  /// Makes a font file available to reflowable layout under a CSS font-family name (matched case-insensitively).
+  /// Call after lr_init and before lr_layout needs it; registering the same family/bold/italic again replaces it.
+  /// The file is read now. A family without the requested style uses its closest registered style, with bold/italic
+  /// synthesised. Fonts stay registered until the library is released (lr_shutdown and the last document closed).
+  /// bold, italic: 0 or 1. Errors: LR_E_ARG (not initialised, bad argument), LR_E_OPEN (unreadable or not a font).
+  lr_status lr_register_font(
+    ffi.Pointer<ffi.Char> utf8_family,
+    ffi.Pointer<ffi.Char> utf8_path,
+    int bold,
+    int italic,
+  ) {
+    return lr_status.fromValue(
+      _lr_register_font(utf8_family, utf8_path, bold, italic),
+    );
+  }
+
+  late final _lr_register_fontPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<ffi.Char>,
+            ffi.Pointer<ffi.Char>,
+            ffi.Int32,
+            ffi.Int32,
+          )
+        >
+      >('lr_register_font');
+  late final _lr_register_font = _lr_register_fontPtr
+      .asFunction<
+        int Function(ffi.Pointer<ffi.Char>, ffi.Pointer<ffi.Char>, int, int)
+      >();
+
   /// Synchronous cover thumbnail (call from a background isolate). Caller frees with lr_free_pixels.
   lr_status lr_render_cover(
     ffi.Pointer<lr_doc> doc,

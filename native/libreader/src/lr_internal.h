@@ -179,4 +179,9 @@ void      lr_doc_release(lr_doc* doc);
 void lr_doc_page_list(lr_doc* doc, int page, int want_images, fz_display_list** out_list, fz_rect* out_bounds,
                       float** out_images, int* out_image_count);
 
+/* Reader fonts (lr_fonts.c). install: on the new base context, before it is cloned. release: drops every registered
+ * font; called with the base context just before it is dropped (caller holds the global mutex). */
+void lr_fonts_install(fz_context* base);
+void lr_fonts_release(fz_context* ctx);
+
 #endif

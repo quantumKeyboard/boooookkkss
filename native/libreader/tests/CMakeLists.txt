@@ -77,6 +77,7 @@ set(_lr_tmp "${CMAKE_CURRENT_BINARY_DIR}/tmp")
 file(MAKE_DIRECTORY "${_lr_tmp}")
 target_compile_definitions(lr_tests PRIVATE
   LR_FIXTURES_DIR="${LR_FIXTURES_DIR}"
+  LR_FONTS_DIR="${LR_REPO_ROOT}/packages/design_system/assets/fonts"
   LR_TEST_TMP_DIR="${_lr_tmp}"
   LR_TEST_POST
   _CRT_SECURE_NO_WARNINGS)
@@ -151,6 +152,8 @@ set(LR_TEST_CASES
   search_validates_arguments
   search_matches_chapter_text
   search_finds_fixture_phrases
+  register_font_validates_arguments
+  registered_font_changes_layout_not_text
 )
 foreach(_case ${LR_TEST_CASES})
   add_test(NAME lr.${_case} COMMAND lr_tests ${_case})
