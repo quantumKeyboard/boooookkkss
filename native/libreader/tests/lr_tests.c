@@ -55,6 +55,7 @@ static const char* fixture(const char* name) {
   return g_path;
 }
 
+static void lay_out(lr_doc* doc);
 static void init_or_die(void) {
   if (lr_init(NULL, 0, 0) != LR_OK) {
     fprintf(stderr, "lr_init failed: %s\n", lr_last_error());
@@ -188,6 +189,12 @@ static void fixtures(void) {
     }
     lr_doc_info info;
     CHECK_STATUS(lr_doc_info_get(doc, &info), LR_OK);
+    if (info.reflowable) {
+      CHECK(info.page_count == 0 && info.chapter_count == 0); /* not laid out yet */
+      lr_free_doc_info(&info);
+      lay_out(doc);
+      CHECK_STATUS(lr_doc_info_get(doc, &info), LR_OK);
+    }
     lr_format want = format_from_name(fx->format);
     if (info.format != want)
       fprintf(stderr, "  %s: format %d, want %d (%s)\n", fx->file, (int)info.format, (int)want, fx->format);
@@ -249,6 +256,15 @@ static int32_t layout_pages(lr_doc* doc, float w, float h, float font, const cha
   int32_t n = -1;
   CHECK_STATUS(lr_layout(doc, &params, &n), LR_OK);
   return n;
+}
+
+/* A reflowable document opens without pages (proposal 317): give it a layout like the app does. Fixed ones are left. */
+static void lay_out(lr_doc* doc) {
+  lr_doc_info info;
+  if (lr_doc_info_get(doc, &info) != LR_OK) return;
+  int reflowable = info.reflowable;
+  lr_free_doc_info(&info);
+  if (reflowable) layout_pages(doc, 400, 600, 12, NULL);
 }
 
 static void reflowable_layout(void) {
@@ -408,6 +424,7 @@ static void garbage_inputs_do_not_crash(void) {
       CHECK(doc == NULL);
       continue;
     }
+    lay_out(doc);
     lr_doc_info info;
     CHECK_STATUS(lr_doc_info_get(doc, &info), LR_OK);
     CHECK(info.page_count > 0);
@@ -1309,6 +1326,7 @@ static void close_document_with_queued_renders(void) {
   CHECK_STATUS(lr_doc_open(fixture("text-outline.pdf"), &a), LR_OK);
   CHECK_STATUS(lr_doc_open(fixture("story.fb2"), &b), LR_OK);
   if (!a || !b) return;
+  lay_out(b);
   lr_tile_request r = tile(0, 0.5f, 0, 0, 64, 64, 0, 0xFFFFFFFFu);
   close_gate(500);
   CHECK_STATUS(lr_render_tile_async(b, &r, 500, TEST_PORT), LR_OK);
@@ -1548,6 +1566,7 @@ static void render_cover_fits_the_box(void) {
     lr_doc* doc = NULL;
     CHECK_STATUS(lr_doc_open(fixture(files[f]), &doc), LR_OK);
     if (!doc) continue;
+    lay_out(doc);
     float pw = 0, ph = 0;
     CHECK_STATUS(lr_page_size(doc, 0, &pw, &ph), LR_OK);
     int32_t w = 0, h = 0, stride = 0;
@@ -1575,6 +1594,65 @@ static void render_cover_fits_the_box(void) {
   }
   lr_shutdown();
   check_all_released();
+}
+
+/* Proposal 317: a reflowable document opens without a layout; the calls that work straight after open lay it out. */
+static void open_does_not_layout_reflowable(void) {
+  init_or_die();
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(fixture("pride-and-prejudice.epub"), &doc), LR_OK);
+  if (!doc) return;
+  lr_doc_info info;
+  CHECK_STATUS(lr_doc_info_get(doc, &info), LR_OK);
+  CHECK(info.reflowable == 1 && info.page_count == 0 && info.chapter_count == 0 && info.has_text_layer == 1);
+  lr_free_doc_info(&info);
+  lr_location loc = {0, 0};
+  int32_t page = -1;
+  float pw, ph;
+  CHECK_FAILS_WITH(lr_location_to_page(doc, loc, &page), LR_E_RANGE);
+  CHECK_FAILS_WITH(lr_page_to_location(doc, 0, &loc), LR_E_RANGE);
+  CHECK_FAILS_WITH(lr_page_size(doc, 0, &pw, &ph), LR_E_RANGE);
+  CHECK(layout_pages(doc, 400, 600, 12, NULL) > 1);
+  CHECK_STATUS(lr_location_to_page(doc, loc, &page), LR_OK);
+  CHECK_STATUS(lr_doc_info_get(doc, &info), LR_OK);
+  CHECK(info.page_count > 1 && info.chapter_count > 1 && info.has_text_layer == 1);
+  lr_free_doc_info(&info);
+  lr_doc_close(doc);
+  lr_shutdown();
+}
+
+static void on_demand_layout_serves_cover_text_search_outline(void) {
+  init_or_die();
+  const char* epubs[] = {"pride-and-prejudice.epub", "alice-in-wonderland.epub"};
+  for (int i = 0; i < 2; i++) {
+    lr_doc* doc = NULL;
+    CHECK_STATUS(lr_doc_open(fixture(epubs[i]), &doc), LR_OK);
+    if (!doc) continue;
+    int32_t w = 0, h = 0, stride = 0;
+    int64_t px = 0;
+    CHECK_STATUS(lr_render_cover(doc, 400, 600, &w, &h, &stride, &px), LR_OK);
+    CHECK(w > 0 && h > 0 && px != 0);
+    CHECK(w * 3 >= h * 2 - 3 && w * 3 <= h * 2 + 3); /* the default layout is 2:3 */
+    lr_free_pixels(px);
+    lr_doc_info info;
+    CHECK_STATUS(lr_doc_info_get(doc, &info), LR_OK);
+    CHECK(info.page_count > 0 && info.chapter_count > 0); /* the cover laid it out */
+    lr_free_doc_info(&info);
+    lr_doc_close(doc);
+  }
+  /* Chapter text, search and outline on a document nobody laid out. */
+  lr_doc* doc = NULL;
+  CHECK_STATUS(lr_doc_open(fixture("alice-in-wonderland.epub"), &doc), LR_OK);
+  if (doc) {
+    int32_t len = 0;
+    CHECK_STATUS(lr_chapter_length(doc, 0, &len), LR_OK);
+    lr_hits hits;
+    CHECK_STATUS(lr_search(doc, "Alice", 5, &hits), LR_OK);
+    CHECK(hits.count > 0);
+    lr_free_hits(&hits);
+    lr_doc_close(doc);
+  }
+  lr_shutdown();
 }
 
 /* ---------- render stress ---------- */
@@ -1612,6 +1690,7 @@ static void stress_client(void* arg) {
     client_fail(c, "open", st);
     return;
   }
+  lay_out(own);
   for (int it = 0; it < 60; it++) {
     int use_shared = next_rand(&seed) % 3 == 0;
     lr_doc* doc = use_shared ? c->shared : own;
@@ -1650,6 +1729,7 @@ static void stress_client(void* arg) {
         client_fail(c, "reopen", st);
         return;
       }
+      lay_out(own);
     }
   }
   lr_doc_close(own);
@@ -1662,6 +1742,7 @@ static void render_stress_threads(void) {
     lr_doc* shared = NULL;
     CHECK_STATUS(lr_doc_open(fixture("alice-in-wonderland.epub"), &shared), LR_OK);
     if (!shared) return;
+    lay_out(shared);
     client clients[4];
     void* args[4];
     for (int i = 0; i < 4; i++) {
@@ -2133,6 +2214,7 @@ static void chapter_text_is_stable_across_layouts(void) {
   lr_doc* doc = NULL;
   CHECK_STATUS(lr_doc_open(fixture("pride-and-prejudice.epub"), &doc), LR_OK);
   if (!doc) return;
+  lay_out(doc);
   lr_doc_info info;
   CHECK_STATUS(lr_doc_info_get(doc, &info), LR_OK);
   int32_t chapters = info.chapter_count;
@@ -2691,6 +2773,8 @@ static const test_case k_cases[] = {
   {"failed_post_frees_pixels", failed_post_frees_pixels},
   {"render_cover_fits_the_box", render_cover_fits_the_box},
   {"render_stress_threads", render_stress_threads},
+  {"open_does_not_layout_reflowable", open_does_not_layout_reflowable},
+  {"on_demand_layout_serves_cover_text_search_outline", on_demand_layout_serves_cover_text_search_outline},
   {"text_validates_arguments", text_validates_arguments},
   {"page_text_of_a_pdf", page_text_of_a_pdf},
   {"reflowable_text_ignores_line_breaks", reflowable_text_ignores_line_breaks},

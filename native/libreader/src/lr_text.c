@@ -580,6 +580,11 @@ LR_API void lr_free_page_text(lr_page_text* text) {
  * already unlocked. */
 static lr_status lock_chapter_text(lr_doc* doc, int32_t chapter, const char* fn, chapter_text** out) {
   lr_mutex_lock(doc->mutex);
+  lr_status laid = lr_doc_ensure_layout(doc);
+  if (laid != LR_OK) {
+    lr_mutex_unlock(doc->mutex);
+    return laid;
+  }
   if (chapter < 0 || chapter >= doc->chapter_count) {
     int count = doc->chapter_count;
     lr_mutex_unlock(doc->mutex);

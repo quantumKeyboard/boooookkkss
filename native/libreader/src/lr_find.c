@@ -204,7 +204,11 @@ LR_API lr_status lr_outline_get(lr_doc* doc, lr_outline* out) {
 
   lr_mutex_lock(doc->mutex);
   fz_context* ctx = doc->ctx;
-  lr_status status = LR_OK;
+  lr_status status = lr_doc_ensure_layout(doc);
+  if (status != LR_OK) {
+    lr_mutex_unlock(doc->mutex);
+    return status;
+  }
   item_list a = {ctx, NULL, NULL, 0, 0};
   fz_outline* outline = NULL;
   fz_var(a);
@@ -327,6 +331,11 @@ LR_API lr_status lr_search(lr_doc* doc, const char* utf8_query, int32_t max_hits
   lr_status status = LR_OK;
   for (int chapter = 0; qlen > 0 && status == LR_OK && h.count < h.max; chapter++) {
     lr_mutex_lock(doc->mutex);
+    status = lr_doc_ensure_layout(doc);
+    if (status != LR_OK) {
+      lr_mutex_unlock(doc->mutex);
+      break;
+    }
     if (chapter >= doc->chapter_count) {
       lr_mutex_unlock(doc->mutex);
       break;

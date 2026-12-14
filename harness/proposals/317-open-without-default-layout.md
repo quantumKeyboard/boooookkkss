@@ -1,6 +1,6 @@
 # Proposal (from T317): `lr_doc_open` stops laying a reflowable book out at MuPDF's default size
 
-**Status:** APPROVED 2026-12-14 (owner took the default). To be implemented by a ticket written at the Phase 4 kickoff;
+**Status:** APPLIED 2026-12-14 by T401 (approved the same day: owner took the default). To be implemented by a ticket written at the Phase 4 kickoff;
 that ticket may make the `libreader.h` comment edit below.
 
 **Also needed:** `lr_render_cover` and anything else that reads pages before the app's first `lr_layout` (the Phase 4

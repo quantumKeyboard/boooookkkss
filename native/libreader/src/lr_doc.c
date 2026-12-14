@@ -195,11 +195,15 @@ LR_API lr_status lr_doc_open(const char* utf8_path, lr_doc** out_doc) {
     status = lr_fail(LR_E_PASSWORD, "document is encrypted and needs a password");
   if (status == LR_OK && (doc->format = format_from_mupdf(format)) == LR_FMT_UNKNOWN)
     status = lr_fail(LR_E_OPEN, "unsupported document format '%s'", format);
-  /* Count pages now, so a damaged file fails here and not on first use. */
-  if (status == LR_OK && load_page_table(doc, "cannot open document") != LR_OK)
-    status = LR_E_OPEN;
-  if (status == LR_OK && doc->page_count <= 0)
-    status = lr_fail(LR_E_OPEN, "cannot open document: it has no pages");
+  /* A fixed-layout document counts its pages now, so a damaged file fails here and not on first use. A reflowable
+   * one is not laid out until the app (or lr_doc_ensure_layout) asks: counting its pages means a full layout at
+   * MuPDF's default size that the app would throw away (proposal 317). */
+  if (status == LR_OK && doc->reflowable) {
+    doc->never_laid_out = 1;
+  } else if (status == LR_OK) {
+    if (load_page_table(doc, "cannot open document") != LR_OK) status = LR_E_OPEN;
+    else if (doc->page_count <= 0) status = lr_fail(LR_E_OPEN, "cannot open document: it has no pages");
+  }
 
   if (status != LR_OK) {
     destroy_doc(doc);
@@ -296,12 +300,14 @@ LR_API lr_status lr_doc_info_get(lr_doc* doc, lr_doc_info* out_info) {
   if (!doc) return lr_fail(LR_E_ARG, "lr_doc_info_get: doc is NULL");
 
   lr_mutex_lock(doc->mutex);
-  if (doc->has_text_layer < 0) doc->has_text_layer = probe_text_layer(doc);
+  /* Not laid out yet: there are no pages to look at. Assume text (what reflowable formats are), do not cache. */
+  int never = doc->reflowable && doc->never_laid_out;
+  if (doc->has_text_layer < 0 && !never) doc->has_text_layer = probe_text_layer(doc);
   out_info->format = doc->format;
   out_info->reflowable = doc->reflowable;
   out_info->chapter_count = doc->chapter_count;
   out_info->page_count = doc->page_count;
-  out_info->has_text_layer = doc->has_text_layer;
+  out_info->has_text_layer = never ? 1 : doc->has_text_layer;
   out_info->title = lookup_metadata(doc, FZ_META_INFO_TITLE);
   out_info->author = lookup_metadata(doc, FZ_META_INFO_AUTHOR);
   lr_mutex_unlock(doc->mutex);
@@ -318,6 +324,8 @@ LR_API void lr_free_doc_info(lr_doc_info* info) {
 
 static int positive_finite(float v) { return isfinite(v) && v > 0.0f; }
 
+static lr_status layout_locked(lr_doc* doc, const lr_layout_params* params, int32_t* out_page_count);
+
 LR_API lr_status lr_layout(lr_doc* doc, const lr_layout_params* params, int32_t* out_page_count) {
   if (!doc || !params) return lr_fail(LR_E_ARG, "lr_layout: doc and params must not be NULL");
   if (!positive_finite(params->page_width_pt) || !positive_finite(params->page_height_pt) ||
@@ -325,8 +333,16 @@ LR_API lr_status lr_layout(lr_doc* doc, const lr_layout_params* params, int32_t*
     return lr_fail(LR_E_ARG, "lr_layout: page size and font size must be finite and > 0 (got %gx%g, %g)",
                    params->page_width_pt, params->page_height_pt, params->font_size_pt);
 
-  lr_status status = LR_OK;
   lr_mutex_lock(doc->mutex);
+  lr_status status = layout_locked(doc, params, out_page_count);
+  lr_mutex_unlock(doc->mutex);
+  return status;
+}
+
+/* Caller holds doc->mutex. */
+static lr_status layout_locked(lr_doc* doc, const lr_layout_params* params, int32_t* out_page_count) {
+  lr_status status = LR_OK;
+  doc->never_laid_out = 0;
   if (doc->reflowable) {
     fz_context* ctx = doc->ctx;
     drop_page_cache(doc);
@@ -343,8 +359,13 @@ LR_API lr_status lr_layout(lr_doc* doc, const lr_layout_params* params, int32_t*
     if (status == LR_OK) status = load_page_table(doc, "lr_layout");
   }
   if (status == LR_OK && out_page_count) *out_page_count = doc->page_count;
-  lr_mutex_unlock(doc->mutex);
   return status;
+}
+
+lr_status lr_doc_ensure_layout(lr_doc* doc) {
+  if (!doc->reflowable || !doc->never_laid_out) return LR_OK;
+  lr_layout_params p = {LR_DEFAULT_LAYOUT_WIDTH_PT, LR_DEFAULT_LAYOUT_HEIGHT_PT, LR_DEFAULT_LAYOUT_FONT_PT, NULL};
+  return layout_locked(doc, &p, NULL);
 }
 
 /* Caller holds doc->mutex. */

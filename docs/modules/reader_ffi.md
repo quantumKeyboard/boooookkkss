@@ -32,6 +32,11 @@ abstract interface class BookDocument {
   Future<void> close();
 }
 ```
+- **No layout at open (proposal 317, Phase 4).** A reflowable book opens without being laid out: `DocInfo.pageCount` and
+  `chapterCount` are 0 and `hasTextLayer` is assumed true until the first `layout`. Calls that must work straight after
+  open (`cover`, `chapterLength`, `chapterTextRange`, `search`, `outline`) lay it out themselves at 400 × 600 pt, 12 pt
+  (the shape of a cover); page-mapping calls (`pageToLocation`, `locationToPage`, `pageSize`, `renderTile`,
+  `pageText`) throw `ReaderException(range)` until `layout`. Fixed-layout books are unchanged.
 - Sync C calls that may take >1 ms (`layout`, `pageText`, `search`, `cover`, text range) run via `Isolate.run`
   or a long-lived helper isolate holding the same `lr_doc*` address — never on the UI isolate.
 - Value types (`DocInfo`, `LayoutParams`, `Location`, `TileRequest`, `PageText`, `Glyph`, `OutlineItem`, `SearchHit`)

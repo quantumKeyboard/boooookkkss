@@ -91,10 +91,17 @@ void main() {
             expect(info.pageCount, pages);
             expect(info.chapterCount, pages);
           }
-          expect(info.chapterCount, greaterThan(0));
+          if (info.reflowable) {
+            // Proposal 317: no layout until the app asks for one.
+            expect(info.pageCount, 0, reason: '$info');
+            expect(info.chapterCount, 0, reason: '$info');
+          } else {
+            expect(info.chapterCount, greaterThan(0));
+          }
 
           final count = await doc.layout(_phone);
           expect(count, greaterThan(0));
+          expect(doc.info.chapterCount, greaterThan(0));
           expect(doc.info.pageCount, count, reason: 'info follows layout');
 
           final last = count - 1;
@@ -237,6 +244,7 @@ void main() {
     final doc = await other.open(fixture('story.fb2'));
     final ownDoc = await engine.open(fixture('story.fb2'));
     addTearDown(ownDoc.close);
+    await ownDoc.layout(_phone);
     await other.dispose();
     expect(() => doc.pageSize(0), throwsStateError);
     expect(() => other.open(fixture('story.fb2')), throwsStateError);

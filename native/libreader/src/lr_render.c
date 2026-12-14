@@ -475,7 +475,10 @@ LR_API lr_status lr_render_cover(lr_doc* doc, int32_t max_w, int32_t max_h, int3
   unsigned char* pixels = NULL;
   int32_t w = 0, h = 0;
   lr_mutex_lock(doc->mutex);
-  if (doc->page_count <= 0) {
+  status = lr_doc_ensure_layout(doc);
+  if (status != LR_OK) {
+    /* the layout failed: the status says why */
+  } else if (doc->page_count <= 0) {
     status = lr_fail(LR_E_RANGE, "lr_render_cover: document has no pages in the current layout");
   } else {
     fz_context* ctx = doc->ctx;

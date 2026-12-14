@@ -139,6 +139,8 @@ set(LR_TEST_CASES
   failed_post_frees_pixels
   render_cover_fits_the_box
   render_stress_threads
+  open_does_not_layout_reflowable
+  on_demand_layout_serves_cover_text_search_outline
   text_validates_arguments
   page_text_of_a_pdf
   reflowable_text_ignores_line_breaks

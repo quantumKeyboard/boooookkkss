@@ -88,6 +88,10 @@ void     lr_pool_stop(lr_pool* pool);
 /* ---------- documents (lr_doc.c) ---------- */
 /* Display lists of recently rendered pages, per document (built with doc->ctx under doc->mutex). */
 #define LR_LIST_CACHE_SIZE 8
+/* The layout a never-laid-out reflowable document gets when a call needs one: 2:3, the shape of a cover. */
+#define LR_DEFAULT_LAYOUT_WIDTH_PT 400.0f
+#define LR_DEFAULT_LAYOUT_HEIGHT_PT 600.0f
+#define LR_DEFAULT_LAYOUT_FONT_PT 12.0f
 typedef struct {
   fz_display_list* list;    /* NULL = empty slot */
   int              page;
@@ -124,9 +128,16 @@ struct lr_doc {
   int*         chapter_first_page;
   int          chapter_count;
   int          page_count;
+  /* Reflowable only: 1 from open until the first layout attempt (lr_layout or the on-demand default layout). */
+  int          never_laid_out;
   char*        path;      /* malloc'd copy of the opened path (reflowable text opens the file again) */
   lr_text*     text;      /* text state (lr_text.c); NULL until the first text call */
 };
+
+/* Caller holds doc->mutex. A reflowable document that has not been laid out yet is laid out at the default
+ * cover size (LR_DEFAULT_LAYOUT_*), so calls that work straight after open (cover, chapter text, search,
+ * outline) have a page table. Otherwise a no-op. Failure is the layout's. */
+lr_status lr_doc_ensure_layout(lr_doc* doc);
 
 /* Caller holds doc->mutex. LR_E_RANGE (with a message naming `fn`) unless 0 <= page < page_count. */
 lr_status lr_doc_check_page(lr_doc* doc, int page, const char* fn);

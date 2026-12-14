@@ -60,8 +60,8 @@ typedef enum { LR_FMT_UNKNOWN = 0, LR_FMT_PDF, LR_FMT_EPUB, LR_FMT_MOBI, LR_FMT_
 typedef struct {
   lr_format format;
   int32_t   reflowable;      /* 1 = layout depends on lr_layout */
-  int32_t   chapter_count;   /* reflowable: spine items; fixed: == page_count */
-  int32_t   page_count;      /* for current layout */
+  int32_t   chapter_count;   /* reflowable: spine items (0 until its first layout); fixed: == page_count */
+  int32_t   page_count;      /* for current layout; 0 for a reflowable document until its first lr_layout (or a call that lays it out itself: cover, chapter text, search, outline) */
   int32_t   has_text_layer;  /* 0 for image-only docs (scanned PDF, CBZ) */
   char*     title;           /* may be NULL */
   char*     author;          /* may be NULL */
@@ -107,7 +107,8 @@ LR_API lr_status lr_render_tile_async(lr_doc* doc, const lr_tile_request* req,
 LR_API void      lr_cancel(int64_t request_id);
 LR_API void      lr_free_pixels(int64_t pixels_address);
 
-/* Synchronous cover thumbnail (call from a background isolate). Caller frees with lr_free_pixels. */
+/* Synchronous cover thumbnail (call from a background isolate). Caller frees with lr_free_pixels.
+ * A reflowable document that has not been laid out is laid out first at 400 x 600 pt, 12 pt. */
 LR_API lr_status lr_render_cover(lr_doc* doc, int32_t max_w, int32_t max_h,
                                  int32_t* out_w, int32_t* out_h, int32_t* out_stride, int64_t* out_pixels);
 
