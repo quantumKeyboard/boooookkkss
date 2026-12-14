@@ -165,7 +165,7 @@
         "Windows: sidebar with the same destinations",
         "owner confirms the shell matches the approved mockups"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-DS-05",

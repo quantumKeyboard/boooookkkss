@@ -630,3 +630,10 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Gotcha: `flutter test integration_test -d <emulator>` leaves the *test* APK at `build/app/outputs/flutter-apk/app-debug.apk`; it
   shows the splash forever if installed by hand. Rebuild with `flutter build apk --debug` before installing.
 - Open: F-DS-04's last step ("matches the approved mockups" = VISUAL_SPEC) is the owner's check; F-DS-04 stays `passes: false` until then.
+
+## 2026-12-14 · M2 accepted
+- Owner reviewed the gallery and the shell (Windows and Android) against VISUAL_SPEC and accepted. F-DS-04 → passes (all of F-DS-01..05 pass).
+- Gate (run before acceptance): `verify.sh --full` OK; `flutter build windows` OK; `flutter build apk --debug` OK; emulator integration tests 6/6.
+- Carried into Phase 3: the CSS-chosen reader font is not yet proven to render in MuPDF (libreader has no font-loading API; likely a
+  proposal); `SideNav`/shell have no Ctrl K handling yet; the pill's tap is a no-op until the reader exists; the dev probe (and its
+  Home link) is deleted when the reader works.

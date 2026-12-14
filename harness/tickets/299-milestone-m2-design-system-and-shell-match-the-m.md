@@ -3,7 +3,7 @@ id: 299
 title: "Milestone M2 — design system and shell look right"
 phase: 2
 type: milestone
-status: todo
+status: done
 labels: [milestone]
 milestone: M2
 blocked_by: [201, 202, 203, 204, 205, 206, 207]
