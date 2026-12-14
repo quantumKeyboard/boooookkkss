@@ -19,6 +19,7 @@ mixin SyncedRecord on Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+@DataClassName('BookRow')
 class Books extends Table with Synced, SyncedRecord {
   TextColumn get partialHash => text().unique()();
   TextColumn get format => text()();
@@ -34,6 +35,7 @@ class Books extends Table with Synced, SyncedRecord {
 }
 
 /// Device-local: where this device keeps a book's file.
+@DataClassName('BookFileRow')
 class BookFiles extends Table {
   TextColumn get bookId => text().references(Books, #id)();
   TextColumn get localPath => text()();
@@ -47,6 +49,7 @@ class BookFiles extends Table {
 }
 
 /// Device-local, derived from the watched folders.
+@DataClassName('ShelfRow')
 class Shelves extends Table {
   TextColumn get id => text()();
   TextColumn get folderPath => text()();
@@ -57,10 +60,12 @@ class Shelves extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+@DataClassName('CollectionRow')
 class Collections extends Table with Synced, SyncedRecord {
   TextColumn get name => text()();
 }
 
+@DataClassName('CollectionBookRow')
 class CollectionBooks extends Table with Synced, SyncedRecord {
   TextColumn get collectionId => text().references(Collections, #id)();
   TextColumn get bookId => text().references(Books, #id)();
@@ -71,10 +76,12 @@ class CollectionBooks extends Table with Synced, SyncedRecord {
   ];
 }
 
+@DataClassName('TagRow')
 class Tags extends Table with Synced, SyncedRecord {
   TextColumn get name => text()();
 }
 
+@DataClassName('BookTagRow')
 class BookTags extends Table with Synced, SyncedRecord {
   TextColumn get bookId => text().references(Books, #id)();
   TextColumn get tagId => text().references(Tags, #id)();
@@ -103,6 +110,7 @@ class Progress extends Table {
   String get tableName => 'progress';
 }
 
+@DataClassName('AnnotationRow')
 @TableIndex(name: 'annotations_by_chapter', columns: {#bookId, #chapter})
 class Annotations extends Table with Synced, SyncedRecord {
   TextColumn get bookId => text().references(Books, #id)();
@@ -121,6 +129,7 @@ class Annotations extends Table with Synced, SyncedRecord {
   IntColumn get createdAt => integer()();
 }
 
+@DataClassName('SessionRow')
 class Sessions extends Table with Synced, SyncedRecord {
   TextColumn get bookId => text().references(Books, #id)();
   IntColumn get startedAt => integer()();
@@ -141,6 +150,7 @@ class Vocab extends Table with Synced, SyncedRecord {
   String get tableName => 'vocab';
 }
 
+@DataClassName('RecapRow')
 class Recaps extends Table {
   TextColumn get bookId => text().references(Books, #id)();
   IntColumn get uptoChapter => integer()();
@@ -157,6 +167,7 @@ class Recaps extends Table {
 }
 
 /// Device-local cache.
+@DataClassName('ChunkSummaryRow')
 class ChunkSummaries extends Table {
   TextColumn get bookHash => text()();
   IntColumn get chunkStart => integer()();

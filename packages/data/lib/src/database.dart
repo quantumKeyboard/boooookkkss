@@ -6,6 +6,7 @@ import 'package:meta/meta.dart';
 import 'package:uuid/uuid.dart';
 
 import 'repos.dart';
+import 'repos_impl.dart';
 import 'tables.dart';
 
 part 'database.g.dart';
@@ -62,11 +63,20 @@ final class BkDatabase extends _$BkDatabase {
 /// The app's database: the DESIGN §11 schema and the repositories over it. Queries run on drift's
 /// background isolate, never on the caller's.
 final class AppDatabase {
-  AppDatabase._(this._db, this._opSink);
+  AppDatabase._(this._db, OpSink opSink)
+    : books = DriftBooksRepo(_db, opSink),
+      progress = DriftProgressRepo(_db, opSink),
+      settings = DriftSettingsRepo(_db, opSink),
+      layoutCache = DriftLayoutCacheRepo(_db);
 
   final BkDatabase _db;
-  // ignore: unused_field
-  final OpSink _opSink; // used by the repositories (T305)
+
+  final BooksRepo books;
+  final ProgressRepo progress;
+  final SettingsRepo settings;
+
+  /// Device-local, never synced.
+  final LayoutCacheRepo layoutCache;
 
   /// Opens (or creates) the database file at [filePath].
   static Future<AppDatabase> open(

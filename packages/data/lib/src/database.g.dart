@@ -3,7 +3,7 @@
 part of 'database.dart';
 
 // ignore_for_file: type=lint
-class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
+class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -198,7 +198,7 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
   static const String $name = 'books';
   @override
   VerificationContext validateIntegrity(
-    Insertable<Book> instance, {
+    Insertable<BookRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -318,9 +318,9 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Book map(Map<String, dynamic> data, {String? tablePrefix}) {
+  BookRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Book(
+    return BookRow(
       hlc: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}hlc'],
@@ -390,7 +390,7 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
   }
 }
 
-class Book extends DataClass implements Insertable<Book> {
+class BookRow extends DataClass implements Insertable<BookRow> {
   final String hlc;
   final bool deleted;
   final String deviceId;
@@ -406,7 +406,7 @@ class Book extends DataClass implements Insertable<Book> {
   final int? lastOpenedAt;
   final int? charCount;
   final bool hasTextLayer;
-  const Book({
+  const BookRow({
     required this.hlc,
     required this.deleted,
     required this.deviceId,
@@ -492,12 +492,12 @@ class Book extends DataClass implements Insertable<Book> {
     );
   }
 
-  factory Book.fromJson(
+  factory BookRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Book(
+    return BookRow(
       hlc: serializer.fromJson<String>(json['hlc']),
       deleted: serializer.fromJson<bool>(json['deleted']),
       deviceId: serializer.fromJson<String>(json['deviceId']),
@@ -537,7 +537,7 @@ class Book extends DataClass implements Insertable<Book> {
     };
   }
 
-  Book copyWith({
+  BookRow copyWith({
     String? hlc,
     bool? deleted,
     String? deviceId,
@@ -553,7 +553,7 @@ class Book extends DataClass implements Insertable<Book> {
     Value<int?> lastOpenedAt = const Value.absent(),
     Value<int?> charCount = const Value.absent(),
     bool? hasTextLayer,
-  }) => Book(
+  }) => BookRow(
     hlc: hlc ?? this.hlc,
     deleted: deleted ?? this.deleted,
     deviceId: deviceId ?? this.deviceId,
@@ -572,8 +572,8 @@ class Book extends DataClass implements Insertable<Book> {
     charCount: charCount.present ? charCount.value : this.charCount,
     hasTextLayer: hasTextLayer ?? this.hasTextLayer,
   );
-  Book copyWithCompanion(BooksCompanion data) {
-    return Book(
+  BookRow copyWithCompanion(BooksCompanion data) {
+    return BookRow(
       hlc: data.hlc.present ? data.hlc.value : this.hlc,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
@@ -602,7 +602,7 @@ class Book extends DataClass implements Insertable<Book> {
 
   @override
   String toString() {
-    return (StringBuffer('Book(')
+    return (StringBuffer('BookRow(')
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
           ..write('deviceId: $deviceId, ')
@@ -643,7 +643,7 @@ class Book extends DataClass implements Insertable<Book> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Book &&
+      (other is BookRow &&
           other.hlc == this.hlc &&
           other.deleted == this.deleted &&
           other.deviceId == this.deviceId &&
@@ -661,7 +661,7 @@ class Book extends DataClass implements Insertable<Book> {
           other.hasTextLayer == this.hasTextLayer);
 }
 
-class BooksCompanion extends UpdateCompanion<Book> {
+class BooksCompanion extends UpdateCompanion<BookRow> {
   final Value<String> hlc;
   final Value<bool> deleted;
   final Value<String> deviceId;
@@ -718,7 +718,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
        partialHash = Value(partialHash),
        format = Value(format),
        addedAt = Value(addedAt);
-  static Insertable<Book> custom({
+  static Insertable<BookRow> custom({
     Expression<String>? hlc,
     Expression<bool>? deleted,
     Expression<String>? deviceId,
@@ -873,7 +873,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
 }
 
 class $BookFilesTable extends BookFiles
-    with TableInfo<$BookFilesTable, BookFile> {
+    with TableInfo<$BookFilesTable, BookFileRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -937,7 +937,7 @@ class $BookFilesTable extends BookFiles
   static const String $name = 'book_files';
   @override
   VerificationContext validateIntegrity(
-    Insertable<BookFile> instance, {
+    Insertable<BookFileRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -980,9 +980,9 @@ class $BookFilesTable extends BookFiles
   @override
   Set<GeneratedColumn> get $primaryKey => {bookId};
   @override
-  BookFile map(Map<String, dynamic> data, {String? tablePrefix}) {
+  BookFileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return BookFile(
+    return BookFileRow(
       bookId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}book_id'],
@@ -1008,14 +1008,14 @@ class $BookFilesTable extends BookFiles
   }
 }
 
-class BookFile extends DataClass implements Insertable<BookFile> {
+class BookFileRow extends DataClass implements Insertable<BookFileRow> {
   final String bookId;
   final String localPath;
 
   /// local | cloud | downloading
   final String presence;
   final int sizeBytes;
-  const BookFile({
+  const BookFileRow({
     required this.bookId,
     required this.localPath,
     required this.presence,
@@ -1040,12 +1040,12 @@ class BookFile extends DataClass implements Insertable<BookFile> {
     );
   }
 
-  factory BookFile.fromJson(
+  factory BookFileRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return BookFile(
+    return BookFileRow(
       bookId: serializer.fromJson<String>(json['bookId']),
       localPath: serializer.fromJson<String>(json['localPath']),
       presence: serializer.fromJson<String>(json['presence']),
@@ -1063,19 +1063,19 @@ class BookFile extends DataClass implements Insertable<BookFile> {
     };
   }
 
-  BookFile copyWith({
+  BookFileRow copyWith({
     String? bookId,
     String? localPath,
     String? presence,
     int? sizeBytes,
-  }) => BookFile(
+  }) => BookFileRow(
     bookId: bookId ?? this.bookId,
     localPath: localPath ?? this.localPath,
     presence: presence ?? this.presence,
     sizeBytes: sizeBytes ?? this.sizeBytes,
   );
-  BookFile copyWithCompanion(BookFilesCompanion data) {
-    return BookFile(
+  BookFileRow copyWithCompanion(BookFilesCompanion data) {
+    return BookFileRow(
       bookId: data.bookId.present ? data.bookId.value : this.bookId,
       localPath: data.localPath.present ? data.localPath.value : this.localPath,
       presence: data.presence.present ? data.presence.value : this.presence,
@@ -1085,7 +1085,7 @@ class BookFile extends DataClass implements Insertable<BookFile> {
 
   @override
   String toString() {
-    return (StringBuffer('BookFile(')
+    return (StringBuffer('BookFileRow(')
           ..write('bookId: $bookId, ')
           ..write('localPath: $localPath, ')
           ..write('presence: $presence, ')
@@ -1099,14 +1099,14 @@ class BookFile extends DataClass implements Insertable<BookFile> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is BookFile &&
+      (other is BookFileRow &&
           other.bookId == this.bookId &&
           other.localPath == this.localPath &&
           other.presence == this.presence &&
           other.sizeBytes == this.sizeBytes);
 }
 
-class BookFilesCompanion extends UpdateCompanion<BookFile> {
+class BookFilesCompanion extends UpdateCompanion<BookFileRow> {
   final Value<String> bookId;
   final Value<String> localPath;
   final Value<String> presence;
@@ -1129,7 +1129,7 @@ class BookFilesCompanion extends UpdateCompanion<BookFile> {
        localPath = Value(localPath),
        presence = Value(presence),
        sizeBytes = Value(sizeBytes);
-  static Insertable<BookFile> custom({
+  static Insertable<BookFileRow> custom({
     Expression<String>? bookId,
     Expression<String>? localPath,
     Expression<String>? presence,
@@ -1195,7 +1195,7 @@ class BookFilesCompanion extends UpdateCompanion<BookFile> {
   }
 }
 
-class $ShelvesTable extends Shelves with TableInfo<$ShelvesTable, Shelve> {
+class $ShelvesTable extends Shelves with TableInfo<$ShelvesTable, ShelfRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -1256,7 +1256,7 @@ class $ShelvesTable extends Shelves with TableInfo<$ShelvesTable, Shelve> {
   static const String $name = 'shelves';
   @override
   VerificationContext validateIntegrity(
-    Insertable<Shelve> instance, {
+    Insertable<ShelfRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -1299,9 +1299,9 @@ class $ShelvesTable extends Shelves with TableInfo<$ShelvesTable, Shelve> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Shelve map(Map<String, dynamic> data, {String? tablePrefix}) {
+  ShelfRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Shelve(
+    return ShelfRow(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -1327,12 +1327,12 @@ class $ShelvesTable extends Shelves with TableInfo<$ShelvesTable, Shelve> {
   }
 }
 
-class Shelve extends DataClass implements Insertable<Shelve> {
+class ShelfRow extends DataClass implements Insertable<ShelfRow> {
   final String id;
   final String folderPath;
   final String displayName;
   final int sortOrder;
-  const Shelve({
+  const ShelfRow({
     required this.id,
     required this.folderPath,
     required this.displayName,
@@ -1357,12 +1357,12 @@ class Shelve extends DataClass implements Insertable<Shelve> {
     );
   }
 
-  factory Shelve.fromJson(
+  factory ShelfRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Shelve(
+    return ShelfRow(
       id: serializer.fromJson<String>(json['id']),
       folderPath: serializer.fromJson<String>(json['folderPath']),
       displayName: serializer.fromJson<String>(json['displayName']),
@@ -1380,19 +1380,19 @@ class Shelve extends DataClass implements Insertable<Shelve> {
     };
   }
 
-  Shelve copyWith({
+  ShelfRow copyWith({
     String? id,
     String? folderPath,
     String? displayName,
     int? sortOrder,
-  }) => Shelve(
+  }) => ShelfRow(
     id: id ?? this.id,
     folderPath: folderPath ?? this.folderPath,
     displayName: displayName ?? this.displayName,
     sortOrder: sortOrder ?? this.sortOrder,
   );
-  Shelve copyWithCompanion(ShelvesCompanion data) {
-    return Shelve(
+  ShelfRow copyWithCompanion(ShelvesCompanion data) {
+    return ShelfRow(
       id: data.id.present ? data.id.value : this.id,
       folderPath: data.folderPath.present
           ? data.folderPath.value
@@ -1406,7 +1406,7 @@ class Shelve extends DataClass implements Insertable<Shelve> {
 
   @override
   String toString() {
-    return (StringBuffer('Shelve(')
+    return (StringBuffer('ShelfRow(')
           ..write('id: $id, ')
           ..write('folderPath: $folderPath, ')
           ..write('displayName: $displayName, ')
@@ -1420,14 +1420,14 @@ class Shelve extends DataClass implements Insertable<Shelve> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Shelve &&
+      (other is ShelfRow &&
           other.id == this.id &&
           other.folderPath == this.folderPath &&
           other.displayName == this.displayName &&
           other.sortOrder == this.sortOrder);
 }
 
-class ShelvesCompanion extends UpdateCompanion<Shelve> {
+class ShelvesCompanion extends UpdateCompanion<ShelfRow> {
   final Value<String> id;
   final Value<String> folderPath;
   final Value<String> displayName;
@@ -1450,7 +1450,7 @@ class ShelvesCompanion extends UpdateCompanion<Shelve> {
        folderPath = Value(folderPath),
        displayName = Value(displayName),
        sortOrder = Value(sortOrder);
-  static Insertable<Shelve> custom({
+  static Insertable<ShelfRow> custom({
     Expression<String>? id,
     Expression<String>? folderPath,
     Expression<String>? displayName,
@@ -1517,7 +1517,7 @@ class ShelvesCompanion extends UpdateCompanion<Shelve> {
 }
 
 class $CollectionsTable extends Collections
-    with TableInfo<$CollectionsTable, Collection> {
+    with TableInfo<$CollectionsTable, CollectionRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -1585,7 +1585,7 @@ class $CollectionsTable extends Collections
   static const String $name = 'collections';
   @override
   VerificationContext validateIntegrity(
-    Insertable<Collection> instance, {
+    Insertable<CollectionRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -1629,9 +1629,9 @@ class $CollectionsTable extends Collections
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Collection map(Map<String, dynamic> data, {String? tablePrefix}) {
+  CollectionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Collection(
+    return CollectionRow(
       hlc: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}hlc'],
@@ -1661,13 +1661,13 @@ class $CollectionsTable extends Collections
   }
 }
 
-class Collection extends DataClass implements Insertable<Collection> {
+class CollectionRow extends DataClass implements Insertable<CollectionRow> {
   final String hlc;
   final bool deleted;
   final String deviceId;
   final String id;
   final String name;
-  const Collection({
+  const CollectionRow({
     required this.hlc,
     required this.deleted,
     required this.deviceId,
@@ -1695,12 +1695,12 @@ class Collection extends DataClass implements Insertable<Collection> {
     );
   }
 
-  factory Collection.fromJson(
+  factory CollectionRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Collection(
+    return CollectionRow(
       hlc: serializer.fromJson<String>(json['hlc']),
       deleted: serializer.fromJson<bool>(json['deleted']),
       deviceId: serializer.fromJson<String>(json['deviceId']),
@@ -1720,21 +1720,21 @@ class Collection extends DataClass implements Insertable<Collection> {
     };
   }
 
-  Collection copyWith({
+  CollectionRow copyWith({
     String? hlc,
     bool? deleted,
     String? deviceId,
     String? id,
     String? name,
-  }) => Collection(
+  }) => CollectionRow(
     hlc: hlc ?? this.hlc,
     deleted: deleted ?? this.deleted,
     deviceId: deviceId ?? this.deviceId,
     id: id ?? this.id,
     name: name ?? this.name,
   );
-  Collection copyWithCompanion(CollectionsCompanion data) {
-    return Collection(
+  CollectionRow copyWithCompanion(CollectionsCompanion data) {
+    return CollectionRow(
       hlc: data.hlc.present ? data.hlc.value : this.hlc,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
@@ -1745,7 +1745,7 @@ class Collection extends DataClass implements Insertable<Collection> {
 
   @override
   String toString() {
-    return (StringBuffer('Collection(')
+    return (StringBuffer('CollectionRow(')
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
           ..write('deviceId: $deviceId, ')
@@ -1760,7 +1760,7 @@ class Collection extends DataClass implements Insertable<Collection> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Collection &&
+      (other is CollectionRow &&
           other.hlc == this.hlc &&
           other.deleted == this.deleted &&
           other.deviceId == this.deviceId &&
@@ -1768,7 +1768,7 @@ class Collection extends DataClass implements Insertable<Collection> {
           other.name == this.name);
 }
 
-class CollectionsCompanion extends UpdateCompanion<Collection> {
+class CollectionsCompanion extends UpdateCompanion<CollectionRow> {
   final Value<String> hlc;
   final Value<bool> deleted;
   final Value<String> deviceId;
@@ -1793,7 +1793,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
   }) : deviceId = Value(deviceId),
        id = Value(id),
        name = Value(name);
-  static Insertable<Collection> custom({
+  static Insertable<CollectionRow> custom({
     Expression<String>? hlc,
     Expression<bool>? deleted,
     Expression<String>? deviceId,
@@ -1868,7 +1868,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
 }
 
 class $CollectionBooksTable extends CollectionBooks
-    with TableInfo<$CollectionBooksTable, CollectionBook> {
+    with TableInfo<$CollectionBooksTable, CollectionBookRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -1960,7 +1960,7 @@ class $CollectionBooksTable extends CollectionBooks
   static const String $name = 'collection_books';
   @override
   VerificationContext validateIntegrity(
-    Insertable<CollectionBook> instance, {
+    Insertable<CollectionBookRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -2019,9 +2019,9 @@ class $CollectionBooksTable extends CollectionBooks
     {collectionId, bookId},
   ];
   @override
-  CollectionBook map(Map<String, dynamic> data, {String? tablePrefix}) {
+  CollectionBookRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return CollectionBook(
+    return CollectionBookRow(
       hlc: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}hlc'],
@@ -2055,14 +2055,15 @@ class $CollectionBooksTable extends CollectionBooks
   }
 }
 
-class CollectionBook extends DataClass implements Insertable<CollectionBook> {
+class CollectionBookRow extends DataClass
+    implements Insertable<CollectionBookRow> {
   final String hlc;
   final bool deleted;
   final String deviceId;
   final String id;
   final String collectionId;
   final String bookId;
-  const CollectionBook({
+  const CollectionBookRow({
     required this.hlc,
     required this.deleted,
     required this.deviceId,
@@ -2093,12 +2094,12 @@ class CollectionBook extends DataClass implements Insertable<CollectionBook> {
     );
   }
 
-  factory CollectionBook.fromJson(
+  factory CollectionBookRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return CollectionBook(
+    return CollectionBookRow(
       hlc: serializer.fromJson<String>(json['hlc']),
       deleted: serializer.fromJson<bool>(json['deleted']),
       deviceId: serializer.fromJson<String>(json['deviceId']),
@@ -2120,14 +2121,14 @@ class CollectionBook extends DataClass implements Insertable<CollectionBook> {
     };
   }
 
-  CollectionBook copyWith({
+  CollectionBookRow copyWith({
     String? hlc,
     bool? deleted,
     String? deviceId,
     String? id,
     String? collectionId,
     String? bookId,
-  }) => CollectionBook(
+  }) => CollectionBookRow(
     hlc: hlc ?? this.hlc,
     deleted: deleted ?? this.deleted,
     deviceId: deviceId ?? this.deviceId,
@@ -2135,8 +2136,8 @@ class CollectionBook extends DataClass implements Insertable<CollectionBook> {
     collectionId: collectionId ?? this.collectionId,
     bookId: bookId ?? this.bookId,
   );
-  CollectionBook copyWithCompanion(CollectionBooksCompanion data) {
-    return CollectionBook(
+  CollectionBookRow copyWithCompanion(CollectionBooksCompanion data) {
+    return CollectionBookRow(
       hlc: data.hlc.present ? data.hlc.value : this.hlc,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
@@ -2150,7 +2151,7 @@ class CollectionBook extends DataClass implements Insertable<CollectionBook> {
 
   @override
   String toString() {
-    return (StringBuffer('CollectionBook(')
+    return (StringBuffer('CollectionBookRow(')
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
           ..write('deviceId: $deviceId, ')
@@ -2167,7 +2168,7 @@ class CollectionBook extends DataClass implements Insertable<CollectionBook> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is CollectionBook &&
+      (other is CollectionBookRow &&
           other.hlc == this.hlc &&
           other.deleted == this.deleted &&
           other.deviceId == this.deviceId &&
@@ -2176,7 +2177,7 @@ class CollectionBook extends DataClass implements Insertable<CollectionBook> {
           other.bookId == this.bookId);
 }
 
-class CollectionBooksCompanion extends UpdateCompanion<CollectionBook> {
+class CollectionBooksCompanion extends UpdateCompanion<CollectionBookRow> {
   final Value<String> hlc;
   final Value<bool> deleted;
   final Value<String> deviceId;
@@ -2205,7 +2206,7 @@ class CollectionBooksCompanion extends UpdateCompanion<CollectionBook> {
        id = Value(id),
        collectionId = Value(collectionId),
        bookId = Value(bookId);
-  static Insertable<CollectionBook> custom({
+  static Insertable<CollectionBookRow> custom({
     Expression<String>? hlc,
     Expression<bool>? deleted,
     Expression<String>? deviceId,
@@ -2287,7 +2288,7 @@ class CollectionBooksCompanion extends UpdateCompanion<CollectionBook> {
   }
 }
 
-class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
+class $TagsTable extends Tags with TableInfo<$TagsTable, TagRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -2355,7 +2356,7 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
   static const String $name = 'tags';
   @override
   VerificationContext validateIntegrity(
-    Insertable<Tag> instance, {
+    Insertable<TagRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -2399,9 +2400,9 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Tag map(Map<String, dynamic> data, {String? tablePrefix}) {
+  TagRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Tag(
+    return TagRow(
       hlc: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}hlc'],
@@ -2431,13 +2432,13 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
   }
 }
 
-class Tag extends DataClass implements Insertable<Tag> {
+class TagRow extends DataClass implements Insertable<TagRow> {
   final String hlc;
   final bool deleted;
   final String deviceId;
   final String id;
   final String name;
-  const Tag({
+  const TagRow({
     required this.hlc,
     required this.deleted,
     required this.deviceId,
@@ -2465,12 +2466,12 @@ class Tag extends DataClass implements Insertable<Tag> {
     );
   }
 
-  factory Tag.fromJson(
+  factory TagRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Tag(
+    return TagRow(
       hlc: serializer.fromJson<String>(json['hlc']),
       deleted: serializer.fromJson<bool>(json['deleted']),
       deviceId: serializer.fromJson<String>(json['deviceId']),
@@ -2490,21 +2491,21 @@ class Tag extends DataClass implements Insertable<Tag> {
     };
   }
 
-  Tag copyWith({
+  TagRow copyWith({
     String? hlc,
     bool? deleted,
     String? deviceId,
     String? id,
     String? name,
-  }) => Tag(
+  }) => TagRow(
     hlc: hlc ?? this.hlc,
     deleted: deleted ?? this.deleted,
     deviceId: deviceId ?? this.deviceId,
     id: id ?? this.id,
     name: name ?? this.name,
   );
-  Tag copyWithCompanion(TagsCompanion data) {
-    return Tag(
+  TagRow copyWithCompanion(TagsCompanion data) {
+    return TagRow(
       hlc: data.hlc.present ? data.hlc.value : this.hlc,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
@@ -2515,7 +2516,7 @@ class Tag extends DataClass implements Insertable<Tag> {
 
   @override
   String toString() {
-    return (StringBuffer('Tag(')
+    return (StringBuffer('TagRow(')
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
           ..write('deviceId: $deviceId, ')
@@ -2530,7 +2531,7 @@ class Tag extends DataClass implements Insertable<Tag> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Tag &&
+      (other is TagRow &&
           other.hlc == this.hlc &&
           other.deleted == this.deleted &&
           other.deviceId == this.deviceId &&
@@ -2538,7 +2539,7 @@ class Tag extends DataClass implements Insertable<Tag> {
           other.name == this.name);
 }
 
-class TagsCompanion extends UpdateCompanion<Tag> {
+class TagsCompanion extends UpdateCompanion<TagRow> {
   final Value<String> hlc;
   final Value<bool> deleted;
   final Value<String> deviceId;
@@ -2563,7 +2564,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
   }) : deviceId = Value(deviceId),
        id = Value(id),
        name = Value(name);
-  static Insertable<Tag> custom({
+  static Insertable<TagRow> custom({
     Expression<String>? hlc,
     Expression<bool>? deleted,
     Expression<String>? deviceId,
@@ -2637,7 +2638,8 @@ class TagsCompanion extends UpdateCompanion<Tag> {
   }
 }
 
-class $BookTagsTable extends BookTags with TableInfo<$BookTagsTable, BookTag> {
+class $BookTagsTable extends BookTags
+    with TableInfo<$BookTagsTable, BookTagRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -2727,7 +2729,7 @@ class $BookTagsTable extends BookTags with TableInfo<$BookTagsTable, BookTag> {
   static const String $name = 'book_tags';
   @override
   VerificationContext validateIntegrity(
-    Insertable<BookTag> instance, {
+    Insertable<BookTagRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -2783,9 +2785,9 @@ class $BookTagsTable extends BookTags with TableInfo<$BookTagsTable, BookTag> {
     {bookId, tagId},
   ];
   @override
-  BookTag map(Map<String, dynamic> data, {String? tablePrefix}) {
+  BookTagRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return BookTag(
+    return BookTagRow(
       hlc: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}hlc'],
@@ -2819,14 +2821,14 @@ class $BookTagsTable extends BookTags with TableInfo<$BookTagsTable, BookTag> {
   }
 }
 
-class BookTag extends DataClass implements Insertable<BookTag> {
+class BookTagRow extends DataClass implements Insertable<BookTagRow> {
   final String hlc;
   final bool deleted;
   final String deviceId;
   final String id;
   final String bookId;
   final String tagId;
-  const BookTag({
+  const BookTagRow({
     required this.hlc,
     required this.deleted,
     required this.deviceId,
@@ -2857,12 +2859,12 @@ class BookTag extends DataClass implements Insertable<BookTag> {
     );
   }
 
-  factory BookTag.fromJson(
+  factory BookTagRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return BookTag(
+    return BookTagRow(
       hlc: serializer.fromJson<String>(json['hlc']),
       deleted: serializer.fromJson<bool>(json['deleted']),
       deviceId: serializer.fromJson<String>(json['deviceId']),
@@ -2884,14 +2886,14 @@ class BookTag extends DataClass implements Insertable<BookTag> {
     };
   }
 
-  BookTag copyWith({
+  BookTagRow copyWith({
     String? hlc,
     bool? deleted,
     String? deviceId,
     String? id,
     String? bookId,
     String? tagId,
-  }) => BookTag(
+  }) => BookTagRow(
     hlc: hlc ?? this.hlc,
     deleted: deleted ?? this.deleted,
     deviceId: deviceId ?? this.deviceId,
@@ -2899,8 +2901,8 @@ class BookTag extends DataClass implements Insertable<BookTag> {
     bookId: bookId ?? this.bookId,
     tagId: tagId ?? this.tagId,
   );
-  BookTag copyWithCompanion(BookTagsCompanion data) {
-    return BookTag(
+  BookTagRow copyWithCompanion(BookTagsCompanion data) {
+    return BookTagRow(
       hlc: data.hlc.present ? data.hlc.value : this.hlc,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
@@ -2912,7 +2914,7 @@ class BookTag extends DataClass implements Insertable<BookTag> {
 
   @override
   String toString() {
-    return (StringBuffer('BookTag(')
+    return (StringBuffer('BookTagRow(')
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
           ..write('deviceId: $deviceId, ')
@@ -2928,7 +2930,7 @@ class BookTag extends DataClass implements Insertable<BookTag> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is BookTag &&
+      (other is BookTagRow &&
           other.hlc == this.hlc &&
           other.deleted == this.deleted &&
           other.deviceId == this.deviceId &&
@@ -2937,7 +2939,7 @@ class BookTag extends DataClass implements Insertable<BookTag> {
           other.tagId == this.tagId);
 }
 
-class BookTagsCompanion extends UpdateCompanion<BookTag> {
+class BookTagsCompanion extends UpdateCompanion<BookTagRow> {
   final Value<String> hlc;
   final Value<bool> deleted;
   final Value<String> deviceId;
@@ -2966,7 +2968,7 @@ class BookTagsCompanion extends UpdateCompanion<BookTag> {
        id = Value(id),
        bookId = Value(bookId),
        tagId = Value(tagId);
-  static Insertable<BookTag> custom({
+  static Insertable<BookTagRow> custom({
     Expression<String>? hlc,
     Expression<bool>? deleted,
     Expression<String>? deviceId,
@@ -3517,7 +3519,7 @@ class ProgressCompanion extends UpdateCompanion<ProgressRow> {
 }
 
 class $AnnotationsTable extends Annotations
-    with TableInfo<$AnnotationsTable, Annotation> {
+    with TableInfo<$AnnotationsTable, AnnotationRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -3714,7 +3716,7 @@ class $AnnotationsTable extends Annotations
   static const String $name = 'annotations';
   @override
   VerificationContext validateIntegrity(
-    Insertable<Annotation> instance, {
+    Insertable<AnnotationRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -3839,9 +3841,9 @@ class $AnnotationsTable extends Annotations
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Annotation map(Map<String, dynamic> data, {String? tablePrefix}) {
+  AnnotationRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Annotation(
+    return AnnotationRow(
       hlc: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}hlc'],
@@ -3915,7 +3917,7 @@ class $AnnotationsTable extends Annotations
   }
 }
 
-class Annotation extends DataClass implements Insertable<Annotation> {
+class AnnotationRow extends DataClass implements Insertable<AnnotationRow> {
   final String hlc;
   final bool deleted;
   final String deviceId;
@@ -3934,7 +3936,7 @@ class Annotation extends DataClass implements Insertable<Annotation> {
   final String? note;
   final String? color;
   final int createdAt;
-  const Annotation({
+  const AnnotationRow({
     required this.hlc,
     required this.deleted,
     required this.deviceId,
@@ -4013,12 +4015,12 @@ class Annotation extends DataClass implements Insertable<Annotation> {
     );
   }
 
-  factory Annotation.fromJson(
+  factory AnnotationRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Annotation(
+    return AnnotationRow(
       hlc: serializer.fromJson<String>(json['hlc']),
       deleted: serializer.fromJson<bool>(json['deleted']),
       deviceId: serializer.fromJson<String>(json['deviceId']),
@@ -4060,7 +4062,7 @@ class Annotation extends DataClass implements Insertable<Annotation> {
     };
   }
 
-  Annotation copyWith({
+  AnnotationRow copyWith({
     String? hlc,
     bool? deleted,
     String? deviceId,
@@ -4077,7 +4079,7 @@ class Annotation extends DataClass implements Insertable<Annotation> {
     Value<String?> note = const Value.absent(),
     Value<String?> color = const Value.absent(),
     int? createdAt,
-  }) => Annotation(
+  }) => AnnotationRow(
     hlc: hlc ?? this.hlc,
     deleted: deleted ?? this.deleted,
     deviceId: deviceId ?? this.deviceId,
@@ -4095,8 +4097,8 @@ class Annotation extends DataClass implements Insertable<Annotation> {
     color: color.present ? color.value : this.color,
     createdAt: createdAt ?? this.createdAt,
   );
-  Annotation copyWithCompanion(AnnotationsCompanion data) {
-    return Annotation(
+  AnnotationRow copyWithCompanion(AnnotationsCompanion data) {
+    return AnnotationRow(
       hlc: data.hlc.present ? data.hlc.value : this.hlc,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
@@ -4122,7 +4124,7 @@ class Annotation extends DataClass implements Insertable<Annotation> {
 
   @override
   String toString() {
-    return (StringBuffer('Annotation(')
+    return (StringBuffer('AnnotationRow(')
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
           ..write('deviceId: $deviceId, ')
@@ -4165,7 +4167,7 @@ class Annotation extends DataClass implements Insertable<Annotation> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Annotation &&
+      (other is AnnotationRow &&
           other.hlc == this.hlc &&
           other.deleted == this.deleted &&
           other.deviceId == this.deviceId &&
@@ -4184,7 +4186,7 @@ class Annotation extends DataClass implements Insertable<Annotation> {
           other.createdAt == this.createdAt);
 }
 
-class AnnotationsCompanion extends UpdateCompanion<Annotation> {
+class AnnotationsCompanion extends UpdateCompanion<AnnotationRow> {
   final Value<String> hlc;
   final Value<bool> deleted;
   final Value<String> deviceId;
@@ -4248,7 +4250,7 @@ class AnnotationsCompanion extends UpdateCompanion<Annotation> {
        endChapter = Value(endChapter),
        endOffset = Value(endOffset),
        createdAt = Value(createdAt);
-  static Insertable<Annotation> custom({
+  static Insertable<AnnotationRow> custom({
     Expression<String>? hlc,
     Expression<bool>? deleted,
     Expression<String>? deviceId,
@@ -4410,7 +4412,8 @@ class AnnotationsCompanion extends UpdateCompanion<Annotation> {
   }
 }
 
-class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
+class $SessionsTable extends Sessions
+    with TableInfo<$SessionsTable, SessionRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -4535,7 +4538,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
   static const String $name = 'sessions';
   @override
   VerificationContext validateIntegrity(
-    Insertable<Session> instance, {
+    Insertable<SessionRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -4614,9 +4617,9 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Session map(Map<String, dynamic> data, {String? tablePrefix}) {
+  SessionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Session(
+    return SessionRow(
       hlc: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}hlc'],
@@ -4662,7 +4665,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
   }
 }
 
-class Session extends DataClass implements Insertable<Session> {
+class SessionRow extends DataClass implements Insertable<SessionRow> {
   final String hlc;
   final bool deleted;
   final String deviceId;
@@ -4672,7 +4675,7 @@ class Session extends DataClass implements Insertable<Session> {
   final int endedAt;
   final int activeSeconds;
   final int charsRead;
-  const Session({
+  const SessionRow({
     required this.hlc,
     required this.deleted,
     required this.deviceId,
@@ -4712,12 +4715,12 @@ class Session extends DataClass implements Insertable<Session> {
     );
   }
 
-  factory Session.fromJson(
+  factory SessionRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Session(
+    return SessionRow(
       hlc: serializer.fromJson<String>(json['hlc']),
       deleted: serializer.fromJson<bool>(json['deleted']),
       deviceId: serializer.fromJson<String>(json['deviceId']),
@@ -4745,7 +4748,7 @@ class Session extends DataClass implements Insertable<Session> {
     };
   }
 
-  Session copyWith({
+  SessionRow copyWith({
     String? hlc,
     bool? deleted,
     String? deviceId,
@@ -4755,7 +4758,7 @@ class Session extends DataClass implements Insertable<Session> {
     int? endedAt,
     int? activeSeconds,
     int? charsRead,
-  }) => Session(
+  }) => SessionRow(
     hlc: hlc ?? this.hlc,
     deleted: deleted ?? this.deleted,
     deviceId: deviceId ?? this.deviceId,
@@ -4766,8 +4769,8 @@ class Session extends DataClass implements Insertable<Session> {
     activeSeconds: activeSeconds ?? this.activeSeconds,
     charsRead: charsRead ?? this.charsRead,
   );
-  Session copyWithCompanion(SessionsCompanion data) {
-    return Session(
+  SessionRow copyWithCompanion(SessionsCompanion data) {
+    return SessionRow(
       hlc: data.hlc.present ? data.hlc.value : this.hlc,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
@@ -4784,7 +4787,7 @@ class Session extends DataClass implements Insertable<Session> {
 
   @override
   String toString() {
-    return (StringBuffer('Session(')
+    return (StringBuffer('SessionRow(')
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
           ..write('deviceId: $deviceId, ')
@@ -4813,7 +4816,7 @@ class Session extends DataClass implements Insertable<Session> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Session &&
+      (other is SessionRow &&
           other.hlc == this.hlc &&
           other.deleted == this.deleted &&
           other.deviceId == this.deviceId &&
@@ -4825,7 +4828,7 @@ class Session extends DataClass implements Insertable<Session> {
           other.charsRead == this.charsRead);
 }
 
-class SessionsCompanion extends UpdateCompanion<Session> {
+class SessionsCompanion extends UpdateCompanion<SessionRow> {
   final Value<String> hlc;
   final Value<bool> deleted;
   final Value<String> deviceId;
@@ -4866,7 +4869,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
        endedAt = Value(endedAt),
        activeSeconds = Value(activeSeconds),
        charsRead = Value(charsRead);
-  static Insertable<Session> custom({
+  static Insertable<SessionRow> custom({
     Expression<String>? hlc,
     Expression<bool>? deleted,
     Expression<String>? deviceId,
@@ -5539,7 +5542,7 @@ class VocabCompanion extends UpdateCompanion<VocabRow> {
   }
 }
 
-class $RecapsTable extends Recaps with TableInfo<$RecapsTable, Recap> {
+class $RecapsTable extends Recaps with TableInfo<$RecapsTable, RecapRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -5662,7 +5665,7 @@ class $RecapsTable extends Recaps with TableInfo<$RecapsTable, Recap> {
   static const String $name = 'recaps';
   @override
   VerificationContext validateIntegrity(
-    Insertable<Recap> instance, {
+    Insertable<RecapRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -5752,9 +5755,9 @@ class $RecapsTable extends Recaps with TableInfo<$RecapsTable, Recap> {
   @override
   Set<GeneratedColumn> get $primaryKey => {bookId};
   @override
-  Recap map(Map<String, dynamic> data, {String? tablePrefix}) {
+  RecapRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Recap(
+    return RecapRow(
       bookId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}book_id'],
@@ -5800,7 +5803,7 @@ class $RecapsTable extends Recaps with TableInfo<$RecapsTable, Recap> {
   }
 }
 
-class Recap extends DataClass implements Insertable<Recap> {
+class RecapRow extends DataClass implements Insertable<RecapRow> {
   final String bookId;
   final int uptoChapter;
   final int uptoOffset;
@@ -5810,7 +5813,7 @@ class Recap extends DataClass implements Insertable<Recap> {
   final String modelId;
   final String updatedHlc;
   final String deviceId;
-  const Recap({
+  const RecapRow({
     required this.bookId,
     required this.uptoChapter,
     required this.uptoOffset,
@@ -5850,12 +5853,12 @@ class Recap extends DataClass implements Insertable<Recap> {
     );
   }
 
-  factory Recap.fromJson(
+  factory RecapRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Recap(
+    return RecapRow(
       bookId: serializer.fromJson<String>(json['bookId']),
       uptoChapter: serializer.fromJson<int>(json['uptoChapter']),
       uptoOffset: serializer.fromJson<int>(json['uptoOffset']),
@@ -5883,7 +5886,7 @@ class Recap extends DataClass implements Insertable<Recap> {
     };
   }
 
-  Recap copyWith({
+  RecapRow copyWith({
     String? bookId,
     int? uptoChapter,
     int? uptoOffset,
@@ -5893,7 +5896,7 @@ class Recap extends DataClass implements Insertable<Recap> {
     String? modelId,
     String? updatedHlc,
     String? deviceId,
-  }) => Recap(
+  }) => RecapRow(
     bookId: bookId ?? this.bookId,
     uptoChapter: uptoChapter ?? this.uptoChapter,
     uptoOffset: uptoOffset ?? this.uptoOffset,
@@ -5904,8 +5907,8 @@ class Recap extends DataClass implements Insertable<Recap> {
     updatedHlc: updatedHlc ?? this.updatedHlc,
     deviceId: deviceId ?? this.deviceId,
   );
-  Recap copyWithCompanion(RecapsCompanion data) {
-    return Recap(
+  RecapRow copyWithCompanion(RecapsCompanion data) {
+    return RecapRow(
       bookId: data.bookId.present ? data.bookId.value : this.bookId,
       uptoChapter: data.uptoChapter.present
           ? data.uptoChapter.value
@@ -5930,7 +5933,7 @@ class Recap extends DataClass implements Insertable<Recap> {
 
   @override
   String toString() {
-    return (StringBuffer('Recap(')
+    return (StringBuffer('RecapRow(')
           ..write('bookId: $bookId, ')
           ..write('uptoChapter: $uptoChapter, ')
           ..write('uptoOffset: $uptoOffset, ')
@@ -5959,7 +5962,7 @@ class Recap extends DataClass implements Insertable<Recap> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Recap &&
+      (other is RecapRow &&
           other.bookId == this.bookId &&
           other.uptoChapter == this.uptoChapter &&
           other.uptoOffset == this.uptoOffset &&
@@ -5971,7 +5974,7 @@ class Recap extends DataClass implements Insertable<Recap> {
           other.deviceId == this.deviceId);
 }
 
-class RecapsCompanion extends UpdateCompanion<Recap> {
+class RecapsCompanion extends UpdateCompanion<RecapRow> {
   final Value<String> bookId;
   final Value<int> uptoChapter;
   final Value<int> uptoOffset;
@@ -6013,7 +6016,7 @@ class RecapsCompanion extends UpdateCompanion<Recap> {
        style = Value(style),
        modelId = Value(modelId),
        deviceId = Value(deviceId);
-  static Insertable<Recap> custom({
+  static Insertable<RecapRow> custom({
     Expression<String>? bookId,
     Expression<int>? uptoChapter,
     Expression<int>? uptoOffset,
@@ -6120,7 +6123,7 @@ class RecapsCompanion extends UpdateCompanion<Recap> {
 }
 
 class $ChunkSummariesTable extends ChunkSummaries
-    with TableInfo<$ChunkSummariesTable, ChunkSummary> {
+    with TableInfo<$ChunkSummariesTable, ChunkSummaryRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -6195,7 +6198,7 @@ class $ChunkSummariesTable extends ChunkSummaries
   static const String $name = 'chunk_summaries';
   @override
   VerificationContext validateIntegrity(
-    Insertable<ChunkSummary> instance, {
+    Insertable<ChunkSummaryRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -6251,9 +6254,9 @@ class $ChunkSummariesTable extends ChunkSummaries
     modelId,
   };
   @override
-  ChunkSummary map(Map<String, dynamic> data, {String? tablePrefix}) {
+  ChunkSummaryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return ChunkSummary(
+    return ChunkSummaryRow(
       bookHash: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}book_hash'],
@@ -6283,13 +6286,13 @@ class $ChunkSummariesTable extends ChunkSummaries
   }
 }
 
-class ChunkSummary extends DataClass implements Insertable<ChunkSummary> {
+class ChunkSummaryRow extends DataClass implements Insertable<ChunkSummaryRow> {
   final String bookHash;
   final int chunkStart;
   final int chunkEnd;
   final String modelId;
   final String summary;
-  const ChunkSummary({
+  const ChunkSummaryRow({
     required this.bookHash,
     required this.chunkStart,
     required this.chunkEnd,
@@ -6317,12 +6320,12 @@ class ChunkSummary extends DataClass implements Insertable<ChunkSummary> {
     );
   }
 
-  factory ChunkSummary.fromJson(
+  factory ChunkSummaryRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return ChunkSummary(
+    return ChunkSummaryRow(
       bookHash: serializer.fromJson<String>(json['bookHash']),
       chunkStart: serializer.fromJson<int>(json['chunkStart']),
       chunkEnd: serializer.fromJson<int>(json['chunkEnd']),
@@ -6342,21 +6345,21 @@ class ChunkSummary extends DataClass implements Insertable<ChunkSummary> {
     };
   }
 
-  ChunkSummary copyWith({
+  ChunkSummaryRow copyWith({
     String? bookHash,
     int? chunkStart,
     int? chunkEnd,
     String? modelId,
     String? summary,
-  }) => ChunkSummary(
+  }) => ChunkSummaryRow(
     bookHash: bookHash ?? this.bookHash,
     chunkStart: chunkStart ?? this.chunkStart,
     chunkEnd: chunkEnd ?? this.chunkEnd,
     modelId: modelId ?? this.modelId,
     summary: summary ?? this.summary,
   );
-  ChunkSummary copyWithCompanion(ChunkSummariesCompanion data) {
-    return ChunkSummary(
+  ChunkSummaryRow copyWithCompanion(ChunkSummariesCompanion data) {
+    return ChunkSummaryRow(
       bookHash: data.bookHash.present ? data.bookHash.value : this.bookHash,
       chunkStart: data.chunkStart.present
           ? data.chunkStart.value
@@ -6369,7 +6372,7 @@ class ChunkSummary extends DataClass implements Insertable<ChunkSummary> {
 
   @override
   String toString() {
-    return (StringBuffer('ChunkSummary(')
+    return (StringBuffer('ChunkSummaryRow(')
           ..write('bookHash: $bookHash, ')
           ..write('chunkStart: $chunkStart, ')
           ..write('chunkEnd: $chunkEnd, ')
@@ -6385,7 +6388,7 @@ class ChunkSummary extends DataClass implements Insertable<ChunkSummary> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is ChunkSummary &&
+      (other is ChunkSummaryRow &&
           other.bookHash == this.bookHash &&
           other.chunkStart == this.chunkStart &&
           other.chunkEnd == this.chunkEnd &&
@@ -6393,7 +6396,7 @@ class ChunkSummary extends DataClass implements Insertable<ChunkSummary> {
           other.summary == this.summary);
 }
 
-class ChunkSummariesCompanion extends UpdateCompanion<ChunkSummary> {
+class ChunkSummariesCompanion extends UpdateCompanion<ChunkSummaryRow> {
   final Value<String> bookHash;
   final Value<int> chunkStart;
   final Value<int> chunkEnd;
@@ -6420,7 +6423,7 @@ class ChunkSummariesCompanion extends UpdateCompanion<ChunkSummary> {
        chunkEnd = Value(chunkEnd),
        modelId = Value(modelId),
        summary = Value(summary);
-  static Insertable<ChunkSummary> custom({
+  static Insertable<ChunkSummaryRow> custom({
     Expression<String>? bookHash,
     Expression<int>? chunkStart,
     Expression<int>? chunkEnd,
@@ -7542,10 +7545,10 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
 });
 
 final class $$BooksTableReferences
-    extends BaseReferences<_$BkDatabase, $BooksTable, Book> {
+    extends BaseReferences<_$BkDatabase, $BooksTable, BookRow> {
   $$BooksTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static MultiTypedResultKey<$BookFilesTable, List<BookFile>>
+  static MultiTypedResultKey<$BookFilesTable, List<BookFileRow>>
   _bookFilesRefsTable(_$BkDatabase db) => MultiTypedResultKey.fromTable(
     db.bookFiles,
     aliasName: 'books__id__book_files__book_id',
@@ -7563,7 +7566,7 @@ final class $$BooksTableReferences
     );
   }
 
-  static MultiTypedResultKey<$CollectionBooksTable, List<CollectionBook>>
+  static MultiTypedResultKey<$CollectionBooksTable, List<CollectionBookRow>>
   _collectionBooksRefsTable(_$BkDatabase db) => MultiTypedResultKey.fromTable(
     db.collectionBooks,
     aliasName: 'books__id__collection_books__book_id',
@@ -7583,9 +7586,8 @@ final class $$BooksTableReferences
     );
   }
 
-  static MultiTypedResultKey<$BookTagsTable, List<BookTag>> _bookTagsRefsTable(
-    _$BkDatabase db,
-  ) => MultiTypedResultKey.fromTable(
+  static MultiTypedResultKey<$BookTagsTable, List<BookTagRow>>
+  _bookTagsRefsTable(_$BkDatabase db) => MultiTypedResultKey.fromTable(
     db.bookTags,
     aliasName: 'books__id__book_tags__book_id',
   );
@@ -7620,7 +7622,7 @@ final class $$BooksTableReferences
     );
   }
 
-  static MultiTypedResultKey<$AnnotationsTable, List<Annotation>>
+  static MultiTypedResultKey<$AnnotationsTable, List<AnnotationRow>>
   _annotationsRefsTable(_$BkDatabase db) => MultiTypedResultKey.fromTable(
     db.annotations,
     aliasName: 'books__id__annotations__book_id',
@@ -7638,9 +7640,8 @@ final class $$BooksTableReferences
     );
   }
 
-  static MultiTypedResultKey<$SessionsTable, List<Session>> _sessionsRefsTable(
-    _$BkDatabase db,
-  ) => MultiTypedResultKey.fromTable(
+  static MultiTypedResultKey<$SessionsTable, List<SessionRow>>
+  _sessionsRefsTable(_$BkDatabase db) => MultiTypedResultKey.fromTable(
     db.sessions,
     aliasName: 'books__id__sessions__book_id',
   );
@@ -7676,7 +7677,7 @@ final class $$BooksTableReferences
     );
   }
 
-  static MultiTypedResultKey<$RecapsTable, List<Recap>> _recapsRefsTable(
+  static MultiTypedResultKey<$RecapsTable, List<RecapRow>> _recapsRefsTable(
     _$BkDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.recaps,
@@ -8400,14 +8401,14 @@ class $$BooksTableTableManager
         RootTableManager<
           _$BkDatabase,
           $BooksTable,
-          Book,
+          BookRow,
           $$BooksTableFilterComposer,
           $$BooksTableOrderingComposer,
           $$BooksTableAnnotationComposer,
           $$BooksTableCreateCompanionBuilder,
           $$BooksTableUpdateCompanionBuilder,
-          (Book, $$BooksTableReferences),
-          Book,
+          (BookRow, $$BooksTableReferences),
+          BookRow,
           PrefetchHooks Function({
             bool bookFilesRefs,
             bool collectionBooksRefs,
@@ -8506,7 +8507,7 @@ class $$BooksTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$BooksTable, Book>(table),
+                  e.readTable<$BooksTable, BookRow>(table),
                   $$BooksTableReferences(db, table, e),
                 ),
               )
@@ -8541,9 +8542,9 @@ class $$BooksTableTableManager
                     return [
                       if (bookFilesRefs)
                         await $_getPrefetchedDataByColumns<
-                          Book,
+                          BookRow,
                           $BooksTable,
-                          BookFile,
+                          BookFileRow,
                           $BookFilesTable
                         >(
                           currentTable: table,
@@ -8561,9 +8562,9 @@ class $$BooksTableTableManager
                         ),
                       if (collectionBooksRefs)
                         await $_getPrefetchedDataByColumns<
-                          Book,
+                          BookRow,
                           $BooksTable,
-                          CollectionBook,
+                          CollectionBookRow,
                           $CollectionBooksTable
                         >(
                           currentTable: table,
@@ -8581,9 +8582,9 @@ class $$BooksTableTableManager
                         ),
                       if (bookTagsRefs)
                         await $_getPrefetchedDataByColumns<
-                          Book,
+                          BookRow,
                           $BooksTable,
-                          BookTag,
+                          BookTagRow,
                           $BookTagsTable
                         >(
                           currentTable: table,
@@ -8601,7 +8602,7 @@ class $$BooksTableTableManager
                         ),
                       if (progressRefs)
                         await $_getPrefetchedDataByColumns<
-                          Book,
+                          BookRow,
                           $BooksTable,
                           ProgressRow,
                           $ProgressTable
@@ -8621,9 +8622,9 @@ class $$BooksTableTableManager
                         ),
                       if (annotationsRefs)
                         await $_getPrefetchedDataByColumns<
-                          Book,
+                          BookRow,
                           $BooksTable,
-                          Annotation,
+                          AnnotationRow,
                           $AnnotationsTable
                         >(
                           currentTable: table,
@@ -8641,9 +8642,9 @@ class $$BooksTableTableManager
                         ),
                       if (sessionsRefs)
                         await $_getPrefetchedDataByColumns<
-                          Book,
+                          BookRow,
                           $BooksTable,
-                          Session,
+                          SessionRow,
                           $SessionsTable
                         >(
                           currentTable: table,
@@ -8661,7 +8662,7 @@ class $$BooksTableTableManager
                         ),
                       if (vocabRefs)
                         await $_getPrefetchedDataByColumns<
-                          Book,
+                          BookRow,
                           $BooksTable,
                           VocabRow,
                           $VocabTable
@@ -8677,9 +8678,9 @@ class $$BooksTableTableManager
                         ),
                       if (recapsRefs)
                         await $_getPrefetchedDataByColumns<
-                          Book,
+                          BookRow,
                           $BooksTable,
-                          Recap,
+                          RecapRow,
                           $RecapsTable
                         >(
                           currentTable: table,
@@ -8693,7 +8694,7 @@ class $$BooksTableTableManager
                         ),
                       if (layoutCacheRefs)
                         await $_getPrefetchedDataByColumns<
-                          Book,
+                          BookRow,
                           $BooksTable,
                           LayoutCacheRow,
                           $LayoutCacheTable
@@ -8723,14 +8724,14 @@ typedef $$BooksTableProcessedTableManager =
     ProcessedTableManager<
       _$BkDatabase,
       $BooksTable,
-      Book,
+      BookRow,
       $$BooksTableFilterComposer,
       $$BooksTableOrderingComposer,
       $$BooksTableAnnotationComposer,
       $$BooksTableCreateCompanionBuilder,
       $$BooksTableUpdateCompanionBuilder,
-      (Book, $$BooksTableReferences),
-      Book,
+      (BookRow, $$BooksTableReferences),
+      BookRow,
       PrefetchHooks Function({
         bool bookFilesRefs,
         bool collectionBooksRefs,
@@ -8759,7 +8760,7 @@ typedef $$BookFilesTableUpdateCompanionBuilder = BookFilesCompanion Function({
 });
 
 final class $$BookFilesTableReferences
-    extends BaseReferences<_$BkDatabase, $BookFilesTable, BookFile> {
+    extends BaseReferences<_$BkDatabase, $BookFilesTable, BookFileRow> {
   $$BookFilesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $BooksTable _bookIdTable(_$BkDatabase db) =>
@@ -8923,14 +8924,14 @@ class $$BookFilesTableTableManager
         RootTableManager<
           _$BkDatabase,
           $BookFilesTable,
-          BookFile,
+          BookFileRow,
           $$BookFilesTableFilterComposer,
           $$BookFilesTableOrderingComposer,
           $$BookFilesTableAnnotationComposer,
           $$BookFilesTableCreateCompanionBuilder,
           $$BookFilesTableUpdateCompanionBuilder,
-          (BookFile, $$BookFilesTableReferences),
-          BookFile,
+          (BookFileRow, $$BookFilesTableReferences),
+          BookFileRow,
           PrefetchHooks Function({bool bookId})
         > {
   $$BookFilesTableTableManager(_$BkDatabase db, $BookFilesTable table)
@@ -8975,7 +8976,7 @@ class $$BookFilesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$BookFilesTable, BookFile>(table),
+                  e.readTable<$BookFilesTable, BookFileRow>(table),
                   $$BookFilesTableReferences(db, table, e),
                 ),
               )
@@ -9027,14 +9028,14 @@ typedef $$BookFilesTableProcessedTableManager =
     ProcessedTableManager<
       _$BkDatabase,
       $BookFilesTable,
-      BookFile,
+      BookFileRow,
       $$BookFilesTableFilterComposer,
       $$BookFilesTableOrderingComposer,
       $$BookFilesTableAnnotationComposer,
       $$BookFilesTableCreateCompanionBuilder,
       $$BookFilesTableUpdateCompanionBuilder,
-      (BookFile, $$BookFilesTableReferences),
-      BookFile,
+      (BookFileRow, $$BookFilesTableReferences),
+      BookFileRow,
       PrefetchHooks Function({bool bookId})
     >;
 typedef $$ShelvesTableCreateCompanionBuilder = ShelvesCompanion Function({
@@ -9143,14 +9144,14 @@ class $$ShelvesTableTableManager
         RootTableManager<
           _$BkDatabase,
           $ShelvesTable,
-          Shelve,
+          ShelfRow,
           $$ShelvesTableFilterComposer,
           $$ShelvesTableOrderingComposer,
           $$ShelvesTableAnnotationComposer,
           $$ShelvesTableCreateCompanionBuilder,
           $$ShelvesTableUpdateCompanionBuilder,
-          (Shelve, BaseReferences<_$BkDatabase, $ShelvesTable, Shelve>),
-          Shelve,
+          (ShelfRow, BaseReferences<_$BkDatabase, $ShelvesTable, ShelfRow>),
+          ShelfRow,
           PrefetchHooks Function()
         > {
   $$ShelvesTableTableManager(_$BkDatabase db, $ShelvesTable table)
@@ -9195,8 +9196,8 @@ class $$ShelvesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$ShelvesTable, Shelve>(table),
-                  BaseReferences<_$BkDatabase, $ShelvesTable, Shelve>(
+                  e.readTable<$ShelvesTable, ShelfRow>(table),
+                  BaseReferences<_$BkDatabase, $ShelvesTable, ShelfRow>(
                     db,
                     table,
                     e,
@@ -9213,14 +9214,14 @@ typedef $$ShelvesTableProcessedTableManager =
     ProcessedTableManager<
       _$BkDatabase,
       $ShelvesTable,
-      Shelve,
+      ShelfRow,
       $$ShelvesTableFilterComposer,
       $$ShelvesTableOrderingComposer,
       $$ShelvesTableAnnotationComposer,
       $$ShelvesTableCreateCompanionBuilder,
       $$ShelvesTableUpdateCompanionBuilder,
-      (Shelve, BaseReferences<_$BkDatabase, $ShelvesTable, Shelve>),
-      Shelve,
+      (ShelfRow, BaseReferences<_$BkDatabase, $ShelvesTable, ShelfRow>),
+      ShelfRow,
       PrefetchHooks Function()
     >;
 typedef $$CollectionsTableCreateCompanionBuilder =
@@ -9243,10 +9244,10 @@ typedef $$CollectionsTableUpdateCompanionBuilder =
     });
 
 final class $$CollectionsTableReferences
-    extends BaseReferences<_$BkDatabase, $CollectionsTable, Collection> {
+    extends BaseReferences<_$BkDatabase, $CollectionsTable, CollectionRow> {
   $$CollectionsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static MultiTypedResultKey<$CollectionBooksTable, List<CollectionBook>>
+  static MultiTypedResultKey<$CollectionBooksTable, List<CollectionBookRow>>
   _collectionBooksRefsTable(_$BkDatabase db) => MultiTypedResultKey.fromTable(
     db.collectionBooks,
     aliasName: 'collections__id__collection_books__collection_id',
@@ -9417,14 +9418,14 @@ class $$CollectionsTableTableManager
         RootTableManager<
           _$BkDatabase,
           $CollectionsTable,
-          Collection,
+          CollectionRow,
           $$CollectionsTableFilterComposer,
           $$CollectionsTableOrderingComposer,
           $$CollectionsTableAnnotationComposer,
           $$CollectionsTableCreateCompanionBuilder,
           $$CollectionsTableUpdateCompanionBuilder,
-          (Collection, $$CollectionsTableReferences),
-          Collection,
+          (CollectionRow, $$CollectionsTableReferences),
+          CollectionRow,
           PrefetchHooks Function({bool collectionBooksRefs})
         > {
   $$CollectionsTableTableManager(_$BkDatabase db, $CollectionsTable table)
@@ -9473,7 +9474,7 @@ class $$CollectionsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$CollectionsTable, Collection>(table),
+                  e.readTable<$CollectionsTable, CollectionRow>(table),
                   $$CollectionsTableReferences(db, table, e),
                 ),
               )
@@ -9489,9 +9490,9 @@ class $$CollectionsTableTableManager
                 return [
                   if (collectionBooksRefs)
                     await $_getPrefetchedDataByColumns<
-                      Collection,
+                      CollectionRow,
                       $CollectionsTable,
-                      CollectionBook,
+                      CollectionBookRow,
                       $CollectionBooksTable
                     >(
                       currentTable: table,
@@ -9519,14 +9520,14 @@ typedef $$CollectionsTableProcessedTableManager =
     ProcessedTableManager<
       _$BkDatabase,
       $CollectionsTable,
-      Collection,
+      CollectionRow,
       $$CollectionsTableFilterComposer,
       $$CollectionsTableOrderingComposer,
       $$CollectionsTableAnnotationComposer,
       $$CollectionsTableCreateCompanionBuilder,
       $$CollectionsTableUpdateCompanionBuilder,
-      (Collection, $$CollectionsTableReferences),
-      Collection,
+      (CollectionRow, $$CollectionsTableReferences),
+      CollectionRow,
       PrefetchHooks Function({bool collectionBooksRefs})
     >;
 typedef $$CollectionBooksTableCreateCompanionBuilder =
@@ -9552,7 +9553,7 @@ typedef $$CollectionBooksTableUpdateCompanionBuilder =
 
 final class $$CollectionBooksTableReferences
     extends
-        BaseReferences<_$BkDatabase, $CollectionBooksTable, CollectionBook> {
+        BaseReferences<_$BkDatabase, $CollectionBooksTable, CollectionBookRow> {
   $$CollectionBooksTableReferences(
     super.$_db,
     super.$_table,
@@ -9819,14 +9820,14 @@ class $$CollectionBooksTableTableManager
         RootTableManager<
           _$BkDatabase,
           $CollectionBooksTable,
-          CollectionBook,
+          CollectionBookRow,
           $$CollectionBooksTableFilterComposer,
           $$CollectionBooksTableOrderingComposer,
           $$CollectionBooksTableAnnotationComposer,
           $$CollectionBooksTableCreateCompanionBuilder,
           $$CollectionBooksTableUpdateCompanionBuilder,
-          (CollectionBook, $$CollectionBooksTableReferences),
-          CollectionBook,
+          (CollectionBookRow, $$CollectionBooksTableReferences),
+          CollectionBookRow,
           PrefetchHooks Function({bool collectionId, bool bookId})
         > {
   $$CollectionBooksTableTableManager(
@@ -9881,7 +9882,7 @@ class $$CollectionBooksTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$CollectionBooksTable, CollectionBook>(table),
+                  e.readTable<$CollectionBooksTable, CollectionBookRow>(table),
                   $$CollectionBooksTableReferences(db, table, e),
                 ),
               )
@@ -9944,14 +9945,14 @@ typedef $$CollectionBooksTableProcessedTableManager =
     ProcessedTableManager<
       _$BkDatabase,
       $CollectionBooksTable,
-      CollectionBook,
+      CollectionBookRow,
       $$CollectionBooksTableFilterComposer,
       $$CollectionBooksTableOrderingComposer,
       $$CollectionBooksTableAnnotationComposer,
       $$CollectionBooksTableCreateCompanionBuilder,
       $$CollectionBooksTableUpdateCompanionBuilder,
-      (CollectionBook, $$CollectionBooksTableReferences),
-      CollectionBook,
+      (CollectionBookRow, $$CollectionBooksTableReferences),
+      CollectionBookRow,
       PrefetchHooks Function({bool collectionId, bool bookId})
     >;
 typedef $$TagsTableCreateCompanionBuilder = TagsCompanion Function({
@@ -9972,12 +9973,11 @@ typedef $$TagsTableUpdateCompanionBuilder = TagsCompanion Function({
 });
 
 final class $$TagsTableReferences
-    extends BaseReferences<_$BkDatabase, $TagsTable, Tag> {
+    extends BaseReferences<_$BkDatabase, $TagsTable, TagRow> {
   $$TagsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static MultiTypedResultKey<$BookTagsTable, List<BookTag>> _bookTagsRefsTable(
-    _$BkDatabase db,
-  ) => MultiTypedResultKey.fromTable(
+  static MultiTypedResultKey<$BookTagsTable, List<BookTagRow>>
+  _bookTagsRefsTable(_$BkDatabase db) => MultiTypedResultKey.fromTable(
     db.bookTags,
     aliasName: 'tags__id__book_tags__tag_id',
   );
@@ -10142,14 +10142,14 @@ class $$TagsTableTableManager
         RootTableManager<
           _$BkDatabase,
           $TagsTable,
-          Tag,
+          TagRow,
           $$TagsTableFilterComposer,
           $$TagsTableOrderingComposer,
           $$TagsTableAnnotationComposer,
           $$TagsTableCreateCompanionBuilder,
           $$TagsTableUpdateCompanionBuilder,
-          (Tag, $$TagsTableReferences),
-          Tag,
+          (TagRow, $$TagsTableReferences),
+          TagRow,
           PrefetchHooks Function({bool bookTagsRefs})
         > {
   $$TagsTableTableManager(_$BkDatabase db, $TagsTable table)
@@ -10198,7 +10198,7 @@ class $$TagsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$TagsTable, Tag>(table),
+                  e.readTable<$TagsTable, TagRow>(table),
                   $$TagsTableReferences(db, table, e),
                 ),
               )
@@ -10212,9 +10212,9 @@ class $$TagsTableTableManager
                 return [
                   if (bookTagsRefs)
                     await $_getPrefetchedDataByColumns<
-                      Tag,
+                      TagRow,
                       $TagsTable,
-                      BookTag,
+                      BookTagRow,
                       $BookTagsTable
                     >(
                       currentTable: table,
@@ -10239,14 +10239,14 @@ typedef $$TagsTableProcessedTableManager =
     ProcessedTableManager<
       _$BkDatabase,
       $TagsTable,
-      Tag,
+      TagRow,
       $$TagsTableFilterComposer,
       $$TagsTableOrderingComposer,
       $$TagsTableAnnotationComposer,
       $$TagsTableCreateCompanionBuilder,
       $$TagsTableUpdateCompanionBuilder,
-      (Tag, $$TagsTableReferences),
-      Tag,
+      (TagRow, $$TagsTableReferences),
+      TagRow,
       PrefetchHooks Function({bool bookTagsRefs})
     >;
 typedef $$BookTagsTableCreateCompanionBuilder = BookTagsCompanion Function({
@@ -10269,7 +10269,7 @@ typedef $$BookTagsTableUpdateCompanionBuilder = BookTagsCompanion Function({
 });
 
 final class $$BookTagsTableReferences
-    extends BaseReferences<_$BkDatabase, $BookTagsTable, BookTag> {
+    extends BaseReferences<_$BkDatabase, $BookTagsTable, BookTagRow> {
   $$BookTagsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $BooksTable _bookIdTable(_$BkDatabase db) =>
@@ -10532,14 +10532,14 @@ class $$BookTagsTableTableManager
         RootTableManager<
           _$BkDatabase,
           $BookTagsTable,
-          BookTag,
+          BookTagRow,
           $$BookTagsTableFilterComposer,
           $$BookTagsTableOrderingComposer,
           $$BookTagsTableAnnotationComposer,
           $$BookTagsTableCreateCompanionBuilder,
           $$BookTagsTableUpdateCompanionBuilder,
-          (BookTag, $$BookTagsTableReferences),
-          BookTag,
+          (BookTagRow, $$BookTagsTableReferences),
+          BookTagRow,
           PrefetchHooks Function({bool bookId, bool tagId})
         > {
   $$BookTagsTableTableManager(_$BkDatabase db, $BookTagsTable table)
@@ -10592,7 +10592,7 @@ class $$BookTagsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$BookTagsTable, BookTag>(table),
+                  e.readTable<$BookTagsTable, BookTagRow>(table),
                   $$BookTagsTableReferences(db, table, e),
                 ),
               )
@@ -10657,14 +10657,14 @@ typedef $$BookTagsTableProcessedTableManager =
     ProcessedTableManager<
       _$BkDatabase,
       $BookTagsTable,
-      BookTag,
+      BookTagRow,
       $$BookTagsTableFilterComposer,
       $$BookTagsTableOrderingComposer,
       $$BookTagsTableAnnotationComposer,
       $$BookTagsTableCreateCompanionBuilder,
       $$BookTagsTableUpdateCompanionBuilder,
-      (BookTag, $$BookTagsTableReferences),
-      BookTag,
+      (BookTagRow, $$BookTagsTableReferences),
+      BookTagRow,
       PrefetchHooks Function({bool bookId, bool tagId})
     >;
 typedef $$ProgressTableCreateCompanionBuilder = ProgressCompanion Function({
@@ -11063,7 +11063,7 @@ typedef $$AnnotationsTableUpdateCompanionBuilder =
     });
 
 final class $$AnnotationsTableReferences
-    extends BaseReferences<_$BkDatabase, $AnnotationsTable, Annotation> {
+    extends BaseReferences<_$BkDatabase, $AnnotationsTable, AnnotationRow> {
   $$AnnotationsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $BooksTable _bookIdTable(_$BkDatabase db) =>
@@ -11387,14 +11387,14 @@ class $$AnnotationsTableTableManager
         RootTableManager<
           _$BkDatabase,
           $AnnotationsTable,
-          Annotation,
+          AnnotationRow,
           $$AnnotationsTableFilterComposer,
           $$AnnotationsTableOrderingComposer,
           $$AnnotationsTableAnnotationComposer,
           $$AnnotationsTableCreateCompanionBuilder,
           $$AnnotationsTableUpdateCompanionBuilder,
-          (Annotation, $$AnnotationsTableReferences),
-          Annotation,
+          (AnnotationRow, $$AnnotationsTableReferences),
+          AnnotationRow,
           PrefetchHooks Function({bool bookId})
         > {
   $$AnnotationsTableTableManager(_$BkDatabase db, $AnnotationsTable table)
@@ -11487,7 +11487,7 @@ class $$AnnotationsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$AnnotationsTable, Annotation>(table),
+                  e.readTable<$AnnotationsTable, AnnotationRow>(table),
                   $$AnnotationsTableReferences(db, table, e),
                 ),
               )
@@ -11539,14 +11539,14 @@ typedef $$AnnotationsTableProcessedTableManager =
     ProcessedTableManager<
       _$BkDatabase,
       $AnnotationsTable,
-      Annotation,
+      AnnotationRow,
       $$AnnotationsTableFilterComposer,
       $$AnnotationsTableOrderingComposer,
       $$AnnotationsTableAnnotationComposer,
       $$AnnotationsTableCreateCompanionBuilder,
       $$AnnotationsTableUpdateCompanionBuilder,
-      (Annotation, $$AnnotationsTableReferences),
-      Annotation,
+      (AnnotationRow, $$AnnotationsTableReferences),
+      AnnotationRow,
       PrefetchHooks Function({bool bookId})
     >;
 typedef $$SessionsTableCreateCompanionBuilder = SessionsCompanion Function({
@@ -11575,7 +11575,7 @@ typedef $$SessionsTableUpdateCompanionBuilder = SessionsCompanion Function({
 });
 
 final class $$SessionsTableReferences
-    extends BaseReferences<_$BkDatabase, $SessionsTable, Session> {
+    extends BaseReferences<_$BkDatabase, $SessionsTable, SessionRow> {
   $$SessionsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $BooksTable _bookIdTable(_$BkDatabase db) =>
@@ -11806,14 +11806,14 @@ class $$SessionsTableTableManager
         RootTableManager<
           _$BkDatabase,
           $SessionsTable,
-          Session,
+          SessionRow,
           $$SessionsTableFilterComposer,
           $$SessionsTableOrderingComposer,
           $$SessionsTableAnnotationComposer,
           $$SessionsTableCreateCompanionBuilder,
           $$SessionsTableUpdateCompanionBuilder,
-          (Session, $$SessionsTableReferences),
-          Session,
+          (SessionRow, $$SessionsTableReferences),
+          SessionRow,
           PrefetchHooks Function({bool bookId})
         > {
   $$SessionsTableTableManager(_$BkDatabase db, $SessionsTable table)
@@ -11878,7 +11878,7 @@ class $$SessionsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$SessionsTable, Session>(table),
+                  e.readTable<$SessionsTable, SessionRow>(table),
                   $$SessionsTableReferences(db, table, e),
                 ),
               )
@@ -11931,14 +11931,14 @@ typedef $$SessionsTableProcessedTableManager =
     ProcessedTableManager<
       _$BkDatabase,
       $SessionsTable,
-      Session,
+      SessionRow,
       $$SessionsTableFilterComposer,
       $$SessionsTableOrderingComposer,
       $$SessionsTableAnnotationComposer,
       $$SessionsTableCreateCompanionBuilder,
       $$SessionsTableUpdateCompanionBuilder,
-      (Session, $$SessionsTableReferences),
-      Session,
+      (SessionRow, $$SessionsTableReferences),
+      SessionRow,
       PrefetchHooks Function({bool bookId})
     >;
 typedef $$VocabTableCreateCompanionBuilder = VocabCompanion Function({
@@ -12357,7 +12357,7 @@ typedef $$RecapsTableUpdateCompanionBuilder = RecapsCompanion Function({
 });
 
 final class $$RecapsTableReferences
-    extends BaseReferences<_$BkDatabase, $RecapsTable, Recap> {
+    extends BaseReferences<_$BkDatabase, $RecapsTable, RecapRow> {
   $$RecapsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $BooksTable _bookIdTable(_$BkDatabase db) =>
@@ -12595,14 +12595,14 @@ class $$RecapsTableTableManager
         RootTableManager<
           _$BkDatabase,
           $RecapsTable,
-          Recap,
+          RecapRow,
           $$RecapsTableFilterComposer,
           $$RecapsTableOrderingComposer,
           $$RecapsTableAnnotationComposer,
           $$RecapsTableCreateCompanionBuilder,
           $$RecapsTableUpdateCompanionBuilder,
-          (Recap, $$RecapsTableReferences),
-          Recap,
+          (RecapRow, $$RecapsTableReferences),
+          RecapRow,
           PrefetchHooks Function({bool bookId})
         > {
   $$RecapsTableTableManager(_$BkDatabase db, $RecapsTable table)
@@ -12667,7 +12667,7 @@ class $$RecapsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$RecapsTable, Recap>(table),
+                  e.readTable<$RecapsTable, RecapRow>(table),
                   $$RecapsTableReferences(db, table, e),
                 ),
               )
@@ -12720,14 +12720,14 @@ typedef $$RecapsTableProcessedTableManager =
     ProcessedTableManager<
       _$BkDatabase,
       $RecapsTable,
-      Recap,
+      RecapRow,
       $$RecapsTableFilterComposer,
       $$RecapsTableOrderingComposer,
       $$RecapsTableAnnotationComposer,
       $$RecapsTableCreateCompanionBuilder,
       $$RecapsTableUpdateCompanionBuilder,
-      (Recap, $$RecapsTableReferences),
-      Recap,
+      (RecapRow, $$RecapsTableReferences),
+      RecapRow,
       PrefetchHooks Function({bool bookId})
     >;
 typedef $$ChunkSummariesTableCreateCompanionBuilder =
@@ -12851,17 +12851,17 @@ class $$ChunkSummariesTableTableManager
         RootTableManager<
           _$BkDatabase,
           $ChunkSummariesTable,
-          ChunkSummary,
+          ChunkSummaryRow,
           $$ChunkSummariesTableFilterComposer,
           $$ChunkSummariesTableOrderingComposer,
           $$ChunkSummariesTableAnnotationComposer,
           $$ChunkSummariesTableCreateCompanionBuilder,
           $$ChunkSummariesTableUpdateCompanionBuilder,
           (
-            ChunkSummary,
-            BaseReferences<_$BkDatabase, $ChunkSummariesTable, ChunkSummary>,
+            ChunkSummaryRow,
+            BaseReferences<_$BkDatabase, $ChunkSummariesTable, ChunkSummaryRow>,
           ),
-          ChunkSummary,
+          ChunkSummaryRow,
           PrefetchHooks Function()
         > {
   $$ChunkSummariesTableTableManager(_$BkDatabase db, $ChunkSummariesTable table)
@@ -12910,11 +12910,11 @@ class $$ChunkSummariesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$ChunkSummariesTable, ChunkSummary>(table),
+                  e.readTable<$ChunkSummariesTable, ChunkSummaryRow>(table),
                   BaseReferences<
                     _$BkDatabase,
                     $ChunkSummariesTable,
-                    ChunkSummary
+                    ChunkSummaryRow
                   >(db, table, e),
                 ),
               )
@@ -12928,17 +12928,17 @@ typedef $$ChunkSummariesTableProcessedTableManager =
     ProcessedTableManager<
       _$BkDatabase,
       $ChunkSummariesTable,
-      ChunkSummary,
+      ChunkSummaryRow,
       $$ChunkSummariesTableFilterComposer,
       $$ChunkSummariesTableOrderingComposer,
       $$ChunkSummariesTableAnnotationComposer,
       $$ChunkSummariesTableCreateCompanionBuilder,
       $$ChunkSummariesTableUpdateCompanionBuilder,
       (
-        ChunkSummary,
-        BaseReferences<_$BkDatabase, $ChunkSummariesTable, ChunkSummary>,
+        ChunkSummaryRow,
+        BaseReferences<_$BkDatabase, $ChunkSummariesTable, ChunkSummaryRow>,
       ),
-      ChunkSummary,
+      ChunkSummaryRow,
       PrefetchHooks Function()
     >;
 typedef $$LayoutCacheTableCreateCompanionBuilder =

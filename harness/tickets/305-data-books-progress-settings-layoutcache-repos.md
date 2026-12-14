@@ -3,7 +3,7 @@ id: 305
 title: "data: Books, Progress, Settings, LayoutCache repos"
 phase: 3
 type: feature
-status: todo
+status: in-progress
 labels: [data]
 milestone: M3
 blocked_by: [304]
