@@ -971,3 +971,27 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   - The probe-era M0/M1 look-at-a-book items are superseded by the M3 read.
 - Still open: F-ENG-05 on the S25+ (needs the device), and pushing `main`.
 - Phase 4 kickoff should know: write the proposal-317 ticket first; it touches the open path that library import uses.
+
+## 2026-12-14 · Phase 4 kickoff
+- Specs finalised: docs/modules/indexer.md and library.md (FINAL), domain.md/data.md Phase 4 additions, ADR 0012 (covers
+  are JPEG ≤ 400×600, not WebP: Flutter cannot encode WebP on Windows; `books.coverPath` is a file name, never a path).
+  Tickets 401–415 and milestone 499 written; every F-LIB feature is covered.
+- Owner instruction for this phase: run on without stopping after each ticket; stop only for a major decision. The
+  spec-freeze OK was therefore taken as given; the interfaces are in the specs for the owner to read at M4.
+- Decisions: Android folders are mirrored by a small Kotlin `SafMirror` (no plugin dependency) into
+  `<appSupport>/saf/<rootId>/` and indexed like a desktop folder; books open from the mirror. "Remove from this device"
+  per book is left to Phase 8 (it needs the cloud copy); removing a root only drops its rows.
+
+## 2026-12-14 · T401 Open reflowable books without a default layout (proposal 317)
+- Did: `lr_doc_open` no longer lays a reflowable book out (page_count and chapter_count are 0, has_text_layer reports 1
+  until the first layout). `lr_render_cover`, chapter text, search and outline lay it out on demand at 400×600 pt,
+  12 pt (`lr_doc_ensure_layout`); page-mapping calls return LR_E_RANGE until `lr_layout`. libreader.h: comments only.
+- Verified: `verify.sh --native` 51/51 (new: open_does_not_layout_reflowable, on_demand_layout_serves_cover_text_search_outline;
+  eight older tests now lay the document out first); reader_ffi tests and app tests green. The P&P cached-open timing is
+  measured in T415 (Windows and emulator integration timings).
+- Next session should know: anything reading `doc.info.pageCount`/`chapterCount` must do so after `layout`.
+
+## 2026-12-14 · T402 Domain: library types, shelf titles, Book fields
+- Did: `Book` gained shelfPath, coverPath, dominantColor, hasTextLayer (optional); WatchedRoot, RootKind, BookPresence,
+  ShelfKey, ShelfCount, LibraryEntry, IndexedFile, IndexedBook, Collection, Tag, `shelfTitles`, `compareShelfTitles`.
+- Verified: domain tests (new library_test.dart incl. a uniqueness property over two roots), analyze clean.

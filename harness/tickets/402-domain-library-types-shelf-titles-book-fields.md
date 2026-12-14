@@ -3,7 +3,7 @@ id: 402
 title: "Domain: library types, shelf titles, Book fields"
 phase: 4
 type: feature
-status: todo
+status: done
 labels: [domain]
 milestone: M4
 blocked_by: []
@@ -21,10 +21,10 @@ The pure-Dart types of docs/modules/domain.md 'Phase 4 additions'.
 - packages/domain/lib/src/reading.dart
 
 ## Tasks
-- [ ] Tests first, then: Book gains shelfPath, coverPath, dominantColor, hasTextLayer (optional named params, Phase 3 call sites keep compiling; copyWith if Book has one).
-- [ ] RootKind, WatchedRoot, BookPresence, ShelfKey, LibraryEntry, Collection, Tag, ShelfCount, IndexedFile, IndexedBook (value equality, hashCode).
-- [ ] shelfTitles (parent path joined with ' / ', ancestors added until unique; root-level shelf = root displayName) and compareShelfTitles, property-tested for uniqueness and order totality.
-- [ ] Export from domain.dart.
+- [x] Tests first, then: Book gains shelfPath, coverPath, dominantColor, hasTextLayer (optional named params, Phase 3 call sites keep compiling; copyWith if Book has one).
+- [x] RootKind, WatchedRoot, BookPresence, ShelfKey, LibraryEntry, Collection, Tag, ShelfCount, IndexedFile, IndexedBook (value equality, hashCode).
+- [x] shelfTitles (parent path joined with ' / ', ancestors added until unique; root-level shelf = root displayName) and compareShelfTitles, property-tested for uniqueness and order totality.
+- [x] Export from domain.dart.
 
 ## Acceptance
 - domain tests green; no dart:io, no Flutter in domain.

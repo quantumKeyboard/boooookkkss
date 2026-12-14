@@ -304,7 +304,7 @@ final class ChapterPages {
       'ChapterPages(chapter: $chapter, firstPage: $firstPage, pages: ${pages.length})';
 }
 
-/// A book the app knows (DESIGN §11 `books`); Phase 4 adds library fields.
+/// A book the app knows (DESIGN §11 `books`).
 final class Book {
   const Book({
     required this.id,
@@ -314,6 +314,10 @@ final class Book {
     this.title,
     this.author,
     this.lastOpenedAt,
+    this.shelfPath,
+    this.coverPath,
+    this.dominantColor,
+    this.hasTextLayer = true,
   });
 
   /// UUIDv7, assigned when the book is first seen.
@@ -325,6 +329,17 @@ final class Book {
   final DateTime addedAt;
   final DateTime? lastOpenedAt;
 
+  /// The folder the file sits in, relative to its watched root, `/`-separated; `''` directly in the root; null for
+  /// a book opened with the picker.
+  final String? shelfPath;
+
+  /// The cover's file name inside the covers directory (`<partialHash>.jpg`, ADR 0012), never an absolute path.
+  final String? coverPath;
+
+  /// The cover's main colour as ARGB; null when unknown.
+  final int? dominantColor;
+  final bool hasTextLayer;
+
   @override
   bool operator ==(Object other) =>
       other is Book &&
@@ -334,7 +349,11 @@ final class Book {
       other.title == title &&
       other.author == author &&
       other.addedAt == addedAt &&
-      other.lastOpenedAt == lastOpenedAt;
+      other.lastOpenedAt == lastOpenedAt &&
+      other.shelfPath == shelfPath &&
+      other.coverPath == coverPath &&
+      other.dominantColor == dominantColor &&
+      other.hasTextLayer == hasTextLayer;
 
   @override
   int get hashCode => Object.hash(
@@ -345,6 +364,10 @@ final class Book {
     author,
     addedAt,
     lastOpenedAt,
+    shelfPath,
+    coverPath,
+    dominantColor,
+    hasTextLayer,
   );
 
   @override
