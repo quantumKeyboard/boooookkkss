@@ -12,6 +12,7 @@ import '../annotations/annotation_actions.dart';
 import '../annotations/annotation_providers.dart';
 import '../annotations/annotation_verifier.dart';
 import '../annotations/annotations_sheet.dart';
+import '../annotations/export_footer.dart';
 import '../annotations/note_sheet.dart';
 import '../annotations/selection.dart';
 import '../annotations/selection_toolbar.dart';
@@ -281,6 +282,7 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
           outline: outline,
           fixedLayout: !state.info.reflowable,
           onSelected: (a) => Navigator.of(context).pop(a),
+          footer: ExportFooter(bookId: widget.bookId, theme: state.prefs.theme),
         ),
       ),
     );

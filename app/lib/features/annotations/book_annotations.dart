@@ -7,6 +7,7 @@ import '../reader/reader_screen.dart';
 import '../reader/toc_sheet.dart';
 import 'annotation_providers.dart';
 import 'annotations_sheet.dart';
+import 'export_footer.dart';
 
 /// The book's annotations from outside the reader (book detail): a pick opens the reader there.
 Future<void> showBookAnnotations(
@@ -28,6 +29,7 @@ Future<void> showBookAnnotations(
           fixedLayout: outline?.fixedLayout ?? false,
           initialFilter: filter,
           onSelected: (a) => Navigator.of(context).pop(a),
+          footer: ExportFooter(bookId: bookId, theme: chromeSheetTheme),
         );
       },
     ),

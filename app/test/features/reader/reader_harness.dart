@@ -5,6 +5,7 @@ import 'package:boooookkkss/features/reader/tile_cache.dart';
 import 'package:data/data.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,6 +29,7 @@ final class ReaderHarness {
   Future<void> pump(
     WidgetTester tester, {
     Size size = const Size(400, 600),
+    List<Override> overrides = const [],
   }) async {
     tester.view
       ..physicalSize = size
@@ -48,6 +50,7 @@ final class ReaderHarness {
           openedBookProvider.overrideWith(
             (ref, id) async => OpenedBook(book, doc),
           ),
+          ...overrides,
         ],
       );
     });

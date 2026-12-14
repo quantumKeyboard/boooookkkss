@@ -2,6 +2,8 @@ import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../reader/reader_providers.dart';
+import 'export_target.dart';
+import 'exporter.dart';
 
 /// Annotations whose range touches one chapter of a book (lazy per chapter, DESIGN §8.3 rule 4).
 final chapterAnnotationsProvider = StreamProvider.autoDispose
@@ -20,25 +22,67 @@ final bookAnnotationsProvider = StreamProvider.autoDispose
       yield* db.annotations.watchBook(bookId);
     });
 
-/// A book's outline and whether it is fixed-layout, for location labels outside the reader (opens the book briefly).
+/// Loads books' outlines for location labels outside the reader: opens each book once (off the UI isolate, in the
+/// engine) and keeps the result for the app's life (an outline never changes).
+final outlineLoaderProvider = FutureProvider<OutlineLoader>((ref) async {
+  final db = await ref.watch(appDatabaseProvider.future);
+  final engine = await ref.watch(readerEngineProvider.future);
+  final cache =
+      <String, Future<({List<OutlineItem> outline, bool fixedLayout})>>{};
+  Future<({List<OutlineItem> outline, bool fixedLayout})> load(
+    String bookId,
+  ) async {
+    final path = await db.books.localPath(bookId);
+    if (path == null) {
+      return (outline: const <OutlineItem>[], fixedLayout: false);
+    }
+    final doc = await engine.open(path);
+    try {
+      return (
+        outline: await doc.outline(bookId: bookId),
+        fixedLayout: !doc.info.reflowable,
+      );
+    } finally {
+      await doc.close();
+    }
+  }
+
+  Future<({List<OutlineItem> outline, bool fixedLayout})> cached(
+    String bookId,
+  ) async {
+    final pending = cache.putIfAbsent(bookId, () => load(bookId));
+    try {
+      return await pending;
+    } catch (_) {
+      // A failed open is tried again next time.
+      if (identical(cache[bookId], pending)) cache.remove(bookId);
+      rethrow;
+    }
+  }
+
+  return cached;
+});
+
+/// A book's outline and whether it is fixed-layout, for location labels outside the reader.
 final bookOutlineProvider = FutureProvider.autoDispose
     .family<({List<OutlineItem> outline, bool fixedLayout}), String>((
       ref,
       bookId,
     ) async {
-      final db = await ref.watch(appDatabaseProvider.future);
-      final engine = await ref.watch(readerEngineProvider.future);
-      final path = await db.books.localPath(bookId);
-      if (path == null) {
-        return (outline: const <OutlineItem>[], fixedLayout: false);
-      }
-      final doc = await engine.open(path);
-      try {
-        return (
-          outline: await doc.outline(bookId: bookId),
-          fixedLayout: !doc.info.reflowable,
-        );
-      } finally {
-        await doc.close();
-      }
+      final load = await ref.watch(outlineLoaderProvider.future);
+      return load(bookId);
     });
+
+/// The export folder: Windows picks a folder on disk (Android: T514).
+final exportFolderProvider = FutureProvider<ExportFolder>((ref) async {
+  final db = await ref.watch(appDatabaseProvider.future);
+  return DesktopExportFolder(settings: db.settings);
+});
+
+final annotationExporterProvider = FutureProvider<AnnotationExporter>((
+  ref,
+) async {
+  final db = await ref.watch(appDatabaseProvider.future);
+  final outline = await ref.watch(outlineLoaderProvider.future);
+  return AnnotationExporter(db: db, outline: outline);
+});

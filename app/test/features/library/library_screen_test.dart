@@ -1,7 +1,13 @@
+import 'dart:async';
+
+import 'package:boooookkkss/features/annotations/annotation_providers.dart';
+import 'package:boooookkkss/features/annotations/export_target.dart';
+import 'package:boooookkkss/features/annotations/exporter.dart';
 import 'package:boooookkkss/features/detail/book_detail_screen.dart';
 import 'package:boooookkkss/features/library/library_providers.dart';
 import 'package:boooookkkss/main.dart' show BoooookkkssApp;
 import 'package:boooookkkss/features/library/library_screen.dart';
+import 'package:data/data.dart';
 import 'package:design_system/design_system.dart';
 import 'package:design_system/testing.dart';
 import 'package:domain/domain.dart' hide Rect;
@@ -242,6 +248,74 @@ void main() {
     expect(log, ['add', 'rescan']);
   });
 
+  testWidgets('More › Export notes… writes every annotated book', (
+    tester,
+  ) async {
+    final db = AppDatabase.inMemory();
+    addTearDown(() async {
+      // Drift tidies its stream queries with timers in the test's zone: pump while it closes.
+      var closed = false;
+      unawaited(db.close().whenComplete(() => closed = true));
+      for (var i = 0; i < 50 && !closed; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    });
+    final book = (await tester.runAsync(
+      () => db.books.ensureOpened(
+        partialHash: 'x',
+        format: BookFormat.epub,
+        localPath: 'C:/x.epub',
+        sizeBytes: 1,
+        title: 'Emma',
+      ),
+    ))!;
+    await tester.runAsync(
+      () => db.annotations.add(
+        bookId: book.id,
+        kind: AnnotationKind.highlight,
+        range: TextRange(
+          start: Anchor(bookId: book.id, chapter: 0, offset: 0),
+          end: Anchor(bookId: book.id, chapter: 0, offset: 3),
+          quote: 'abc',
+        ),
+      ),
+    );
+    final target = _MemoryTarget();
+    await pumpLibrary(
+      tester,
+      size: phoneSize,
+      overrides: await overrides(
+        tester: tester,
+        extra: [
+          exportFolderProvider.overrideWith((ref) async => _Folder(target)),
+          annotationExporterProvider.overrideWith(
+            (ref) async => AnnotationExporter(
+              db: db,
+              outline: (_) async =>
+                  (outline: const <OutlineItem>[], fixedLayout: false),
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.tap(find.byKey(LibraryScreen.menuKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Export notes…'));
+    for (var i = 0; i < 20 && target.files.isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    await tester.pump();
+    expect(target.files.keys, ['Emma.md']);
+    expect(target.files['Emma.md'], contains('> abc'));
+    expect(find.text('Exported 1 book to memory'), findsOneWidget);
+  });
+
   testWidgets('the scan status shows under the top bar', (tester) async {
     await pumpLibrary(
       tester,
@@ -304,4 +378,27 @@ void main() {
     await scroll.up();
     await tester.pumpAndSettle();
   });
+}
+
+final class _MemoryTarget implements ExportTarget {
+  final files = <String, String>{};
+
+  @override
+  String get label => 'memory';
+
+  @override
+  Future<void> write(String fileName, String content) async =>
+      files[fileName] = content;
+}
+
+final class _Folder implements ExportFolder {
+  _Folder(this.target);
+
+  final ExportTarget target;
+
+  @override
+  Future<ExportTarget?> current() async => target;
+
+  @override
+  Future<ExportTarget?> pick() async => target;
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:design_system/design_system.dart';
@@ -9,6 +10,7 @@ import 'package:material_ui/material_ui.dart'
     show Icons, PopupMenuButton, PopupMenuItem, showModalBottomSheet;
 
 import '../../shell/destinations.dart';
+import '../annotations/export_footer.dart';
 import '../../shell/form_factor.dart';
 import '../detail/book_detail_screen.dart';
 import 'library_cover.dart';
@@ -208,6 +210,7 @@ class _TopBar extends ConsumerWidget {
                       ('rescan', 'Rescan library'),
                       ('collections', 'Collections…'),
                       ('folders', 'Folders…'),
+                      ('export', 'Export notes…'),
                       ('settings', 'Settings'),
                     ],
                     onSelected: (v) => _more(context, ref, v),
@@ -237,6 +240,8 @@ class _TopBar extends ConsumerWidget {
         showCollectionsSheet(context);
       case 'folders':
         showFoldersSheet(context, ref);
+      case 'export':
+        unawaited(exportAllAnnotations(context, ref));
       case 'settings':
         context.go(AppRoutes.settings);
     }
