@@ -1368,3 +1368,26 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   - `verify.sh --changed` OK.
 - Known limit: a SAF write is not atomic, because SAF has no rename-over (noted in `ExportTarget.write`). Files are
   small, so a crash mid-write would leave a short file that the next export fixes.
+
+## 2026-12-15 · T515 Annotations integration tests on Windows and the emulator
+- Did: `app/integration_test/annotations_test.dart`, run in the real app on a real book:
+  - a mouse drag on Windows, or a long press and drag on Android, selects text; the toolbar's green → a stored highlight;
+  - tapping the highlight → Note → saved;
+  - leave and reopen → still stored and painted;
+  - two relayouts (24 pt / 40 pt margins, then 12 pt / 8 pt): the glyphs inside the range still spell the quote, and
+    the page paints it;
+  - a bookmark at a later chapter from the sheet;
+  - the Notes list jumps to the highlight and to the bookmark (the mark is shown);
+  - Export… writes the .md (frontmatter, quote words, the note, a location heading, counts);
+  - Auto-sync on, then a change → the file within 5 s.
+- Bug found and fixed: auto-sync never ran while the reader was open. The reader route is outside the shell, which
+  was the only listener. Now `AutoSyncHost` (app builder, next to `ResumeRescan`) keeps it alive under every route.
+- Verified:
+  - **Windows** (P&P fixture): green in 38 s. Highlight at 2:8374..8493; quote intact on page 55 (24 pt) and page 20
+    (12 pt). **Auto-sync: change → file in 1045 ms.**
+  - **emulator-5554** (generated EPUB): green in 36 s. Quote intact on page 60 and page 12. **Auto-sync 1031 ms.**
+  - All 174 app tests; `verify.sh --changed` OK.
+- Features: F-ANN-01, F-ANN-02, F-ANN-03, F-ANN-04 → passes (bookmark removal by T509's widget test; the rest end to
+  end on both platforms; re-anchoring on EPUB, PDF and the one-chapter book by T507's engine test).
+- Not covered: the real folder dialogs are faked in this test (the Windows `getDirectoryPath` dialog; the SAF picker
+  was checked by hand in T514).
