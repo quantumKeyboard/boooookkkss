@@ -807,3 +807,21 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Decisions: `A` toggles the chrome for now; T312 makes it open the sheet (DESIGN §4.1: centre tap reveals header + sheet).
   Contents/search/go-to have no place in the spec's two-icon header: they go in a small row in the reader sheet (owner check).
 - Next session should know: `ReaderHarness` now runs a GoRouter ('/' shows `home`).
+
+## 2026-12-14 · T312 Reader sheet: themes and typography, persisted per book
+- Did: `reader_sheet.dart` `ReaderSheet` (VISUAL_SPEC §5.6): row 1 sun/moon (toggles the user's light/dark theme) · font row
+  (each name in its own font, selected scrolled into view) · size slider (7 steps 14–30, accent track + thumb, dim ticks, relays
+  out on release only); row 2 line spacing 1.4/1.6/1.9 and margins 16/28/44 (segmented, 40 high, r12, text α0.12). Then the
+  theme row (6 swatches; picking sets the light or dark slot), Scroll/Pages, and an actions slot (contents, search, go-to).
+  PDFs show Fit width / Fit page instead of typography. `ReaderBody`: centre tap shows header + sheet (DESIGN §4.1), `A`
+  hides/shows the sheet. Desktop: the reflowable text is a centred 680 pt column (`ReaderPrefsStyle.marginAt/userCssAt`; part
+  of the signature and the user CSS).
+- Verified: `reader_sheet_test.dart` (sheet toggling; font/line spacing/margins/theme relay out with the new CSS; mode switch
+  doesn't relayout; prefs survive reopen; a new book gets the last used prefs; slider relays out once on release; PDF fit);
+  goldens `reader_sheet_ink.png` / `reader_sheet_paper.png` checked by eye; `reader_style_test` column margins;
+  `integration_test/open_book_test.dart -d windows`: OpenDyslexic 26/1.9 changes the signature and the page count, screenshots
+  checked (Literata column centred; OpenDyslexic heading justified by the publisher CSS).
+- Decisions (owner check): the sheet adds a theme row, the mode switch and a contents/search/go-to row below the spec's two rows —
+  the spec's two-icon header leaves no other place for them. The integration test now uses a temp app-support dir (it was
+  writing to the real database).
+- Next session should know: F-RDR-03 waits for T317 to prove margins and theme on real pages too.

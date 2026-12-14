@@ -5,10 +5,12 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:boooookkkss/features/reader/page_tiles.dart';
+import 'package:boooookkkss/features/reader/reader_controller.dart';
 import 'package:boooookkkss/features/reader/reader_providers.dart';
 import 'package:boooookkkss/features/reader/reader_screen.dart';
 import 'package:flutter/rendering.dart';
 import 'package:boooookkkss/main.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
@@ -20,9 +22,11 @@ void main() {
     (tester) async {
       final fixture =
           '${Directory.current.parent.path}/fixtures/alice-in-wonderland.epub';
+      final support = Directory.systemTemp.createTempSync('bk_open_');
       await tester.pumpWidget(
         BoooookkkssApp(
           overrides: [
+            appSupportDirProvider.overrideWith((ref) async => support.path),
             pickBookFileProvider.overrideWithValue(() async => fixture),
           ],
         ),
@@ -33,7 +37,31 @@ void main() {
       await _settle(tester);
       expect(find.byType(PageTiles), findsWidgets);
       final shot = Platform.environment['BK_SCREENSHOT'];
-      if (shot != null) await _screenshot(tester, shot);
+      if (shot != null) await _screenshot(tester, '$shot-1.png');
+
+      // Reader settings change the rendering (T312): a bigger size in another font needs more pages.
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ReaderScreen)),
+      );
+      final bookId = tester
+          .widget<ReaderScreen>(find.byType(ReaderScreen))
+          .bookId;
+      final controller = container.read(
+        readerControllerProvider(bookId).notifier,
+      );
+      final before = container.read(readerControllerProvider(bookId)).value!;
+      await controller.setPrefs(
+        before.prefs.copyWith(
+          fontId: 'open-dyslexic',
+          sizePt: 26,
+          lineHeight: 1.9,
+        ),
+      );
+      await _settle(tester);
+      final after = container.read(readerControllerProvider(bookId)).value!;
+      expect(after.layout!.signature, isNot(before.layout!.signature));
+      expect(after.layout!.pageCount, greaterThan(before.layout!.pageCount));
+      if (shot != null) await _screenshot(tester, '$shot-2.png');
     },
     skip: !Platform.isWindows, // T317 covers Android with bundled fixtures
   );

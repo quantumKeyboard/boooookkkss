@@ -108,8 +108,8 @@ String readerSignature(ReaderPrefs prefs, Size viewport) => layoutSignature(
   width: viewport.width,
   height: viewport.height,
   lineSpacing: prefs.lineHeight,
-  margins: prefs.marginPt,
-  themeCss: prefs.userCss,
+  margins: prefs.marginAt(viewport.width),
+  themeCss: prefs.userCssAt(viewport.width),
 );
 
 final readerControllerProvider = AsyncNotifierProvider.autoDispose
@@ -187,7 +187,7 @@ class ReaderController extends AsyncNotifier<ReaderState> {
           pageWidthPt: viewport.width,
           pageHeightPt: viewport.height,
           fontSizePt: prefs.sizePt,
-          userCss: prefs.userCss,
+          userCss: prefs.userCssAt(viewport.width),
         ),
       );
       final starts = [

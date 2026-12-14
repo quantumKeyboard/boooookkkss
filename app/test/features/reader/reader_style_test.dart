@@ -19,4 +19,12 @@ void main() {
     expect(css, contains('"Lora"'));
     expect(css, contains('font-size: 17pt'));
   });
+
+  test('wide pages centre a 680 pt column; narrow ones keep the margin', () {
+    const prefs = ReaderPrefs.defaults; // 28 pt margins
+    expect(prefs.marginAt(400), 28);
+    expect(prefs.marginAt(736), 28);
+    expect(prefs.marginAt(1280), 300);
+    expect(prefs.userCssAt(1280), contains('margin: 0 300pt'));
+  });
 }

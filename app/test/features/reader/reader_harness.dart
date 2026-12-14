@@ -13,10 +13,11 @@ import 'fakes.dart';
 
 /// A reader screen over [doc] with an in-memory database, at a given size in logical pixels.
 final class ReaderHarness {
-  ReaderHarness(this.doc, {AppDatabase? db})
+  ReaderHarness(this.doc, {AppDatabase? db, this.hash = 'h'})
     : db = db ?? AppDatabase.inMemory();
 
   final FakeBookDocument doc;
+  final String hash;
   final AppDatabase db;
   late final String bookId;
   late final ProviderContainer container;
@@ -34,7 +35,7 @@ final class ReaderHarness {
     addTearDown(tester.view.reset);
     await tester.runAsync(() async {
       final book = await db.books.ensureOpened(
-        partialHash: 'h',
+        partialHash: hash,
         format: doc.format,
         localPath: '/fake',
         sizeBytes: 1,

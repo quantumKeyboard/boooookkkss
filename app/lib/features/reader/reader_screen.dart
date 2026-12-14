@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +10,7 @@ import 'package:reader_ffi/reader_ffi.dart';
 
 import 'reader_controller.dart';
 import 'reader_header.dart';
+import 'reader_sheet.dart';
 import 'reader_providers.dart';
 import 'reader_style.dart';
 import 'scroll_reader_view.dart';
@@ -98,6 +101,20 @@ class ReaderBody extends ConsumerStatefulWidget {
 class _ReaderBodyState extends ConsumerState<ReaderBody> {
   final _view = GlobalKey();
 
+  /// `A` hides the sheet while the header stays; showing the chrome again brings it back.
+  var _sheetHidden = false;
+
+  /// Contents, search and go-to (T315, T316) add themselves here.
+  List<ReaderSheetAction> get _sheetActions => const [];
+
+  @override
+  void didUpdateWidget(ReaderBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.state.chromeVisible && !oldWidget.state.chromeVisible) {
+      _sheetHidden = false;
+    }
+  }
+
   ReaderController get _controller =>
       ref.read(readerControllerProvider(widget.bookId).notifier);
 
@@ -147,6 +164,7 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
     final state = widget.state;
     final theme = state.prefs.theme;
     final fade = motionDuration(context, BkMotion.fast);
+    final sheetVisible = state.chromeVisible && !_sheetHidden;
     return Focus(
       autofocus: true,
       onKeyEvent: _onKey,
@@ -196,8 +214,34 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
                 child: ReaderHeader(
                   title: state.book.title ?? state.info.title ?? 'Untitled',
                   theme: theme,
-                  onSettings: _controller.toggleChrome,
+                  onSettings: () =>
+                      setState(() => _sheetHidden = !_sheetHidden),
                   onClose: _close,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              ignoring: !sheetVisible,
+              child: AnimatedOpacity(
+                key: const Key('reader.sheet'),
+                opacity: sheetVisible ? 1 : 0,
+                duration: fade,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 640),
+                    child: ReaderSheet(
+                      prefs: state.prefs,
+                      reflowable: state.info.reflowable,
+                      bottomInset: MediaQuery.paddingOf(context).bottom,
+                      onChanged: (p) => unawaited(_controller.setPrefs(p)),
+                      actions: _sheetActions,
+                    ),
+                  ),
                 ),
               ),
             ),
