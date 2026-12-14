@@ -1231,3 +1231,14 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   green (same id) → delete; Copy → clipboard "hello world"); `verify.sh --changed` OK.
 - Decisions: the toolbar wraps to two rows on narrow screens (one row overflowed 400 dp with Delete).
 - Next session should know: the Note button is wired in T507 (`_editNote` in reader_screen.dart).
+
+## 2026-12-15 · T507 Reader: notes
+- Did: `note_sheet.dart` (`NoteSheet`: the quote with a dim bar, a 3–8 line field, Cancel/Save; Save pops the text, an
+  empty string clears). ReaderBody `_editNote`: on a selection → a yellow `note`; on an existing highlight → `setNote`
+  (blank → back to a highlight). The toolbar shows an existing note's text above its buttons and says "Edit note".
+- Verified: notes widget test (add → stored as note with quote "world" + marker → reopen on the same DB → still painted →
+  edit → clear → plain highlight → Cancel changes nothing); `verify.sh --changed` OK.
+- Also: commit b79f470 fixed T506's shift-click test (the toolbar, now under a selection near the top, took the click).
+  T506 had been committed with that test red; from here on the close-out checks verify's exit status.
+- Next session should know: F-ANN-01 ("both survive reopen") is covered by widget tests; flipped after T515's
+  integration test on the real engine.
