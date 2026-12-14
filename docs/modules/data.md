@@ -1,6 +1,6 @@
 # Module: data
 
-**Status:** FINAL for Phase 3 (repos of later phases are added in their phases) · **Path:** `packages/data/` ·
+**Status:** FINAL for Phases 3–4 (repos of later phases are added in their phases) · **Path:** `packages/data/` ·
 **Depends on:** domain, drift (SQLite comes from `sqlite3` 3.x build hooks, so the package stays pure Dart; no
 `drift_flutter`), `uuid`
 
@@ -54,6 +54,54 @@ abstract interface class LayoutCacheRepo {          // device-local, never synce
 abstract interface class OpSink { Future<void> append(String table, String rowId, Map<String, Object?> row); }
 final class NoOpSink implements OpSink { const NoOpSink(); ... }
 ```
+
+## Phase 4 additions (FINAL): schema version 2
+Migration v1 → v2 (a drift step, `schema_v2` test generated):
+- new device-local table `watched_roots(id TEXT PK, kind TEXT, path TEXT, uri TEXT NULL, displayName TEXT, addedAt INT)`;
+- `book_files` gains `rootId TEXT NULL` (which root the file came from; null for picker-opened books) and
+  `mtimeMs INT NULL`;
+- the `shelves` table stays empty: shelves are derived by query (`watchShelves`), so they cannot go stale.
+```dart
+// AppDatabase gains:  LibraryRepo get library;  CollectionsRepo get collections;  TagsRepo get tags;
+
+abstract interface class LibraryRepo {
+  // roots (device-local)
+  Future<WatchedRoot> addRoot({required RootKind kind, required String path, String? uri, required String displayName});
+  Future<void> removeRoot(String rootId);             // marks the root's files presence=cloud; deletes no book row
+  Stream<List<WatchedRoot>> watchRoots();
+  Future<List<WatchedRoot>> roots();
+
+  // indexing
+  /// Every book_files row of the root, for the diff: (bookId, partialHash, localPath, sizeBytes, mtimeMs, presence, hasCover).
+  Future<List<IndexedFile>> filesOfRoot(String rootId);
+  /// Upsert by partialHash (new → UUIDv7 id, addedAt now). Updates shelfPath, cover, colour, metadata and the
+  /// device-local file row (localPath, size, mtime, rootId, presence local). A non-null title/author overwrites only
+  /// when the stored one is null (the owner may edit titles later). Returns the book (existing id on a move).
+  Future<Book> upsertIndexed(IndexedBook b);
+  Future<void> markGone(Iterable<String> bookIds);    // presence = cloud
+  Future<void> touchFile({required String bookId, required String localPath, required String? shelfPath,
+                          required int sizeBytes, required int mtimeMs, required String rootId});   // a move: no re-open
+
+  // reading the library
+  Stream<List<LibraryEntry>> watchEntries();          // every non-deleted book with progress, presence, tag/collection ids
+  Stream<List<ShelfCount>> watchShelves();            // (ShelfKey, bookCount) of books whose file is present or not
+}
+
+abstract interface class CollectionsRepo {
+  Future<Collection> create(String name);  Future<void> rename(String id, String name);  Future<void> delete(String id);
+  Future<void> add(String collectionId, String bookId);  Future<void> remove(String collectionId, String bookId);
+  Stream<List<Collection>> watchAll();                // by name
+}
+abstract interface class TagsRepo {
+  Future<Tag> create(String name);                    // existing name (case-insensitive) → that tag
+  Future<void> delete(String id);
+  Future<void> attach(String tagId, String bookId);  Future<void> detach(String tagId, String bookId);
+  Stream<List<Tag>> watchAll();
+}
+```
+Deletes of collections, tags and their links are tombstones (`deleted = 1`), as DESIGN §9.3 requires; reads skip them.
+`BooksRepo.ensureOpened` keeps its contract (picker-opened books); it now also sets `rootId = null` only when the book
+has no file row yet, so opening a root's book by picker never detaches it.
 
 ## Rules
 - Schema = DESIGN §11, every table, version 1. Synced tables carry `id`, `hlc`, `deleted`, `deviceId`. Until Phase 8

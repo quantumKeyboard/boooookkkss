@@ -6,6 +6,10 @@ Use these words exactly. If a new concept appears, add it here in the same commi
 |---|---|
 | **Book** | One file in the library, identified by its **partial hash**. |
 | **Partial hash** | `sha256(size ‖ first 64 KB ‖ last 64 KB)` of the file. Book identity across devices and folders. |
+| **Watched root** | A folder the user added to the library (device-local). On Android it is a SAF tree grant, mirrored into app storage. |
+| **Mirror** | Android only: the app-private copy of a watched root's files; the indexer scans it and books open from it. |
+| **Cover** | A book's JPEG thumbnail file (≤ 400 × 600) in the covers directory, named by partial hash (ADR 0012). |
+| **Dominant colour** | The cover's main colour (ARGB), used for the book detail hero. |
 | **Shelf** | A folder (any depth) under a watched root. Shown flat. Derived from disk, device-local. |
 | **Shelf path** | Folder path relative to the watched root, e.g. `Fiction/Classics`. Synced with the book. |
 | **Collection** | A user-curated group of books spanning shelves. Synced. |
