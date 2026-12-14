@@ -1266,3 +1266,18 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   row (now 4 actions) overflowed 400 dp: it is a `Wrap` (spaceAround) that wraps on narrow screens.
 - Verified: 2 bookmark tests (sheet add → stored point (1,100) + mark on page 5 only + label flips → remove; Ctrl+D twice);
   reader + annotation tests 75 pass; `verify.sh --changed` OK.
+
+## 2026-12-15 · T510 Notes & highlights sheet: lists that jump
+- Did: `annotations_sheet.dart` (`AnnotationsSheet`: chips All · Highlights · Notes · Bookmarks; rows in reading order with
+  a 3 dp bar in the highlight colour (bookmarks dim), the quote, the note in italics, "Bookmark · <location> · text not
+  found"; empty state; an optional `footer` for export), `location.dart` (`locationLabel`: last outline entry at or before
+  the anchor; PDFs add "p. N"; no outline → "Part N"), `chromeSheetTheme` (the chrome tokens as a ReaderTheme for sheets
+  outside the reader). Reader sheet action **Notes** → the sheet → `goTo(range.start)`. Book detail: **Notes ›** and
+  **Highlights ›** are live (`showBookAnnotations`, outline via `bookOutlineProvider`, which opens the book briefly); a pick
+  sets `readerStartProvider(bookId)` (read once by `ReaderController.build` instead of the saved position) and opens the
+  reader.
+- Verified: location tests; sheet tests (rows, order, labels, chips, tap jumps to (1,230); empty state); detail test
+  (Highlights → sheet with the outline label → pick → reader with the start override); goldens regenerated (only the
+  two labels changed, checked on the isolated diff); `verify.sh --changed` OK.
+- Decisions: the start override replaces the saved position for that open (like a TOC jump; scrolling saves it).
+- Next session should know: chips scroll horizontally on narrow screens (tests use `ensureVisible`).

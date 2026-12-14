@@ -3,7 +3,7 @@ id: 510
 title: "Notes & highlights sheet: lists that jump"
 phase: 5
 type: feature
-status: todo
+status: done
 labels: [app, reader, annotations]
 milestone: M5
 blocked_by: [507, 509]
@@ -21,9 +21,9 @@ One sheet lists the book's highlights, notes and bookmarks (filter chips); a tap
 - app/lib/features/detail/book_detail_screen.dart
 
 ## Tasks
-- [ ] Sheet with chips All · Highlights · Notes · Bookmarks, reading order, quote + note + location label (outline entry; PDF page).
-- [ ] Tap → `goTo(range.start)` and the sheet closes; from book detail it opens the reader there.
-- [ ] Widget tests: list contents per chip; tap jumps (controller position).
+- [x] Sheet with chips All · Highlights · Notes · Bookmarks, reading order, quote + note + location label (outline entry; PDF page).
+- [x] Tap → `goTo(range.start)` and the sheet closes; from book detail it opens the reader there.
+- [x] Widget tests: list contents per chip; tap jumps (controller position).
 
 ## Acceptance
 - Widget tests pass.
