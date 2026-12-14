@@ -8,6 +8,7 @@ import 'package:boooookkkss/dev/engine_probe.dart';
 import 'package:boooookkkss/dev/engine_probe_screen.dart';
 import 'package:boooookkkss/main.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,10 +41,10 @@ Future<ProbedPage> _openThroughApp(WidgetTester tester, String fixture) async {
   addTearDown(controller.shutdown);
 
   await tester.pumpWidget(const BoooookkkssApp());
+  await tester.pump();
   unawaited(
-    tester
-        .state<NavigatorState>(find.byType(Navigator))
-        .pushNamed(engineProbeRoute, arguments: controller),
+    GoRouter.of(tester.element(find.byType(HomeScreen)))
+        .push<void>(engineProbeRoute, extra: controller),
   );
   await _pumpUntil(tester, find.text(fixture));
   await tester.tap(find.text(fixture));

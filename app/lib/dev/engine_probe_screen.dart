@@ -8,12 +8,11 @@ import 'engine_probe.dart';
 /// Route name of the probe; registered in debug and profile builds only.
 const engineProbeRoute = '/dev/engine-probe';
 
-/// Builds the probe for [engineProbeRoute]. An [EngineProbeController] passed as the route's
-/// arguments is used (and left for its owner to shut down); otherwise the screen makes its own.
-Widget buildEngineProbeRoute(BuildContext context) {
-  final controller = ModalRoute.of(context)?.settings.arguments;
+/// Builds the probe for [engineProbeRoute]. An [EngineProbeController] passed as the route's `extra`
+/// is used (and left for its owner to shut down); otherwise the screen makes its own.
+Widget buildEngineProbeRoute(BuildContext context, Object? extra) {
   return _FixtureLoader(
-    controller: controller is EngineProbeController ? controller : null,
+    controller: extra is EngineProbeController ? extra : null,
   );
 }
 

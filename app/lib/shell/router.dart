@@ -1,0 +1,70 @@
+import 'package:flutter/foundation.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../dev/engine_probe_screen.dart';
+import '../features/home/home_screen.dart';
+import '../features/library/library_screen.dart';
+import '../features/search/search_screen.dart';
+import '../features/settings/settings_screen.dart';
+import '../features/stats/stats_screen.dart';
+import '../features/vault/vault_screen.dart';
+import 'destinations.dart';
+import 'shell_scaffold.dart';
+
+/// Switching tabs is a 120 ms fade (VISUAL_SPEC §5.11); none under "reduce motion".
+Page<void> _fade(GoRouterState state, Widget child) =>
+    CustomTransitionPage<void>(
+      key: state.pageKey,
+      child: child,
+      transitionDuration: const Duration(milliseconds: 120),
+      reverseTransitionDuration: const Duration(milliseconds: 120),
+      transitionsBuilder: (context, animation, secondary, child) =>
+          MediaQuery.maybeDisableAnimationsOf(context) ?? false
+          ? child
+          : FadeTransition(opacity: animation, child: child),
+    );
+
+/// The app's routes: the four tabs plus Search and Settings inside the adaptive shell, and (outside
+/// release builds) the dev engine probe full-screen above it.
+GoRouter createRouter({String initialLocation = '/'}) => GoRouter(
+  initialLocation: initialLocation,
+  routes: [
+    ShellRoute(
+      builder: (context, state, child) =>
+          ShellScaffold(location: state.uri.path, child: child),
+      routes: [
+        GoRoute(
+          path: AppDestination.home.path,
+          pageBuilder: (c, s) => _fade(s, const HomeScreen()),
+        ),
+        GoRoute(
+          path: AppDestination.library.path,
+          pageBuilder: (c, s) => _fade(s, const LibraryScreen()),
+        ),
+        GoRoute(
+          path: AppDestination.vault.path,
+          pageBuilder: (c, s) => _fade(s, const VaultScreen()),
+        ),
+        GoRoute(
+          path: AppDestination.stats.path,
+          pageBuilder: (c, s) => _fade(s, const StatsScreen()),
+        ),
+        GoRoute(
+          path: AppRoutes.search,
+          pageBuilder: (c, s) => _fade(s, const SearchScreen()),
+        ),
+        GoRoute(
+          path: AppRoutes.settings,
+          pageBuilder: (c, s) => _fade(s, const SettingsScreen()),
+        ),
+      ],
+    ),
+    if (!kReleaseMode)
+      GoRoute(
+        path: engineProbeRoute,
+        builder: (context, state) =>
+            buildEngineProbeRoute(context, state.extra),
+      ),
+  ],
+);

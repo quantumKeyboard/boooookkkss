@@ -586,3 +586,25 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Next session should know: hover highlights only appear in Flutter's "traditional" focus mode; in widget tests set
   `debugDefaultTargetPlatformOverride = TargetPlatform.windows` (see side_nav_test). The tab bar's bottom 12 dp safe-area gap and
   the pill's placement are the shell's job (T206). No ESC/Ctrl K handling lives in `SideNav`; the shell does shortcuts.
+
+## 2026-12-14 · T206 Adaptive app shell
+- Did: `app/lib/shell/` — `FormFactor` + `formFactorFor(platform, width)` (Windows always desktop; Android desktop from 840 dp) exposed as
+  `formFactorProvider`, overridden by `FormFactorScope` (in `MaterialApp.router`'s builder); `AppDestination` enum; go_router
+  `createRouter()` with a `ShellRoute` (Home, Library, Vault, Stats, Search, Settings, 120 ms fade) and the dev probe at
+  `/dev/engine-probe` (non-release); `ShellScaffold` (phone: pill + `FloatingTabBar`+search; desktop: `SideNav` with the real logo
+  asset + pill at the bottom of the content, min(560, content−64) wide, 24 above the edge); placeholder screens under
+  `lib/features/*` with the §5.1 top bar; fake `continueReadingProvider` (null hides the pill). `BoooookkkssApp` now takes
+  `overrides` and `initialLocation`.
+- Verified: `verify.sh --changed` green; app tests incl. `test/shell/*` (every destination reachable on phone and desktop,
+  pill hidden, 172/88 bottom inset, sidebar fixed 248 in a 700 dp window, 900 dp Android = desktop layout); goldens
+  `test/shell/goldens/shell_phone.png` (412×915) and `shell_desktop.png` (1440×900) looked at by eye against VISUAL_SPEC §5.11;
+  `flutter test integration_test/engine_probe_test.dart -d windows` 2/2. The dependent-package font path now works in `app/` tests.
+- Dependencies (owner approved in chat): `go_router ^18.2.0` (publisher flutter.dev, flutter/packages repo) and
+  `flutter_riverpod ^3.5.0` (rrousselGit/riverpod; riverpod.dev publishes `flutter pub add flutter_riverpod`).
+- Decisions: Search and Settings are routes inside the shell (bars stay; no tab highlighted: `selectedIndex` −1). The shell reports the
+  space under the content as `MediaQuery.padding.bottom` (172 with the pill, 88 without, plus the system inset) so screens pad scroll
+  views with it. The Home placeholder carries the dev "Engine probe" link; the probe is opened with `context.push(engineProbeRoute,
+  extra: controller)` (T106's tests updated). The pill's tap is a no-op until the reader exists (Phase 3). Riverpod 3 needs
+  `package:flutter_riverpod/misc.dart` for `Override`; overrides cannot change length between builds.
+- Next session should know: F-DS-04 stays `passes: false` — its last step is the owner's check at M2. T207 (icon + splash) is next;
+  then T299 (milestone). `app/pubspec.yaml` now bundles `assets/brand/`.

@@ -1,51 +1,56 @@
-import 'package:flutter/foundation.dart';
+import 'package:design_system/design_system.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'dev/engine_probe_screen.dart';
+import 'shell/form_factor.dart';
+import 'shell/router.dart';
+
+export 'features/home/home_screen.dart' show HomeScreen;
 
 void main() {
   runApp(const BoooookkkssApp());
 }
 
-/// Placeholder root widget; the real shell arrives in ticket 206.
-class BoooookkkssApp extends StatelessWidget {
-  const BoooookkkssApp({super.key});
+/// The app: dark chrome theme, the adaptive shell and its routes.
+class BoooookkkssApp extends StatefulWidget {
+  const BoooookkkssApp({
+    super.key,
+    this.overrides = const [],
+    this.initialLocation = '/',
+  });
 
-  /// The dev-only link to the engine probe on the placeholder home (not in release builds).
-  static const engineProbeButtonKey = Key('home.engineProbe');
+  /// Riverpod overrides (tests).
+  final List<Override> overrides;
+  final String initialLocation;
+
+  @override
+  State<BoooookkkssApp> createState() => _BoooookkkssAppState();
+}
+
+class _BoooookkkssAppState extends State<BoooookkkssApp> {
+  late final GoRouter _router = createRouter(
+    initialLocation: widget.initialLocation,
+  );
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'boooookkkss',
-      home: const _PlaceholderHome(),
-      routes: {
-        // Dev-only tools, never in release builds.
-        if (!kReleaseMode) engineProbeRoute: buildEngineProbeRoute,
-      },
+    return ProviderScope(
+      overrides: widget.overrides,
+      child: MaterialApp.router(
+        title: 'boooookkkss',
+        debugShowCheckedModeBanner: false,
+        theme: BkTheme.dark(),
+        routerConfig: _router,
+        builder: (context, child) => FormFactorScope(child: child!),
+      ),
     );
   }
-}
-
-class _PlaceholderHome extends StatelessWidget {
-  const _PlaceholderHome();
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text('boooookkkss'),
-          if (!kReleaseMode)
-            TextButton(
-              key: BoooookkkssApp.engineProbeButtonKey,
-              onPressed: () =>
-                  Navigator.of(context).pushNamed(engineProbeRoute),
-              child: const Text('Engine probe (dev)'),
-            ),
-        ],
-      ),
-    ),
-  );
 }

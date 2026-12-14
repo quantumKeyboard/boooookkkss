@@ -4,8 +4,10 @@ import 'dart:ui' as ui;
 import 'package:boooookkkss/dev/engine_probe.dart';
 import 'package:boooookkkss/dev/engine_probe_screen.dart';
 import 'package:boooookkkss/main.dart';
+import 'package:boooookkkss/shell/router.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader_ffi/reader_ffi.dart';
 
@@ -159,16 +161,17 @@ void main() {
   testWidgets('the probe route is registered outside release builds', (
     tester,
   ) async {
-    await tester.pumpWidget(const BoooookkkssApp());
-    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
-    expect(app.routes, contains(engineProbeRoute));
+    final paths = createRouter().configuration.routes.whereType<GoRoute>().map(
+      (r) => r.path,
+    );
+    expect(paths, contains(engineProbeRoute));
   });
 
   testWidgets('outside release builds the home screen links to the probe', (
     tester,
   ) async {
     await tester.pumpWidget(const BoooookkkssApp());
-    await tester.tap(find.byKey(BoooookkkssApp.engineProbeButtonKey));
+    await tester.tap(find.byKey(HomeScreen.engineProbeButtonKey));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(EngineProbeScreen), findsOneWidget);
