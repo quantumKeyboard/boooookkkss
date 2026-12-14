@@ -1,8 +1,6 @@
-import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../dev/engine_probe_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/reader/reader_screen.dart';
@@ -26,8 +24,8 @@ Page<void> _fade(GoRouterState state, Widget child) =>
           : FadeTransition(opacity: animation, child: child),
     );
 
-/// The app's routes: the four tabs plus Search and Settings inside the adaptive shell; the reader and
-/// (outside release builds) the dev engine probe full-screen above it.
+/// The app's routes: the four tabs plus Search and Settings inside the adaptive shell; the reader
+/// full-screen above it.
 GoRouter createRouter({String initialLocation = '/'}) => GoRouter(
   initialLocation: initialLocation,
   routes: [
@@ -66,11 +64,5 @@ GoRouter createRouter({String initialLocation = '/'}) => GoRouter(
       builder: (context, state) =>
           ReaderScreen(bookId: state.pathParameters['bookId']!),
     ),
-    if (!kReleaseMode)
-      GoRoute(
-        path: engineProbeRoute,
-        builder: (context, state) =>
-            buildEngineProbeRoute(context, state.extra),
-      ),
   ],
 );

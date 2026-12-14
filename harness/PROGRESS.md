@@ -919,3 +919,14 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   16 ms, a 395 ms spike); the emulator draws through a GLES translator, so the S25+ is the real check.
 - Next session should know: profile runs that end inside the reader must close it first (`closeReader`). Otherwise the
   dispose-time position save races the database closing at teardown.
+
+## 2026-12-14 · T318 Delete the dev engine probe
+- Did: deleted app/lib/dev/ (engine_probe, engine_probe_screen), its route and the Home "Engine probe (dev)" link,
+  app/assets/dev_fixtures/ (copies of fixtures/alice-in-wonderland.epub and text-outline.pdf, byte-identical; the
+  repo fixtures stay) with its pubspec entry, app/test/dev/, and integration_test/engine_probe_test.dart.
+  `reader_theme_css_test` used the probe's fixture locator; it now takes its EPUB from `support/books.dart` (P&P on the
+  desktop, the generated book on Android), so it runs on the emulator as well.
+- Verified: `flutter analyze` clean; no reference to the probe in app/ (only historical notes in prompts.md and an applied
+  proposal). `verify.sh --full` failed only on the two shell goldens, whose isolated diff is exactly the removed link; they
+  were regenerated, and `flutter test` (73) passes. reader_theme_css_test passes on Windows and emulator-5554. The full
+  gate runs again in T399.

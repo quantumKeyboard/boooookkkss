@@ -32,6 +32,3 @@ flutter:
   uses-material-design: true
   assets:
     - assets/brand/
-    # Dev-only: fixtures for the engine probe on Android (lib/dev/engine_probe.dart). ~140 KB.
-    # Delete with lib/dev/ when the Phase 3 reader lands.
-    - assets/dev_fixtures/

@@ -1,15 +1,16 @@
-// T203: reader themes reach the pixels. Lays out a fixture EPUB through reader_ffi + libreader with the
+// T203: reader themes reach the pixels. Lays out a test EPUB (support/books.dart) through reader_ffi + libreader with the
 // design system's user CSS and checks the rendered page: background colour, text colour, margins.
 // Run: `flutter test integration_test/reader_theme_css_test.dart -d windows`.
+import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:boooookkkss/dev/engine_probe.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:reader_ffi/reader_ffi.dart';
 
+import 'support/books.dart';
 import 'support/harness.dart' show relaxRootFfiBudget;
 
 const _pageW = 400, _pageH = 600;
@@ -42,8 +43,7 @@ void main() {
 
   setUpAll(() async {
     engine = await ReaderEngine.start();
-    final paths = await locateProbeFixtures(searchRepo: true);
-    epub = paths.firstWhere((p) => p.endsWith('alice-in-wonderland.epub'));
+    epub = testBook(Directory.systemTemp.createTempSync('bk_css_'), epub: true);
   });
   tearDownAll(() => engine.dispose());
 

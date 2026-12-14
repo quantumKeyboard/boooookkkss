@@ -3,7 +3,7 @@ id: 318
 title: "Delete the dev engine probe"
 phase: 3
 type: chore
-status: todo
+status: done
 labels: [app]
 milestone: M3
 blocked_by: [317]
@@ -21,8 +21,8 @@ The reader replaces the Phase 1 probe.
 - app/lib/shell/router.dart
 
 ## Tasks
-- [ ] Delete app/lib/dev/, its route and Home button, app/assets/dev_fixtures/ (+ pubspec entry), app/test/dev/, app/integration_test/engine_probe_test.dart.
-- [ ] Move anything the reader tests still need from them first.
+- [x] Delete app/lib/dev/, its route and Home button, app/assets/dev_fixtures/ (+ pubspec entry), app/test/dev/, app/integration_test/engine_probe_test.dart.
+- [x] Move anything the reader tests still need from them first.
 
 ## Acceptance
 - No reference to the probe remains; verify --full green.

@@ -1,11 +1,8 @@
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../dev/engine_probe_screen.dart';
 import '../../shell/placeholder_screen.dart';
 import '../reader/reader_providers.dart';
 import '../reader/reader_screen.dart';
@@ -15,8 +12,7 @@ import '../reader/supported_formats.dart';
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
-  /// The dev-only link to the engine probe (not in release builds).
-  static const engineProbeButtonKey = Key('home.engineProbe');
+  /// "Open a book…": the file picker.
   static const openBookButtonKey = Key('home.openBook');
 
   /// The recent-books entry of [bookId].
@@ -75,12 +71,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 key: HomeScreen.recentBookKey(book.id),
                 book: book,
                 onTap: () => openReader(context, book.id),
-              ),
-            if (!kReleaseMode)
-              TextButton(
-                key: HomeScreen.engineProbeButtonKey,
-                onPressed: () => context.push(engineProbeRoute),
-                child: const Text('Engine probe (dev)'),
               ),
           ],
         ),
