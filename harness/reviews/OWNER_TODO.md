@@ -22,7 +22,7 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 - [ ] Same on the S25+ (USB debugging): `cd app && flutter run -d <device-id>`. When it shows page 1 of the EPUB and
       the PDF, flip `F-ENG-05` `passes` to true (its only unverified step) and commit.
 - [x] Proposals 108 and 110 approved and applied (2026-12-14).
-- [ ] Decide TXT support before Phase 3 persists anchors (the Phase 3 prompt asks you): the chapter-text reference layout costs 8.6–12.7 s per
+- [x] (2026-12-14: TXT dropped, ADR 0011) Decide TXT support before Phase 3 persists anchors (the Phase 3 prompt asks you): the chapter-text reference layout costs 8.6–12.7 s per
       `.txt` chapter (ADR 0009). Either change the reference layout or drop TXT (DESIGN §3 says "to verify").
 - [ ] Reopen if you disagree: proposal 109 was applied by the session (`BookDocument.outline({required String bookId})`
       in the FINAL `docs/modules/reader_ffi.md`), as its recommended option.

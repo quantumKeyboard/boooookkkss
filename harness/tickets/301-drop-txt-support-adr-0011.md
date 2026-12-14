@@ -3,7 +3,7 @@ id: 301
 title: "Drop TXT support (ADR 0011)"
 phase: 3
 type: chore
-status: todo
+status: in-progress
 labels: [reader, docs]
 milestone: M3
 blocked_by: []

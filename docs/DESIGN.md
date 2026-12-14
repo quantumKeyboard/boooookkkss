@@ -48,7 +48,8 @@ Handled by MuPDF. Confirm each against the pinned MuPDF version in Phase 1 and r
 |---|---|---|
 | Fixed | PDF, XPS, CBZ, images | pages as authored |
 | Reflowable | EPUB, MOBI (DRM-free), FB2 | MuPDF lays out with our size/font/CSS |
-| To verify | TXT, Markdown, Office docs | depends on MuPDF version; not promised |
+| To verify | Markdown, Office docs | depends on MuPDF version; not promised |
+| Not supported | TXT | dropped (ADR 0011): its chapter text costs seconds per chapter |
 
 ---
 

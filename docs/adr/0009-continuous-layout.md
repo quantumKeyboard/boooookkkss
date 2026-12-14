@@ -95,7 +95,7 @@ What the numbers say:
 - `lr_layout` keeps taking a viewport-sized page, so no API change is needed. The FINAL `libreader.h` comment on
   `page_height_pt` still says "use a very large value for tall page continuous mode". Correct it at the next allowed
   contract edit; it was not edited here.
-- **Follow-up (not decided here):** the chapter-text reference layout (`lr_text.c`, `LR_REF_PAGE_W/H = 100000`) is
+- **Follow-up, closed by ADR 0011 (TXT dropped, reference layout unchanged):** the chapter-text reference layout (`lr_text.c`, `LR_REF_PAGE_W/H = 100000`) is
   itself a tall page. On TXT, `lr_chapter_length` took 8.6–12.7 s; on ONE and the EPUB it took about 0.33 s. This is
   the giant-block path in item 6, so it matters only if TXT (DESIGN §3: "to verify") ships. Chapter offsets are
   defined by the reference layout, so any fix changes offsets. Do it before Phase 3 persists anchors, or drop TXT.
