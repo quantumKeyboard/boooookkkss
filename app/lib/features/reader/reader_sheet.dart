@@ -185,12 +185,16 @@ class _ReaderSheetState extends State<ReaderSheet> {
             ),
             if (widget.actions.isNotEmpty) ...[
               const SizedBox(height: BkSpacing.s8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  for (final a in widget.actions)
-                    _TextAction(theme: theme, action: a),
-                ],
+              // Wraps to a second line on narrow screens.
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceAround,
+                  children: [
+                    for (final a in widget.actions)
+                      _TextAction(theme: theme, action: a),
+                  ],
+                ),
               ),
             ],
           ],

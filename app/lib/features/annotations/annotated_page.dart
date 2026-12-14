@@ -177,6 +177,17 @@ class _AnnotatedPageState extends ConsumerState<AnnotatedPage>
     super.dispose();
   }
 
+  /// Whether [at] falls on this page: between its first and last glyph of the same chapter.
+  static bool _onPage(d.PageText text, d.Anchor at) {
+    int? first, last;
+    for (final g in text.glyphs) {
+      if (g.chapter != at.chapter) continue;
+      first ??= g.offset;
+      last = g.offset;
+    }
+    return first != null && at.offset >= first && at.offset <= last!;
+  }
+
   void _load() {
     if (identical(_source, widget.text) && _page == widget.page) return;
     _source = widget.text;
@@ -216,10 +227,14 @@ class _AnnotatedPageState extends ConsumerState<AnnotatedPage>
     final ranges = annotations.where(
       (a) => a.kind != d.AnnotationKind.bookmark,
     );
-    if (ranges.isEmpty && selected == null) return widget.child;
+    final bookmarks = annotations.where(
+      (a) => a.kind == d.AnnotationKind.bookmark,
+    );
+    if (annotations.isEmpty && selected == null) return widget.child;
     _load();
     final text = _text;
     if (text == null) return widget.child;
+    final marked = bookmarks.any((b) => _onPage(text, b.range.start));
     final theme = widget.theme;
     final painted = <PaintedRange>[
       for (final a in ranges)
@@ -237,10 +252,25 @@ class _AnnotatedPageState extends ConsumerState<AnnotatedPage>
     final selectedRects = selected == null
         ? const <ui.Rect>[]
         : lineRects(glyphBoxesIn(text, selected.start, selected.end));
-    if (painted.isEmpty && selectedRects.isEmpty) return widget.child;
+    if (painted.isEmpty && selectedRects.isEmpty && !marked) {
+      return widget.child;
+    }
     return Stack(
       children: [
         widget.child,
+        if (marked)
+          Positioned(
+            top: 0,
+            right: BkSpacing.s8,
+            child: IgnorePointer(
+              child: Icon(
+                Icons.bookmark,
+                key: ValueKey('bookmark-mark-${widget.page}'),
+                size: 20,
+                color: theme.dim,
+              ),
+            ),
+          ),
         if (painted.isNotEmpty)
           Positioned.fill(
             child: IgnorePointer(

@@ -20,10 +20,8 @@ Future<TextRange> captureRange(
   final quoteEnd = s == e
       ? s + pointQuoteLength
       : (e - s > maxQuoteLength ? s + maxQuoteLength : e);
-  final to = ((sameChapter ? e : quoteEnd) + contextLength + 1).clamp(
-    s,
-    startLen,
-  );
+  final to = ((sameChapter && e > quoteEnd ? e : quoteEnd) + contextLength + 1)
+      .clamp(s, startLen);
   final window = await doc.chapterTextRange(start.chapter, from, to);
   final local = rangeWithContext(
     bookId: start.bookId,

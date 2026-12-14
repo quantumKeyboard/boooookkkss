@@ -201,8 +201,13 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
   /// `A` hides the sheet while the header stays; showing the chrome again brings it back.
   var _sheetHidden = false;
 
-  /// Contents, search and go-to.
+  /// Bookmark, contents, search and go-to.
   List<ReaderSheetAction> get _sheetActions => [
+    (
+      label: _hereBookmark == null ? 'Bookmark' : 'Remove bookmark',
+      key: const Key('sheet.bookmark'),
+      onTap: () => unawaited(_toggleBookmark()),
+    ),
     (label: 'Contents', key: const Key('sheet.contents'), onTap: _openToc),
     (label: 'Search', key: const Key('sheet.search'), onTap: _openSearch),
     (label: 'Go to', key: const Key('sheet.goto'), onTap: _openGoTo),
@@ -278,7 +283,51 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
     super.didUpdateWidget(oldWidget);
     if (widget.state.chromeVisible && !oldWidget.state.chromeVisible) {
       _sheetHidden = false;
+      unawaited(_refreshBookmark());
     }
+  }
+
+  /// The bookmark on the page at the top of the screen, if any (the sheet's Bookmark / Remove bookmark).
+  Annotation? _hereBookmark;
+
+  Future<Annotation?> _bookmarkOnScreen() async {
+    final db = ref.read(appDatabaseProvider).value;
+    final s = ref.read(readerControllerProvider(widget.bookId)).value;
+    final layout = s?.layout;
+    if (db == null || s == null || layout == null) return null;
+    final here = await layout.geometry.locate(s.position);
+    final marks = await db.annotations
+        .watchChapter(widget.bookId, s.position.chapter)
+        .first;
+    for (final b in marks) {
+      if (b.kind != AnnotationKind.bookmark) continue;
+      if ((await layout.geometry.locate(b.range.start)).page == here.page) {
+        return b;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _refreshBookmark() async {
+    final b = await _bookmarkOnScreen();
+    if (mounted && b?.id != _hereBookmark?.id) {
+      setState(() => _hereBookmark = b);
+    }
+  }
+
+  /// Adds a bookmark at the top of the screen, or removes the one on that page.
+  Future<void> _toggleBookmark() async {
+    final actions = _annotationActions;
+    if (actions == null) return;
+    final existing = await _bookmarkOnScreen();
+    if (existing != null) {
+      await actions.delete(existing);
+    } else {
+      final pos = ref.read(readerControllerProvider(widget.bookId)).value;
+      if (pos == null) return;
+      await actions.bookmark(pos.position);
+    }
+    await _refreshBookmark();
   }
 
   ReaderController get _controller =>
@@ -307,6 +356,10 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
     }
     if (ctrl && key == LogicalKeyboardKey.keyF) {
       unawaited(_openSearch());
+      return KeyEventResult.handled;
+    }
+    if (ctrl && key == LogicalKeyboardKey.keyD) {
+      unawaited(_toggleBookmark());
       return KeyEventResult.handled;
     }
     if (ctrl && key == LogicalKeyboardKey.keyG) {
