@@ -1,6 +1,10 @@
 # Proposal (from T317): `lr_doc_open` stops laying a reflowable book out at MuPDF's default size
 
-**Status:** PROPOSED 2026-12-14. Not blocking: T317 recorded the timings as they are.
+**Status:** APPROVED 2026-12-14 (owner took the default). To be implemented by a ticket written at the Phase 4 kickoff;
+that ticket may make the `libreader.h` comment edit below.
+
+**Also needed:** `lr_render_cover` and anything else that reads pages before the app's first `lr_layout` (the Phase 4
+library scan renders covers) must lay the document out on demand at the default size.
 
 ## The problem
 DESIGN §12 wants a cached-layout open under 400 ms. On P&P (609 KB EPUB) in profile builds it takes

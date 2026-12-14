@@ -959,3 +959,15 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   - F-ENG-05 on the S25+;
   - push `main`.
 - Next: Phase 4 (Library).
+
+## 2026-12-14 · Owner defaults after M3
+- The owner took the defaults for the open OWNER_TODO items:
+  - Proposal 317 is APPROVED. The Phase 4 kickoff writes its ticket, which may edit the `libreader.h` comment. Covers must
+    then lay the document out on demand.
+  - The reader sheet keeps its extra rows (themes, Scroll/Pages, Contents · Search · Go to).
+  - OpenDyslexic spacing is unchanged.
+  - Windows gets no splash.
+  - Proposal 109 stays applied.
+  - The probe-era M0/M1 look-at-a-book items are superseded by the M3 read.
+- Still open: F-ENG-05 on the S25+ (needs the device), and pushing `main`.
+- Phase 4 kickoff should know: write the proposal-317 ticket first; it touches the open path that library import uses.

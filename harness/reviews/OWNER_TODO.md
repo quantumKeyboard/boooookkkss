@@ -6,7 +6,7 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 - [ ] Push `main` to GitHub when you want (agents never push).
 - [x] Put the logo PNG (1024², SVG too if you have one) in `app/assets/brand/` before Phase 2 (tickets 201, 207).
 - [x] Send the design inspirations from the claude.ai chat "rust book reader" over Remote Control; they go into `docs/design/INSPIRATIONS.md`. (done 2026-12-13; no mockups will come)
-- [ ] Optional: in a fresh Git Bash, run `cd app && flutter run -d windows` and look at the placeholder window.
+- [x] (2026-12-14: owner took the defaults) superseded by the M3 read. Optional: in a fresh Git Bash, run `cd app && flutter run -d windows` and look at the placeholder window.
 
 ## Decided by the supervisor on your behalf (M0 checklist), reopen any you disagree with
 - ADR 0002 pin accepted: MuPDF 1.28.7, NDK 28.2, API 26, TOFU_CJK_EXT/EMOJI/HISTORIC font cut.
@@ -18,14 +18,14 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 - Android device checks before Phase 9 run on the emulator; the S25+ is needed only for the local-LLM recap tests (Phase 9).
 
 ## From M1 (2026-12-14, phase 1 closed in an interactive session; the loop is retired, see `prompts.md`)
-- [ ] Look at a book on the laptop: `cd app && flutter run -d windows`, tap **Engine probe (dev)**, tap each fixture.
+- [x] (2026-12-14: owner took the defaults) superseded by the M3 read. Look at a book on the laptop: `cd app && flutter run -d windows`, tap **Engine probe (dev)**, tap each fixture.
       (The probe was deleted in T318: use **Open a book…** in the reader instead; the M3 items below cover it.)
 - [ ] Same on the S25+ (USB debugging): `cd app && flutter run -d <device-id>`. When it shows page 1 of the EPUB and
       the PDF, flip `F-ENG-05` `passes` to true (its only unverified step) and commit.
 - [x] Proposals 108 and 110 approved and applied (2026-12-14).
 - [x] (2026-12-14: TXT dropped, ADR 0011) Decide TXT support before Phase 3 persists anchors (the Phase 3 prompt asks you): the chapter-text reference layout costs 8.6–12.7 s per
       `.txt` chapter (ADR 0009). Either change the reference layout or drop TXT (DESIGN §3 says "to verify").
-- [ ] Reopen if you disagree: proposal 109 was applied by the session (`BookDocument.outline({required String bookId})`
+- [x] (2026-12-14: owner took the defaults) kept as applied. Reopen if you disagree: proposal 109 was applied by the session (`BookDocument.outline({required String bookId})`
       in the FINAL `docs/modules/reader_ffi.md`), as its recommended option.
 - [ ] Push `main` when you're happy with it.
 
@@ -33,7 +33,7 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 - [x] Look at the component gallery: `cd packages/design_system/example && flutter run -d windows`; compare with `docs/design/VISUAL_SPEC.md` §3.
 - [x] Look at the shell on Windows (`cd app && flutter run -d windows`) and on Android (emulator or S25+); compare with §3.11, §3.12, §5.11.
 - [x] When accepted, flip `F-DS-04` `passes` to true (the session does it when you accept in the chat).
-- [ ] Windows has no splash beyond the native window (decision in T207). Say if you want one.
+- [x] (2026-12-14: owner took the defaults) no Windows splash. Windows has no splash beyond the native window (decision in T207). Say if you want one.
 - [ ] Push `main` when you want (agents never push).
 
 ## From M3 (2026-12-14, waiting for acceptance)
@@ -42,11 +42,11 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 - [ ] On the S25+: open a book. When page 1 of an EPUB and a PDF shows, F-ENG-05's last step is done: say so and the
       session flips it. Also watch scroll smoothness and open speed there. The emulator's GPU translation is no
       stand-in for a phone (it fails the 32 ms frame bound on P&P; the desktop passes with a 3–22 ms worst frame).
-- [ ] Decide `harness/proposals/317-open-without-default-layout.md`: it saves ~150 ms per open and would bring P&P's
+- [x] (2026-12-14: owner took the defaults) approved; implemented by a Phase 4 ticket. Decide `harness/proposals/317-open-without-default-layout.md`: it saves ~150 ms per open and would bring P&P's
       cached open (398–455 ms Windows, ~500 ms emulator) under the 400 ms budget. It needs a FINAL `libreader.h`
       comment change.
-- [ ] Say whether the reader sheet's extra rows stay: theme swatches, Scroll/Pages, and Contents · Search · Go to.
+- [x] (2026-12-14: owner took the defaults) the rows stay. Say whether the reader sheet's extra rows stay: theme swatches, Scroll/Pages, and Contents · Search · Go to.
       DESIGN §6.4 lists only typography.
-- [ ] OpenDyslexic shows wide letter spacing. It looks like the font's own design; say if it should be tightened.
+- [x] (2026-12-14: owner took the defaults) left as the font designs it. OpenDyslexic shows wide letter spacing. It looks like the font's own design; say if it should be tightened.
 - [ ] Push `main` when you want (agents never push).
 
