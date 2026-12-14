@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:domain/domain.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:indexer/indexer.dart';
 
 import '../reader/reader_providers.dart';
+import 'android_folder_source.dart';
 import 'folder_source.dart';
 
 /// Where cover thumbnails live: `<app support>/covers`.
@@ -26,9 +26,15 @@ final libraryIndexerProvider = FutureProvider<LibraryIndexer>((ref) async {
   return indexer;
 });
 
-/// The platform's way to add a folder. Android's SAF source replaces the desktop one (T409).
+/// The platform's way to add a folder: SAF + a mirror on Android, the directory picker elsewhere.
 final folderSourceProvider = FutureProvider<FolderSource>((ref) async {
   final db = await ref.watch(appDatabaseProvider.future);
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    return AndroidFolderSource(
+      library: db.library,
+      supportDir: await ref.watch(appSupportDirProvider.future),
+    );
+  }
   return DesktopFolderSource(library: db.library);
 });
 
@@ -179,7 +185,7 @@ final libraryStartupProvider = FutureProvider<void>((ref) async {
 /// What the Library's buttons do.
 final libraryActionsProvider = Provider<LibraryActions>(LibraryActions.new);
 
-final class LibraryActions {
+class LibraryActions {
   LibraryActions(this._ref);
 
   final Ref _ref;

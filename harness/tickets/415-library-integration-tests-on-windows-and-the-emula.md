@@ -25,6 +25,8 @@ End-to-end proof on both platforms with a generated library.
 - [ ] Run on Windows and on emulator-5554; record timings (scan of 30 books, library first paint) in PROGRESS.
 - [ ] Flip F-LIB-0x `passes` only where every acceptance step is now verified.
 
+- [ ] SAF on the emulator (moved from T409): push a few fixture books into a folder under /sdcard, add it with the system picker (drive it with adb input / uiautomator), see them mirrored, indexed and open one from the mirror path; relaunch needs no new grant.
+
 ## Acceptance
 - Both integration runs green.
 

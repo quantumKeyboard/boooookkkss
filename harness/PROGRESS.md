@@ -1047,3 +1047,14 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   scan status); data tests 26; analyze clean. No IO on the UI isolate: the scan, hashing and DB all run elsewhere.
 - Next session should know: Riverpod 3 pauses unlistened providers: tests that await `.future` of a derived provider must
   `container.listen` it first. The "+" menu itself comes with the grid (T410); Android's `FolderSource` with T409.
+
+## 2026-12-14 · T409 Android: SAF folder grant and the app-private mirror
+- Did: Kotlin `SafMirror` (DocumentsContract walk, copies supported files into `<support>/saf/<stamp>/` keeping the layout,
+  skips unchanged size+mtime, deletes what left the tree) and channel `boooookkkss/saf` in MainActivity (`pickTree` with a
+  persistable read grant, `sync` on a background thread, `hasGrant`, `release`); no new dependency. Dart `AndroidFolderSource`
+  (one root per tree URI, sync only while the grant lasts, release deletes the mirror on an isolate) chosen by
+  `folderSourceProvider` on Android; `ResumeRescan` rescans on resume (≥ 30 s apart).
+- Verified: app tests 89 incl. fake-channel tests for pick/sync/revoked/release and the resume rule; `flutter build apk --debug`
+  compiles the Kotlin. NOT yet run against the real system picker: the `+` menu that starts it arrives in T410, so the
+  emulator check moved to T415.
+- Decisions: books open from the mirror path (`book_files.localPath`), so the reader never sees a SAF stream.

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'features/library/resume_rescan.dart';
 import 'shell/form_factor.dart';
 import 'shell/router.dart';
 
@@ -49,7 +50,8 @@ class _BoooookkkssAppState extends State<BoooookkkssApp> {
         debugShowCheckedModeBanner: false,
         theme: BkTheme.dark(),
         routerConfig: _router,
-        builder: (context, child) => FormFactorScope(child: child!),
+        builder: (context, child) =>
+            ResumeRescan(child: FormFactorScope(child: child!)),
       ),
     );
   }
