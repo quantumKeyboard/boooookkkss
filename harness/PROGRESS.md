@@ -1202,3 +1202,20 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Decisions: the palette is a design_system addition (listed in OWNER_TODO for review).
 - Next session should know: `AnnotatedPage` only fetches page text when its chapter has annotations; selection (505)
   should reuse `layout.text`.
+
+## 2026-12-15 · T505 Reader: text selection
+- Did: `features/annotations/selection.dart`: `ReaderSelection` (+ `readerSelectionProvider` per book), pure `nearestGlyph`,
+  `caretAt` (before/after the nearest glyph by its centre), `wordAt` (run of letters/digits/marks/apostrophes/hyphens in
+  one chapter), and `PageRegistry` (pages on screen: page under a global point, caret/word/annotation at a point, global
+  glyph boxes of a range). `AnnotatedPage` registers itself, paints the selection (theme text α0.2) and loads its page
+  text only on demand (pointer down, or annotations/selection in its chapter). `selection_layer.dart`:
+  `SelectionGestures` (mouse pan with DragStartBehavior.down; touch/stylus long press → word, drag extends) and
+  `SelectionHandles` (touch only; follow scrolling via a tick from ScrollNotifications). ReaderBody: a tap clears the
+  selection instead of toggling chrome/turning; shift-click extends; Escape clears. Paged mode: the mouse no longer
+  turns pages by horizontal drag (selection), and only the page on screen registers (not the offstage neighbours).
+- Verified: 6 selection tests (pure caret/word; mouse drag down and up; shift-click; Escape; tap clears; long press word +
+  end handle drag; paged mode) + all reader tests; app 145 pass; `verify.sh --changed` OK.
+- Decisions: page text is not fetched eagerly for every built page (a cached reopen would pay the per-layout counting
+  pass, ~0.2 s on a one-chapter book, before the first selection).
+- Next session should know: no auto-scroll at the screen edge while dragging (out of scope); the by-hand Windows check is
+  covered by T515's integration test with the real engine.
