@@ -670,3 +670,16 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   no libclang on PATH).
 - Next session should know: fonts are cached per document by MuPDF's HTML font set, so register before opening books
   (readerEngineProvider does it at start). The CSS family is `ReaderFont.family` (e.g. `AndadaPro`, no space).
+
+## 2026-12-14 · T303 Domain: reader prefs, page-offset table, Book, progress, signature height
+- Did: `packages/domain/lib/src/reading.dart`: `ReaderPrefs` (defaults = design_system's: Ink, Paper/Ink toggle, Literata 20 pt,
+  1.6, 28 pt, scroll, fit width; JSON with per-key fallback), `PageExtent`, `ChapterPages` (`contentHeight`, `pageForOffset`,
+  `lastPage`, versioned big-endian blob), `Book`, `BookProgress` (value equality). Proposal 303 applied: `layoutSignature(height:)`,
+  tag `ls2`.
+- Verified: `verify.sh` OK; `test/reading_test.dart` (pageForOffset against a linear scan, blob round trip and rejection);
+  `ls2` goldens computed independently in Python (the same script reproduces the old `ls1` golden).
+- Decisions: `pageForOffset` never returns an empty page (blank P&P page 0): it returns the last page with text starting at or
+  before the offset, else the first page with text. `PageExtent`/`ChapterPages` validate (bottom ≥ top, offsets non-decreasing,
+  ≥ 1 page), so they are not const. Offsets stored as float64 (tiny blobs; no precision loss).
+- Next session should know: `ReaderPrefs.defaults` duplicates design_system's defaults by value (domain can't import it); T312
+  should test they agree.

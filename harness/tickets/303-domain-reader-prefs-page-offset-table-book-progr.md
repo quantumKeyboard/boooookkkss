@@ -3,7 +3,7 @@ id: 303
 title: "Domain: reader prefs, page-offset table, Book, progress, signature height"
 phase: 3
 type: feature
-status: in-progress
+status: done
 labels: [domain]
 milestone: M3
 blocked_by: [301]
@@ -22,10 +22,10 @@ Implement the Phase 3 domain types (stubs in src/reading.dart) and apply proposa
 - docs/adr/0009-continuous-layout.md
 
 ## Tasks
-- [ ] `ReaderPrefs.defaults`, `toJson`/`fromJson` (unknown keys → defaults); tests.
-- [ ] `ChapterPages.contentHeight`, `pageForOffset` (binary search; empty pages), `encode`/`decode` (versioned; round-trip property test).
-- [ ] Apply proposal 303: `layoutSignature(height:)`, tag `ls2`; update tests; mark the proposal APPLIED.
-- [ ] `==`/`hashCode`/`toString` for the new value types.
+- [x] `ReaderPrefs.defaults`, `toJson`/`fromJson` (unknown keys → defaults); tests.
+- [x] `ChapterPages.contentHeight`, `pageForOffset` (binary search; empty pages), `encode`/`decode` (versioned; round-trip property test).
+- [x] Apply proposal 303: `layoutSignature(height:)`, tag `ls2`; update tests; mark the proposal APPLIED.
+- [x] `==`/`hashCode`/`toString` for the new value types.
 
 ## Acceptance
 - All new domain functions are tested; signature differs when only the height differs.
