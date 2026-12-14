@@ -568,3 +568,21 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   first golden; `loadDesignSystemFonts()` now loads it too, so call it in `setUpAll` of every golden test (also in `app/`).
   Pressed/hover states are tested by `tester.startGesture`. `Pressable` once expanded to fill loose constraints (a `Center`);
   fixed with `widthFactor/heightFactor: 1`: keep that in mind for any new tappable wrapper.
+
+## 2026-12-14 · T205 Components batch 2 + gallery
+- Did: `ContinuePill` (72 dp, brand glow behind, pill and play button both open), `BottomSheetSurface` (+ `scrim`,
+  `color` for reader-theme surfaces), `StatTile`, `FloatingTabBar` (+ `TabItem`, includes the search button, 16 dp side insets;
+  at 412 dp the bar is 304 wide), `SideNav` (+ `SideNavDestination`, `SideNavShelf`; fixed 248 dp; the destinations+shelves list is
+  a lazy flattened `ListView.builder`, Settings pinned). Goldens for each (continue_pill, bottom_sheet_surface, stat_tile,
+  floating_tab_bar, side_nav), each looked at by eye against VISUAL_SPEC §3.7, 3.9–3.12. Gallery app in
+  `packages/design_system/example/` (Windows runner; now a workspace member).
+- Verified: `verify.sh --changed` green (93 design_system tests incl. new `every_component_has_golden_test`, which reads the
+  component list from `docs/modules/design_system.md` and checks a golden exists for each); `cd packages/design_system/example &&
+  flutter test` (gallery shows every component) and `flutter build windows --debug` OK. F-DS-03 → passes.
+- Decisions: `SideNav.logo` is a `Widget?` (the app supplies its asset in T206; null draws a `tealDeep` stand-in), since
+  design_system cannot reach `app/assets`. Shelf names are shown as given (the caller builds "Fiction / Classics").
+  Tabs/rows wrap their drawn content in `ExcludeSemantics` so a screen reader hears the label once. Added `packages/design_system/example`
+  to the root workspace (needed so `resolution: workspace` works); `verify.sh` still skips it, so run its test by hand.
+- Next session should know: hover highlights only appear in Flutter's "traditional" focus mode; in widget tests set
+  `debugDefaultTargetPlatformOverride = TargetPlatform.windows` (see side_nav_test). The tab bar's bottom 12 dp safe-area gap and
+  the pill's placement are the shell's job (T206). No ESC/Ctrl K handling lives in `SideNav`; the shell does shortcuts.
