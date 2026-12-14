@@ -283,6 +283,51 @@ def epub_text(path):
     return re.sub(r"\s+", " ", text)
 
 
+def one_chapter():
+    """fixtures/one-chapter.epub: Pride and Prejudice with every spine item joined into ONE XHTML (a book without a
+    chapter split, for chapter-text cache and re-anchoring tests). Built from fixtures/pride-and-prejudice.epub."""
+    src = FIX / "pride-and-prejudice.epub"
+    with zipfile.ZipFile(src) as z:
+        container = z.read("META-INF/container.xml").decode()
+        opf_path = re.search(r'full-path="([^"]+)"', container).group(1)
+        base = opf_path.rsplit("/", 1)[0] + "/" if "/" in opf_path else ""
+        opf = z.read(opf_path).decode("utf-8")
+        hrefs = {m.group(1): m.group(2) for m in re.finditer(r'<item\b[^>]*\bid="([^"]+)"[^>]*\bhref="([^"]+)"', opf)}
+        hrefs.update({m.group(2): m.group(1) for m in re.finditer(r'<item\b[^>]*\bhref="([^"]+)"[^>]*\bid="([^"]+)"', opf)})
+        spine = re.findall(r'<itemref\b[^>]*\bidref="([^"]+)"', opf)
+        bodies = []
+        for idref in spine:
+            html = z.read(base + hrefs[idref]).decode("utf-8")
+            m = re.search(r"<body[^>]*>(.*)</body>", html, re.S)
+            if m:
+                body = re.sub(r"<img\b[^>]*>", "", m.group(1))
+                bodies.append(re.sub(r'\s(?:id|href)="[^"]*"', "", body))
+    xhtml = ('<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n'
+             '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Pride and Prejudice</title></head><body>'
+             + "\n".join(bodies) + "</body></html>\n").encode("utf-8")
+    opf_out = ('<?xml version="1.0" encoding="utf-8"?>\n'
+               '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">'
+               '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">boooookkkss-one-chapter</dc:identifier>'
+               '<dc:title>Pride and Prejudice (one chapter)</dc:title><dc:creator>Jane Austen</dc:creator>'
+               '<dc:language>en</dc:language><meta property="dcterms:modified">2026-12-15T00:00:00Z</meta></metadata>'
+               '<manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'
+               '<item id="text" href="text.xhtml" media-type="application/xhtml+xml"/></manifest>'
+               '<spine><itemref idref="text"/></spine></package>\n').encode()
+    nav = ('<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" '
+           'xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head><body>'
+           '<nav epub:type="toc"><ol><li><a href="text.xhtml">Pride and Prejudice</a></li></ol></nav></body></html>\n').encode()
+    container_out = ('<?xml version="1.0"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+                     '<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>'
+                     '</rootfiles></container>\n').encode()
+    out = FIX / "one-chapter.epub"
+    zip_write(out, [("mimetype", b"application/epub+zip", zipfile.ZIP_STORED),
+                    ("META-INF/container.xml", container_out, zipfile.ZIP_DEFLATED),
+                    ("OEBPS/content.opf", opf_out, zipfile.ZIP_DEFLATED),
+                    ("OEBPS/nav.xhtml", nav, zipfile.ZIP_DEFLATED),
+                    ("OEBPS/text.xhtml", xhtml, zipfile.ZIP_DEFLATED)])
+    print(f"wrote fixtures/one-chapter.epub ({out.stat().st_size} bytes, {len(bodies)} spine items joined)")
+
+
 SHA_LINE = re.compile(r"^([0-9a-f]{64})  (\S+)$")
 
 
@@ -344,7 +389,7 @@ def check(fix=FIX):
 
 
 if __name__ == "__main__":
-    cmds = {"generate": generate, "corrupt": corrupt, "check": check}
+    cmds = {"generate": generate, "corrupt": corrupt, "one-chapter": one_chapter, "check": check}
     if len(sys.argv) == 3 and sys.argv[1] == "check":
         check(sys.argv[2])
     elif len(sys.argv) != 2 or sys.argv[1] not in cmds:

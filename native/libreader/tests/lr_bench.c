@@ -7,6 +7,7 @@
  *   native/libreader/build/tests/Release/lr_bench.exe run <book> <page_w_pt> <page_h_pt> <font_pt>
  *   native/libreader/build/tests/Release/lr_bench.exe maketxt <book> <out.txt>
  *   native/libreader/build/tests/Release/lr_bench.exe makeepub <book> <out.epub>
+ *   native/libreader/build/tests/Release/lr_bench.exe textcache <book>
  *
  * `run` prints one key=value line per measurement. Run one process per configuration so that the process
  * memory numbers belong to that configuration only. `makeepub` writes the book's chapter texts as ONE spine item,
@@ -471,13 +472,61 @@ static int maketxt(const char* path, const char* out_path) {
   return 0;
 }
 
+
+/* ---------- textcache: what the chapter-text cache and the per-layout counting pass cost (T503) ---------- */
+static void first_text(lr_doc* doc, int32_t page, const char* tag) {
+  double t0 = now_ms();
+  lr_page_text t;
+  if (lr_page_text_get(doc, page, &t) != LR_OK) die("lr_page_text_get");
+  printf("%s_page_%d_text_ms=%.1f\n", tag, (int)page, now_ms() - t0);
+  lr_free_page_text(&t);
+}
+
+static int textcache(const char* path) {
+  lr_test_set_post_hook(capture_post);
+  if (lr_init(NULL, 2, 0) != LR_OK) die("lr_init");
+  print_mem("start");
+  lr_layout_params lp = {400, 700, 16, NULL};
+  double open_ms, layout_ms;
+  int32_t pages = 0;
+  lr_doc* doc = open_laid_out(path, &lp, &open_ms, &layout_ms, &pages);
+  printf("book=%s\nopen_ms=%.1f\nlayout_400x700_16_ms=%.1f\npages=%d\n", path, open_ms, layout_ms, (int)pages);
+  print_mem("after_layout");
+  double t0 = now_ms();
+  int32_t len = 0;
+  if (lr_chapter_length(doc, 0, &len) != LR_OK) die("lr_chapter_length");
+  printf("chapter0_text_build_ms=%.1f\nchapter0_utf16_units=%d\nchapter0_cache_bytes_max=%lld\n", now_ms() - t0,
+         (int)len, (long long)len * 6);
+  print_mem("after_chapter_text");
+  first_text(doc, pages / 2, "first_after_layout");  /* the counting pass of this layout */
+  first_text(doc, pages / 2 + 1, "second");
+  float sizes[] = {12, 20, 28};
+  for (int i = 0; i < 3; i++) {
+    lr_layout_params l2 = {400, 700, sizes[i], NULL};
+    t0 = now_ms();
+    if (lr_layout(doc, &l2, &pages) != LR_OK) die("lr_layout");
+    printf("relayout_font_%g_ms=%.1f\nrelayout_font_%g_pages=%d\n", sizes[i], now_ms() - t0, sizes[i], (int)pages);
+    char tag[32];
+    snprintf(tag, sizeof tag, "font_%g_first", sizes[i]);
+    first_text(doc, pages / 2, tag);
+    snprintf(tag, sizeof tag, "font_%g_next", sizes[i]);
+    first_text(doc, pages / 2 + 1, tag);
+  }
+  print_mem("end");
+  lr_doc_close(doc);
+  lr_shutdown();
+  return 0;
+}
+
 int main(int argc, char** argv) {
   if (argc == 6 && strcmp(argv[1], "run") == 0)
     return run(argv[2], (float)atof(argv[3]), (float)atof(argv[4]), (float)atof(argv[5]));
+  if (argc == 3 && strcmp(argv[1], "textcache") == 0) return textcache(argv[2]);
   if (argc == 4 && strcmp(argv[1], "maketxt") == 0) return maketxt(argv[2], argv[3]);
   if (argc == 4 && strcmp(argv[1], "makeepub") == 0) return makeepub(argv[2], argv[3]);
   fprintf(stderr, "usage: lr_bench run <book> <page_w_pt> <page_h_pt> <font_pt>\n"
                   "       lr_bench maketxt <book> <out.txt>\n"
-                  "       lr_bench makeepub <book> <out.epub>\n");
+                  "       lr_bench makeepub <book> <out.epub>\n"
+                  "       lr_bench textcache <book>\n");
   return 1;
 }

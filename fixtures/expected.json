@@ -6,6 +6,13 @@
       "has_text_layer": true,
       "phrases": ["is a truth universally acknowledged, that a single man in possession of a good fortune"]
     },
+    "one-chapter.epub": {
+      "format": "epub",
+      "has_text_layer": true,
+      "chapters": 1,
+      "phrases": ["is a truth universally acknowledged, that a single man in possession of a good fortune"],
+      "note": "pride-and-prejudice.epub joined into one spine item (tool/make_fixtures.py one-chapter)"
+    },
     "alice-in-wonderland.epub": {
       "format": "epub",
       "has_text_layer": true,

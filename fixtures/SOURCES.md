@@ -20,6 +20,7 @@ python tool/make_fixtures.py check         # validates everything against expect
 | `password.pdf` | `tool/make_fixtures.py generate` — RC4-40 standard security handler; user password `fixture` | CC0 |
 | `comic.cbz` | `tool/make_fixtures.py generate` — 5 generated 200x300 PNGs | CC0 |
 | `story.fb2` | `tool/make_fixtures.py generate` — generated FictionBook 2 document | CC0 |
+| `one-chapter.epub` | `tool/make_fixtures.py one-chapter` — `pride-and-prejudice.epub`'s spine joined into one XHTML (no images, ids or links) | Public domain (Project Gutenberg text) |
 
 Notes
 - Project Gutenberg does not reliably offer FB2, so `story.fb2` is generated.
@@ -41,4 +42,5 @@ c7a8ad37832279cee266969172ddb8db64820ec5ca4528d1d90f7f21173f1f3a  corrupt.epub
 3506aff907b0f6d4c446391a194e46d0147ad0048defe799159e5d97000e2671  password.pdf
 c6ce802ded12599c4c2298832329fa42c359f449b82f4dfd0b45471b542b127e  comic.cbz
 dad296508a0d4f1eecf3fd5eba23dad8e4b0aa056057180f7d2d748ea04a8b62  story.fb2
+2735dcf3a173f49a0f19d900a74aadfa891a12668ce67c76df7362c5eda4c485  one-chapter.epub
 ```

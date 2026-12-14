@@ -62,3 +62,13 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 - [x] (2026-12-14: keep as is) Decide: the grid shows no title text on a cover that has a picture (only the fallback tile has one). OK?
 - [x] (2026-12-15: confirmed, flipped) F-ENG-05 (from M3) was waiting for page 1 of an EPUB and a PDF on the S25+; the M4 check above covers it too.
 - [ ] Push `main` when you want (agents never push).
+
+## From M5 (Phase 5, overnight session 2026-12-15: decisions set aside for you)
+- [ ] **Chapter-text cache cap** (Phase 5 note 2, T503 → T516). Measured on `fixtures/one-chapter.epub` (P&P as ONE chapter,
+      733k UTF-16 units), Windows Release: building its chapter text takes **312 ms** and keeps **≤ 4.4 MB** in the cache
+      (2 B per unit + 4 B per content unit); the transient peak while building is ~50 MB working set (the reference layout).
+      After every relayout the first `pageText` of the chapter re-counts the whole chapter under the doc mutex:
+      **194–263 ms** (fonts 12–28 pt; the next page then takes 0.3–0.7 ms). Today's cap is 4 chapters, so the worst case
+      is 4 × (giant chapter). **Recommendation:** keep the 4-chapter count cap AND add a **24 MB** cap (evict least recently
+      used until under it, but always keep the chapter just built). P&P-sized books never hit it; a 4-million-character
+      one-chapter book (~24 MB) would keep only itself. Say "24 MB" (or another number) and T516 applies it.
