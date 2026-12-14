@@ -1219,3 +1219,15 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   pass, ~0.2 s on a one-chapter book, before the first selection).
 - Next session should know: no auto-scroll at the screen edge while dragging (out of scope); the by-hand Windows check is
   covered by T515's integration test with the real engine.
+
+## 2026-12-15 · T506 Reader: selection toolbar, highlight with a colour, copy, edit and delete
+- Did: `annotation_actions.dart`: `captureRange` (quote/prefix/suffix from a WINDOW of chapter text via
+  `chapterTextRange`, never the whole chapter; cross-chapter ranges take the suffix from the end chapter), `rangeText`,
+  `AnnotationActions` (highlight, recolor, setNote, delete, bookmark). `selection_toolbar.dart`: `SelectionToolbar`
+  (theme surface, 1 dp border, five dots, Note, Copy, Delete for an existing one; a Wrap capped at the view width, above
+  the selection or below it past the handles; follows scrolling). ReaderBody: tapping a highlight selects it (with its id)
+  instead of toggling chrome/turning; Ctrl+C copies the selection.
+- Verified: 3 toolbar tests (select → blue → stored with quote "world", prefix "hello ", 32-unit suffix, painted; tap →
+  green (same id) → delete; Copy → clipboard "hello world"); `verify.sh --changed` OK.
+- Decisions: the toolbar wraps to two rows on narrow screens (one row overflowed 400 dp with Delete).
+- Next session should know: the Note button is wired in T507 (`_editNote` in reader_screen.dart).
