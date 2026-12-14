@@ -11,12 +11,14 @@ import java.io.File
 import java.util.concurrent.Executors
 
 /**
- * Hosts the `boooookkkss/saf` channel: pick a folder with the Storage Access Framework (persisted read grant),
- * mirror it into app storage, release the grant. Everything slow runs on a background thread.
+ * Hosts the `boooookkkss/saf` channel: pick a folder with the Storage Access Framework (persisted read grant, or
+ * read+write for the Markdown export folder), mirror it into app storage, write an export file into it, release the
+ * grant. Everything slow runs on a background thread.
  */
 class MainActivity : FlutterActivity() {
     private val pool = Executors.newSingleThreadExecutor()
     private var pending: MethodChannel.Result? = null
+    private var pendingWrite = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -32,9 +34,11 @@ class MainActivity : FlutterActivity() {
                     return
                 }
                 pending = result
+                pendingWrite = call.argument<Boolean>("write") == true
+                val write = if (pendingWrite) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
                     Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
-                        Intent.FLAG_GRANT_PREFIX_URI_PERMISSION,
+                        Intent.FLAG_GRANT_PREFIX_URI_PERMISSION or write,
                 )
                 startActivityForResult(intent, PICK_TREE)
             }
@@ -52,6 +56,24 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
+            "writeFile" -> {
+                val uri = Uri.parse(call.argument<String>("uri"))
+                val name = call.argument<String>("name")!!
+                val content = call.argument<String>("content")!!
+                pool.execute {
+                    try {
+                        SafExport(this).write(uri, name, content)
+                        runOnUiThread { result.success(null) }
+                    } catch (e: Exception) {
+                        runOnUiThread { result.error("write", e.message, null) }
+                    }
+                }
+            }
+            "hasWriteGrant" -> {
+                val uri = call.argument<String>("uri")
+                val has = contentResolver.persistedUriPermissions.any { it.uri.toString() == uri && it.isWritePermission }
+                result.success(has)
+            }
             "hasGrant" -> {
                 val uri = call.argument<String>("uri")
                 val has = contentResolver.persistedUriPermissions.any { it.uri.toString() == uri && it.isReadPermission }
@@ -60,7 +82,9 @@ class MainActivity : FlutterActivity() {
             "release" -> {
                 val uri = Uri.parse(call.argument<String>("uri"))
                 try {
-                    contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        (if (call.argument<Boolean>("write") == true) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)
+                    contentResolver.releasePersistableUriPermission(uri, flags)
                 } catch (_: SecurityException) {
                     // already gone
                 }
@@ -84,7 +108,9 @@ class MainActivity : FlutterActivity() {
             result?.success(null)
             return
         }
-        contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+            (if (pendingWrite) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)
+        contentResolver.takePersistableUriPermission(uri, flags)
         val docUri = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
         var name: String? = null
         contentResolver.query(

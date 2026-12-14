@@ -1,4 +1,5 @@
 import 'package:domain/domain.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../reader/reader_providers.dart';
@@ -73,10 +74,12 @@ final bookOutlineProvider = FutureProvider.autoDispose
       return load(bookId);
     });
 
-/// The export folder: Windows picks a folder on disk (Android: T514).
+/// The export folder: a folder on disk (Windows), a SAF tree (Android).
 final exportFolderProvider = FutureProvider<ExportFolder>((ref) async {
   final db = await ref.watch(appDatabaseProvider.future);
-  return DesktopExportFolder(settings: db.settings);
+  return defaultTargetPlatform == TargetPlatform.android
+      ? SafExportFolder(settings: db.settings)
+      : DesktopExportFolder(settings: db.settings);
 });
 
 final annotationExporterProvider = FutureProvider<AnnotationExporter>((

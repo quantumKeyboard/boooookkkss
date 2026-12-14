@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:data/data.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart';
 
 /// Where exported Markdown files go (docs/modules/annotations.md "Export"). Windows: a folder on disk; Android: a SAF
 /// tree (T514).
@@ -10,7 +11,8 @@ abstract interface class ExportTarget {
   /// What the owner sees ("D:/Notes/Books").
   String get label;
 
-  /// Writes [content] as [fileName] in the folder, replacing it: never leaves a half-written file. Off the UI isolate.
+  /// Writes [content] as [fileName] in the folder, replacing it. Off the UI isolate. On disk a temp file is renamed
+  /// over it (never half-written); SAF has no rename-over, so there the file is truncated and rewritten.
   Future<void> write(String fileName, String content);
 }
 
@@ -70,4 +72,63 @@ final class DesktopExportFolder implements ExportFolder {
     await settings.put(SettingsKeys.annotationsExportFolder, path);
     return DirectoryExportTarget(path);
   }
+}
+
+/// Android: a Storage Access Framework tree with a persisted read+write grant (channel `boooookkkss/saf`); the tree
+/// URI is stored in [SettingsKeys.annotationsExportFolder]. Files are written by the native `SafExport` on its own
+/// thread.
+final class SafExportFolder implements ExportFolder {
+  SafExportFolder({required this.settings, MethodChannel? channel})
+    : _channel = channel ?? const MethodChannel('boooookkkss/saf');
+
+  final SettingsRepo settings;
+  final MethodChannel _channel;
+
+  @override
+  Future<ExportTarget?> current() async {
+    final uri = await settings.get(SettingsKeys.annotationsExportFolder);
+    if (uri == null || !uri.startsWith('content://')) return null;
+    final granted = await _channel.invokeMethod<bool>('hasWriteGrant', {
+      'uri': uri,
+    });
+    return granted == true ? SafExportTarget(uri, channel: _channel) : null;
+  }
+
+  @override
+  Future<ExportTarget?> pick() async {
+    final picked = await _channel.invokeMapMethod<String, String>('pickTree', {
+      'write': true,
+    });
+    final uri = picked?['uri'];
+    if (uri == null) return null;
+    await settings.put(SettingsKeys.annotationsExportFolder, uri);
+    return SafExportTarget(uri, channel: _channel);
+  }
+}
+
+final class SafExportTarget implements ExportTarget {
+  SafExportTarget(this.uri, {MethodChannel? channel})
+    : _channel = channel ?? const MethodChannel('boooookkkss/saf');
+
+  final String uri;
+  final MethodChannel _channel;
+
+  /// "primary:Documents/Vault" → "Documents/Vault".
+  @override
+  String get label {
+    final i = uri.indexOf('/tree/');
+    if (i < 0) return uri;
+    final id = Uri.decodeComponent(uri.substring(i + 6).split('/').first);
+    final colon = id.indexOf(':');
+    final path = colon < 0 ? id : id.substring(colon + 1);
+    return path.isEmpty ? 'Storage' : path;
+  }
+
+  @override
+  Future<void> write(String fileName, String content) =>
+      _channel.invokeMethod<void>('writeFile', {
+        'uri': uri,
+        'name': fileName,
+        'content': content,
+      });
 }
