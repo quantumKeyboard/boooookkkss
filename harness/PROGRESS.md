@@ -637,3 +637,19 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Carried into Phase 3: the CSS-chosen reader font is not yet proven to render in MuPDF (libreader has no font-loading API; likely a
   proposal); `SideNav`/shell have no Ctrl K handling yet; the pill's tap is a no-op until the reader exists; the dev probe (and its
   Home link) is deleted when the reader works.
+
+## 2026-12-14 · Phase 3 kickoff
+- Owner decisions: TXT dropped (ADR 0011); a book opened by path gets a real `books` row (UUIDv7, upsert by partialHash) that
+  Phase 4 reuses; books are opened with a file picker + Home recents until Phase 4 (Android copies into app storage);
+  the last used reader prefs become the default for books not yet opened. Proposals 302 (`lr_register_font`, fixes the
+  stale tall-page comment) and 303 (`layoutSignature(height:)`) approved; applied by T302/T303. New deps approved in
+  principle (vetted when added): drift, drift_flutter, drift_dev, build_runner, uuid, file_selector, path_provider.
+- Specs: data (Phase 3 repos) and reader FINAL; domain Phase 3 types stubbed in `src/reading.dart` (UnimplementedError until T303).
+- Tickets 301–318, milestone 399.
+
+## 2026-12-14 · T301 Drop TXT support (ADR 0011)
+- Did: ADR 0011; DESIGN §3 lists TXT as not supported; ADR 0009's follow-up marked closed; `refuseUnsupported(DocInfo)`
+  in `app/lib/features/reader/supported_formats.dart` throws `UnsupportedFormatException` for TXT.
+- Verified: `verify.sh --changed` OK; `test/features/reader/supported_formats_test.dart`.
+- Decisions: `BookFormat.txt` stays in the FINAL enum; refusal is the reader's job (T306 calls it after open).
+- Next session should know: Markdown/Office stay "to verify"; nothing in Phase 3 depends on them.
