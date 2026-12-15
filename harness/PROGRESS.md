@@ -1478,3 +1478,10 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   - `verify.sh --changed` OK.
 - The analyzer caught a real bug in the first draft: the book closed before the text was read (missing `await` inside
   `try`).
+
+## 2026-12-15 · T519 Export cross-chapter highlights in full
+- Did: the same change as T518. `needsFullText` is true for any range that crosses chapters, and `readFullTexts` joins
+  the chapters' parts with a blank line, as `rangeText` and Copy do. In Markdown both parts appear as paragraphs of the
+  one `>` quote.
+- Verified: exporter test, a highlight from the end of chapter 2 into chapter 3 exports chapter 2's tail and chapter 3's
+  head (both parts were checked).
