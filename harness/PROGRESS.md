@@ -2000,3 +2000,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `session_recorder_test.dart` (8 cases, fake clock incl. 40-min break, late lengths, op counts), `session_recording_reader_test.dart` (scroll + 20 s + leave = one 65 s row); `verify.sh --changed` OK; existing `annotations_test` and `reader_test` integration tests still pass on Windows (selection and scrolling unaffected by the `Listener`).
 - Decisions: any non-`resumed` lifecycle state counts as background (a desktop window that loses focus pauses the timer); the harness keeps recording off by default (`recordSessions:` parameter).
 - Next session should know: ops are only emitted with `emitOp`; the sink is `NoOpSink` until Phase 8. Android emulator not yet run for this ticket (T714).
+
+## 2026-12-15 20:24 · T709 Book detail: time remaining
+- Did: `stats_providers.dart` (`sessionsProvider`, `bookSessionsProvider`, `readingSpeedProvider`, `bookRemainingProvider`), `stats_format.dart` (`formatDuration`, `remainingCaption`, `formatTotal`); the detail caption reads "X h Y min remaining · based on N reading session(s)" when an estimate exists, else the old line.
+- Verified: `stats_providers_test.dart` (remaining arithmetic, not started, null cases, global fallback, end of book, formatting), two new detail widget tests; existing detail goldens unchanged; `verify.sh --changed` OK.
+- Decisions: not-started books with a known speed show the whole-book estimate; shared `appTestOverrides` now stubs `sessionsProvider` and `chapterLengthsProvider` so detail tests stay off the database.
+- Next session should know: the remaining time needs the chapter-lengths scan to have finished once (a few seconds after first opening a book); until then the old caption shows.
