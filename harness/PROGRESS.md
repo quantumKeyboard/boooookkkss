@@ -1958,3 +1958,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `session_test.dart` (200 random trials: commutative, associative, idempotent); `verify.sh --changed` OK.
 - Decisions: the spec's file name `stats.dart` became several files (`session.dart`, then the tracker etc.): same exports.
 - Next session should know: none.
+
+## 2026-12-15 20:00 · T702 Domain: SessionTracker
+- Did: `SessionTracker` + `SessionTrackerConfig` (`session_tracker.dart`): creation is input; 120 s idle credit then pause; background stops credit; a silence >= 30 min sets `ended` and freezes the row; < 5 s -> null; `snapshot` never mutates; out-of-order times are clamped.
+- Verified: `session_tracker_test.dart` (19 cases with a fake clock: no timers, no `DateTime.now()`); `verify.sh --changed` OK.
+- Decisions: `endedAt` is the last credited moment (not the time of the snapshot); `foreground()` counts as input. `position()` here only counts as input; the character samples come in T703.
+- Next session should know: `snapshot`/`close` take no `lengths` yet (T703 adds it).
