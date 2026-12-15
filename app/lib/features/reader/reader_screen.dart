@@ -22,6 +22,7 @@ import '../dictionary/lookup_popup.dart';
 import '../dictionary/save_bar.dart';
 import '../dictionary/vocab_saver.dart';
 import '../../shell/form_factor.dart';
+import '../stats/chapter_lengths_scanner.dart';
 import 'reader_controller.dart';
 import 'reader_header.dart';
 import 'reader_sheet.dart';
@@ -494,6 +495,10 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
+    // Measures the book's chapter lengths in the background (stats: time remaining); stops when the reader closes.
+    if (ref.watch(chapterScanEnabledProvider)) {
+      ref.watch(scanChapterLengthsProvider(widget.bookId));
+    }
     final theme = state.prefs.theme;
     final fade = motionDuration(context, BkMotion.fast);
     final sheetVisible = state.chromeVisible && !_sheetHidden;

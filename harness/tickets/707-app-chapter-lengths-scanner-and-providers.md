@@ -3,7 +3,7 @@ id: 707
 title: "App: chapter lengths scanner and providers"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [app, stats, reader]
 milestone: M7
 blocked_by: [706]

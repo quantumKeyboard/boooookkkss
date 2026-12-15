@@ -2,6 +2,7 @@ import 'package:boooookkkss/features/reader/reader_controller.dart';
 import 'package:boooookkkss/features/reader/reader_providers.dart';
 import 'package:boooookkkss/features/reader/reader_screen.dart';
 import 'package:boooookkkss/features/reader/tile_cache.dart';
+import 'package:boooookkkss/features/stats/chapter_lengths_scanner.dart';
 import 'package:data/data.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,6 +48,7 @@ final class ReaderHarness {
       container = ProviderContainer(
         overrides: [
           appDatabaseProvider.overrideWith((ref) async => db),
+          chapterScanEnabledProvider.overrideWithValue(false),
           openedBookProvider.overrideWith(
             (ref, id) async => OpenedBook(book, doc),
           ),
