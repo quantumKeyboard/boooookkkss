@@ -193,10 +193,13 @@ void main() {
       await settle(tester);
       final now = (await stored()).single;
       expect(squeeze(await paintedText(now)), squeeze(highlight.range.quote!));
-      expect(
-        find.byKey(ValueKey('ann-${await pageOf(now.range.start)}')),
-        findsOneWidget,
+      final annKey = ValueKey('ann-${await pageOf(now.range.start)}');
+      await pumpUntil(
+        tester,
+        () => find.byKey(annKey).evaluate().length == 1,
+        what: 'the highlight drawn on its page',
       );
+      expect(find.byKey(annKey), findsOneWidget);
       report(
         'ANN relayout ${size}pt/${margin}pt: quote intact on page '
         '${await pageOf(now.range.start)}',
