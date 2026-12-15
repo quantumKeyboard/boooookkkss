@@ -3,7 +3,7 @@ id: 616
 title: "Book detail: Vocab from this book"
 phase: 6
 type: feature
-status: todo
+status: done
 labels: [app, detail, vault]
 milestone: M6
 blocked_by: [615]
