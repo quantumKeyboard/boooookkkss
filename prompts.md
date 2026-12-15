@@ -144,6 +144,10 @@ Phase-specific:
 2. Underlines are anchored ranges (same anchors as annotations) and use the teal accent, the only teal in the reader
    (app/CLAUDE.md).
 3. Lookups never block the UI isolate (SQLite queries off the UI isolate).
+4. My request at M5: an app-wide Notes view over one notes folder (picked once, with subfolders, where all notes are
+   saved). Read harness/proposals/600-notes-tab.md and settle its open decisions with me at the kickoff, before the
+   tickets are written (Vault section vs. its own tab; app notes only or also Markdown files from the folder; subfolder
+   layout; migration of the flat export files). I add the features.json entry.
 ```
 
 ## Phase 7 · Stats · `/model sonnet`

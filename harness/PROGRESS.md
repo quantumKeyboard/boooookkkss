@@ -1547,3 +1547,19 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   - T516: the MB cap;
   - T525: the giant-chapter open;
   - 599: acceptance after the owner checklist.
+
+## 2026-12-15 · M5 accepted
+- The owner tested and accepted ("Everything is perfect").
+- Gate results:
+  - `verify.sh` OK for every package (app 187 tests); native 51/51.
+  - Windows integration all green, plus profile scroll (worst frame 2–7 ms) and annotation perf.
+  - `flutter build windows` and `flutter build apk --debug` OK.
+  - Emulator: 10 pass, 5 desktop-only skip, 0 fail.
+  - Auto-sync about 1.03 s on both platforms.
+- Features: F-ANN-01..04 pass.
+- Review: `harness/reviews/M5.md` (defects D1–D7 fixed in 518–524).
+- Carried over, owner decisions: T516 (chapter-text cache MB cap) and T525 (one-chapter books reopen in ~940 ms).
+  Also the ZWSP proposal 511, the highlight palette, and a review of the frozen annotations spec (OWNER_TODO).
+- Owner request at acceptance: an app-wide **Notes** view over one chosen folder with subfolders. Proposed for
+  Phase 6 (`harness/proposals/600-notes-tab.md`, Phase 6 note 4 in prompts.md), to be decided at the Phase 6 kickoff.
+- `harness/CURRENT_PHASE` → 6.
