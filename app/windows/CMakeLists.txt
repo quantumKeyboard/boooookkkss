@@ -106,3 +106,16 @@ install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
+
+# The offline dictionary (docs/modules/dictionary.md): the WordNet database is built by a script and never committed.
+# Build it with `dart run tool/build_wordnet_db.dart --download --out app/windows/wordnet/wordnet-3.0.db`. Without it the
+# app still builds and downloads the database on first use; WordNet's licence travels with every copy.
+set(WORDNET_DB "${CMAKE_CURRENT_SOURCE_DIR}/wordnet/wordnet-3.0.db")
+set(WORDNET_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/../../packages/dictionary/assets/WORDNET-LICENSE")
+if(EXISTS "${WORDNET_DB}")
+  install(FILES "${WORDNET_DB}" "${WORDNET_LICENSE}"
+    DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/wordnet" COMPONENT Runtime)
+else()
+  message(WARNING "WordNet database not found at ${WORDNET_DB}: the app will download it on first use. "
+                  "Build it with: dart run tool/build_wordnet_db.dart --download --out app/windows/wordnet/wordnet-3.0.db")
+endif()

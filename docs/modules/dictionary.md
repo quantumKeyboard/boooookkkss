@@ -48,6 +48,8 @@ Synonyms of a sense are the other words of its synset. Hypernyms and the rest of
    `.part` file with progress, checks the **sha256 of the `.gz`** against `WordNetManifest.sha256`, gunzips to `.db.part`,
    opens it to check `meta`, then renames. A bad checksum or an interrupted download deletes the part file and fails with a
    typed error; nothing half-installed is ever opened. Android uses 1+3; Windows 2 first, then 1+3 as a fallback.
+**Building it into the Windows app:** `dart run tool/build_wordnet_db.dart --download --out app/windows/wordnet/wordnet-3.0.db`, then
+`flutter build windows` (CMake copies it and WordNet's licence to `data/wordnet/`; without it the build warns and the app downloads).
 `WordNetManifest` (url, sha256, size) is a committed Dart constant filled after the owner uploads the `.gz` (OWNER_TODO).
 
 ## Public API (contract)

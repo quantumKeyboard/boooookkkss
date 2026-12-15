@@ -3,7 +3,7 @@ id: 606
 title: "App wiring: dictionary providers, Windows bundling, the real database"
 phase: 6
 type: feature
-status: todo
+status: in-progress
 labels: [app, dictionary, windows]
 milestone: M6
 blocked_by: [602, 603]
