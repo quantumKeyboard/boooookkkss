@@ -2006,3 +2006,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `stats_providers_test.dart` (remaining arithmetic, not started, null cases, global fallback, end of book, formatting), two new detail widget tests; existing detail goldens unchanged; `verify.sh --changed` OK.
 - Decisions: not-started books with a known speed show the whole-book estimate; shared `appTestOverrides` now stubs `sessionsProvider` and `chapterLengthsProvider` so detail tests stay off the database.
 - Next session should know: the remaining time needs the chapter-lengths scan to have finished once (a few seconds after first opening a book); until then the old caption shows.
+
+## 2026-12-15 20:33 · T710 Book detail: reading sessions sheet
+- Did: `SessionsSheet` + `showBookSessions` (header with total active time and count; rows "Tue 15 Dec, 21:40 · 32 min · 14 pages", local time, newest first; empty "No sessions yet"); "Reading sessions" link row first in the detail's link list (key `detail.sessions`); `sessionWhen`, `sessionPages` helpers.
+- Verified: `sessions_sheet_test.dart` (helpers, rows/total/order, empty, golden viewed), detail test opens the sheet; detail goldens regenerated for the extra row and viewed; `verify.sh --changed` OK.
+- Decisions: pages = chars read / 1,500, one decimal under 10; a session with no measured characters shows time only.
+- Next session should know: sessions of other devices appear automatically once Phase 8 merges them into `sessions`.
