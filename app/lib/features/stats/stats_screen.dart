@@ -1,8 +1,10 @@
 import 'package:design_system/design_system.dart';
+import 'package:domain/domain.dart' show LibraryEntry;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shell/form_factor.dart';
+import '../library/library_providers.dart' show libraryEntriesProvider;
 import '../../shell/screen_top_bar.dart';
 import 'stats_format.dart';
 import 'stats_providers.dart';
@@ -15,6 +17,8 @@ class StatsScreen extends ConsumerWidget {
   static const weekKey = Key('stats.week');
   static const finishedKey = Key('stats.finished');
   static const pagesKey = Key('stats.pages');
+  static const heatmapKey = Key('stats.heatmap');
+  static const timePerBookKey = Key('stats.timePerBook');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -23,6 +27,11 @@ class StatsScreen extends ConsumerWidget {
     final gutter = phone ? BkSpacing.phoneGutter : 0.0;
     final bottom = MediaQuery.paddingOf(context).bottom;
     final pph = stats.pagesPerHour;
+    final titles = <String, String>{
+      for (final e
+          in ref.watch(libraryEntriesProvider).value ?? const <LibraryEntry>[])
+        e.book.id: e.book.title ?? 'Untitled',
+    };
     final tiles = <Widget>[
       StatTile(
         key: streakKey,
@@ -69,7 +78,56 @@ class StatsScreen extends ConsumerWidget {
                   constraints: const BoxConstraints(maxWidth: 1080),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [_TileGrid(columns: phone ? 2 : 4, tiles: tiles)],
+                    children: [
+                      _TileGrid(columns: phone ? 2 : 4, tiles: tiles),
+                      const SizedBox(height: BkSpacing.s16),
+                      _Panel(
+                        key: heatmapKey,
+                        title: 'Last 12 months',
+                        caption:
+                            '${stats.heatmap.where((d) => d.activeSeconds > 0).length} '
+                            'days read',
+                        child: HeatmapGrid(
+                          cells: [
+                            for (final d in stats.heatmap)
+                              HeatmapCell(
+                                date: DateTime(
+                                  d.day.year,
+                                  d.day.month,
+                                  d.day.day,
+                                ),
+                                level: d.level,
+                                tooltip: heatmapTooltip(
+                                  DateTime(d.day.year, d.day.month, d.day.day),
+                                  d.activeSeconds,
+                                ),
+                              ),
+                          ],
+                          semanticLabel:
+                              'Reading activity over the last 12 months',
+                        ),
+                      ),
+                      const SizedBox(height: BkSpacing.s16),
+                      _Panel(
+                        key: timePerBookKey,
+                        title: 'Time per book',
+                        caption: 'All time',
+                        child: TimeBars(
+                          rows: [
+                            for (final b in stats.timePerBook)
+                              TimeBarRow(
+                                label: titles[b.bookId] ?? 'Unknown book',
+                                value: formatTotal(
+                                  Duration(seconds: b.activeSeconds),
+                                ),
+                                fraction:
+                                    b.activeSeconds /
+                                    stats.timePerBook.first.activeSeconds,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -115,6 +173,50 @@ class _TileGrid extends StatelessWidget {
           rows[i],
         ],
       ],
+    );
+  }
+}
+
+/// A wide neubrutalist tile (same look as [StatTile]) with a caps title, a caption and a [child].
+class _Panel extends StatelessWidget {
+  const _Panel({
+    super.key,
+    required this.title,
+    required this.caption,
+    required this.child,
+  });
+
+  final String title, caption;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: BkColors.surface,
+        borderRadius: BorderRadius.circular(BkRadii.tile),
+        border: Border.all(color: BkColors.line, width: 2),
+        boxShadow: const [BkShadows.neubrutalist],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(BkSpacing.s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(child: SectionCaps(title)),
+                Text(
+                  caption,
+                  style: BkText.bodySmall.copyWith(color: BkColors.textLo),
+                ),
+              ],
+            ),
+            const SizedBox(height: BkSpacing.s16),
+            child,
+          ],
+        ),
+      ),
     );
   }
 }

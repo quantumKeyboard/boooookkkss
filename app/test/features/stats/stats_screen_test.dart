@@ -1,6 +1,7 @@
 import 'package:boooookkkss/features/stats/session_recorder.dart';
 import 'package:boooookkkss/features/stats/stats_providers.dart';
 import 'package:boooookkkss/features/stats/stats_screen.dart';
+import 'package:design_system/design_system.dart' show GradientProgressBar;
 import 'package:design_system/testing.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
@@ -46,12 +47,14 @@ void main() {
     List<double> finished = const [],
     Size size = phoneSize,
     TargetPlatform platform = TargetPlatform.android,
+    List<LibraryEntry> entries = const [],
   }) => pumpLibrary(
     tester,
     size: size,
     platform: platform,
     location: '/stats',
     overrides: libraryOverrides(
+      entries: entries,
       extra: [
         clockProvider.overrideWithValue(() => now),
         statsSummaryProvider.overrideWith(
@@ -135,6 +138,108 @@ void main() {
     expect(
       tester.getSize(find.byKey(StatsScreen.pagesKey)).width,
       lessThanOrEqualTo(1080 / 4),
+    );
+  });
+
+  final library = [
+    entry('b1', 'Pride and Prejudice'),
+    entry('b2', 'Emma'),
+    entry('b3', 'Persuasion'),
+  ];
+  // Spread over books: b1 = 40 + 20 + 10 = 70 min, b2 = 60, b3 = 25.
+  final spread = [
+    ...sessions.take(2).map((x) => x),
+    s(10, DateTime(2026, 12, 10, 20), minutes: 10),
+    s(11, DateTime(2026, 11, 2, 9), minutes: 60, book: 'b2'),
+    s(12, DateTime(2026, 6, 1, 9), minutes: 25, book: 'b3'),
+  ];
+
+  testWidgets('the heatmap tile counts days and the bars list books by time', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      list: spread,
+      entries: library,
+      size: const Size(412, 1400),
+    );
+    expect(find.text('LAST 12 MONTHS'), findsOneWidget);
+    expect(find.text('5 days read'), findsOneWidget);
+    expect(find.text('TIME PER BOOK'), findsOneWidget);
+    final titles = ['Pride and Prejudice', 'Emma', 'Persuasion'];
+    final y = [for (final t in titles) tester.getTopLeft(find.text(t)).dy];
+    expect(y, [...y]..sort());
+    expect(find.text('1 h 10 m'), findsOneWidget);
+    expect(find.text('1 h'), findsNWidgets(2)); // this week's tile and Emma's bar
+    expect(find.text('25 m'), findsOneWidget);
+    expect(find.byType(GradientProgressBar), findsNWidgets(3));
+  });
+
+  testWidgets('a book that left the library is still listed', (tester) async {
+    await pump(
+      tester,
+      list: spread,
+      entries: [library.first],
+      size: const Size(412, 1400),
+    );
+    expect(find.text('Unknown book'), findsNWidgets(2));
+  });
+
+  testWidgets('the heatmap shows a cell tooltip on tap', (tester) async {
+    await pump(
+      tester,
+      list: spread,
+      entries: library,
+      size: const Size(412, 1400),
+    );
+    final grid = find.byWidgetPredicate(
+      (w) => w is CustomPaint && w.painter != null,
+    );
+    // The latest week is at the right edge: today (Tue) is column 52, row 1.
+    final box = tester.getTopLeft(grid.first);
+    final size = tester.getSize(grid.first);
+    await tester.tapAt(box + Offset(size.width - 15 + 6, 20 + 15 + 6));
+    await tester.pump();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('heatmap.tooltip'))).data,
+      'Dec 15 · 40 min',
+    );
+  });
+
+  testWidgets('golden: phone', (tester) async {
+    await pump(
+      tester,
+      list: spread,
+      entries: library,
+      finished: [1],
+      size: const Size(412, 1100),
+    );
+    await expectLater(
+      find.byType(StatsScreen),
+      matchesGoldenFile('goldens/stats_phone.png'),
+    );
+  });
+
+  testWidgets('golden: desktop', (tester) async {
+    await pump(
+      tester,
+      list: spread,
+      entries: library,
+      finished: [1],
+      size: const Size(1440, 900),
+      platform: TargetPlatform.windows,
+    );
+    await expectLater(
+      find.byType(StatsScreen),
+      matchesGoldenFile('goldens/stats_desktop.png'),
+    );
+  });
+
+  testWidgets('golden: nothing read yet', (tester) async {
+    await pump(tester, size: const Size(412, 1100));
+    await expectLater(
+      find.byType(StatsScreen),
+      matchesGoldenFile('goldens/stats_empty.png'),
     );
   });
 }

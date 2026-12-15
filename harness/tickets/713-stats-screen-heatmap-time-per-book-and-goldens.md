@@ -3,7 +3,7 @@ id: 713
 title: "Stats screen: heatmap, time per book and goldens"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [app, stats]
 milestone: M7
 blocked_by: [712]

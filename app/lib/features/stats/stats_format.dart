@@ -22,3 +22,13 @@ String formatTotal(Duration d) {
   final h = minutes ~/ 60, m = minutes % 60;
   return m == 0 ? '$h h' : '$h h $m m';
 }
+
+const monthsShort = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', //
+];
+
+/// "Mar 4 · 52 min" for a heatmap cell; "Mar 4 · no reading" for an empty day.
+String heatmapTooltip(DateTime day, int activeSeconds) =>
+    '${monthsShort[day.month - 1]} ${day.day} · '
+    '${activeSeconds <= 0 ? 'no reading' : formatDuration(Duration(seconds: activeSeconds))}';
