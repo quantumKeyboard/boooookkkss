@@ -98,8 +98,12 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
       it", "annotation exports go to `Books/` and word notes to `Vocabulary/` of the one notes folder", "flat exports from
       Phase 5 move into `Books/` without touching other files". Tickets 612-614 and 617 already name it. Commit it before
       the first ticket that flips it (the check `tool/check_features.sh` compares with HEAD).
-- [ ] **Upload the WordNet database** (ticket 603): after T601 builds `build/wordnet/wordnet-3.0.db.gz`, attach it as an
-      asset of a release of github.com/quantumKeyboard/boooookkkss and give the session the URL; it fills `WordNetManifest`.
-      Until then Android tests use a local server and the real download cannot work.
+- [ ] **Re-upload the WordNet database and make the download reachable** (ticket 603). You uploaded the first build; the
+      app now expects the final one. `build/wordnet/wordnet-3.0.db.gz` (rebuilt, reproducible) has sha256
+      `7905a1ce0e8b5ed28cf5e4e037cadaa9372b396d979e6be375dd5f9b9875c177`, 9,981,287 bytes. Replace the asset of the release
+      `data-wordnet-3.0` with it (or tell me and I run `gh release upload --clobber`). The URL in `WordNetManifest.current`
+      is `.../releases/download/data-wordnet-3.0/wordnet-3.0.db.gz`. **The repo is still private**, so a phone gets a 404:
+      make the repo public (AGPL asks for open source anyway), or tell me to host the file elsewhere. Until then Android
+      tests use a local server. If a later ticket changes the database, I will say so and the file must be uploaded again.
 - [ ] Phase 5 leftovers still open (see "From M5"): T516 MB cap, T525 one-chapter open time, proposal 511 (ZWSP; Thai shows
       a space; vocabulary sentences inherit it), highlight palette, annotations spec review.

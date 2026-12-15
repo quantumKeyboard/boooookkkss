@@ -3,6 +3,10 @@ library;
 
 export 'src/dictionary/models.dart';
 export 'src/dictionary/wordnet_dictionary.dart' show WordNetDictionary;
+export 'src/store/dictionary_store.dart'
+    show DictionaryStore, FileDictionaryStore, isWordNetDb;
+export 'src/store/manifest.dart';
+export 'src/store/status.dart';
 
 /// Kept from the package skeleton.
 const String dictionaryPackageName = 'dictionary';

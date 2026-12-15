@@ -8,6 +8,10 @@ import 'package:crypto/crypto.dart';
 import 'package:dictionary/builder.dart';
 
 const _tarballUrl = 'https://wordnetcode.princeton.edu/3.0/WordNet-3.0.tar.gz';
+
+/// Stamped into `meta.built`. A fixed value keeps the database (and its .gz) byte-identical between builds, so the
+/// checksum in `WordNetManifest` stays valid; change it together with any change of schema or data.
+final _builtStamp = DateTime.utc(2026, 12, 15);
 const _tarballSha256 =
     '640db279c949a88f61f851dd54ebbb22d003f8b90b85267042ef85a3781d3a52';
 
@@ -82,6 +86,7 @@ Future<void> main(List<String> args) async {
       output: output,
       licenseText: license,
       sourceSha256: sourceSha,
+      now: _builtStamp,
     );
     final gz = File('${output.path}.gz');
     gz.writeAsBytesSync(GZipCodec(level: 9).encode(output.readAsBytesSync()));

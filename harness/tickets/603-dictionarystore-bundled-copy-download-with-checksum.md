@@ -3,7 +3,7 @@ id: 603
 title: "DictionaryStore: bundled copy, download with checksum, status"
 phase: 6
 type: feature
-status: todo
+status: in-progress
 labels: [dictionary, android]
 milestone: M6
 blocked_by: [601]
