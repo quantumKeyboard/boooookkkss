@@ -3,7 +3,7 @@ id: 736
 title: "Keep the screen awake while auto-scrolling"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, reader]
 milestone: M7c
 blocked_by: [735]
@@ -22,8 +22,8 @@ Vet `wakelock_plus` (owner approved the dependency) with the `dependency-vetting
 - docs/modules/reader.md
 
 ## Tasks
-- [ ] Record the vetting in the PROGRESS entry.
-- [ ] Unit tests of the calls; check on the emulator.
+- [x] Record the vetting in the PROGRESS entry.
+- [x] Unit tests of the calls; check on the emulator.
 
 ## Acceptance
 - Screen stays on while running and is released on stop.
