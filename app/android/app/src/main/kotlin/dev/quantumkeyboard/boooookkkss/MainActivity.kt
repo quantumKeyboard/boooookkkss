@@ -12,7 +12,7 @@ import java.util.concurrent.Executors
 
 /**
  * Hosts the `boooookkkss/saf` channel: pick a folder with the Storage Access Framework (persisted read grant, or
- * read+write for the Markdown export folder), mirror it into app storage, write an export file into it, release the
+ * read+write for the Markdown export folder), mirror it into app storage, write, list, read and delete the notes files in it, release the
  * grant. Everything slow runs on a background thread.
  */
 class MainActivity : FlutterActivity() {
@@ -56,18 +56,21 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
-            "writeFile" -> {
-                val uri = Uri.parse(call.argument<String>("uri"))
-                val name = call.argument<String>("name")!!
-                val content = call.argument<String>("content")!!
-                pool.execute {
-                    try {
-                        SafExport(this).write(uri, name, content)
-                        runOnUiThread { result.success(null) }
-                    } catch (e: Exception) {
-                        runOnUiThread { result.error("write", e.message, null) }
-                    }
-                }
+            "writeFile" -> export("write", call, result) { saf, uri, path ->
+                saf.write(uri, path, call.argument<String>("name")!!, call.argument<String>("content")!!)
+                null
+            }
+            "mkdir" -> export("mkdir", call, result) { saf, uri, path ->
+                saf.mkdir(uri, path, call.argument<String>("name")!!)
+                null
+            }
+            "list" -> export("list", call, result) { saf, uri, path -> saf.list(uri, path) }
+            "readFile" -> export("read", call, result) { saf, uri, path ->
+                saf.read(uri, path, call.argument<String>("name")!!)
+            }
+            "deleteFile" -> export("delete", call, result) { saf, uri, path ->
+                saf.delete(uri, path, call.argument<String>("name")!!)
+                null
             }
             "hasWriteGrant" -> {
                 val uri = call.argument<String>("uri")
@@ -91,6 +94,30 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             }
             else -> result.notImplemented()
+        }
+    }
+
+    /**
+     * Runs one notes-folder call on the background thread. Errors reach Dart as typed channel errors: `no_grant` (the
+     * persisted permission is gone), or [op] (`write`, `mkdir`, `list`, `read`, `delete`) for anything else.
+     */
+    private fun export(
+        op: String,
+        call: MethodCall,
+        result: MethodChannel.Result,
+        run: (SafExport, Uri, List<String>) -> Any?,
+    ) {
+        val uri = Uri.parse(call.argument<String>("uri"))
+        val path = call.argument<List<String>>("path") ?: emptyList()
+        pool.execute {
+            try {
+                val value = run(SafExport(this), uri, path)
+                runOnUiThread { result.success(value) }
+            } catch (e: SecurityException) {
+                runOnUiThread { result.error("no_grant", e.message, null) }
+            } catch (e: Exception) {
+                runOnUiThread { result.error(op, e.message, null) }
+            }
         }
     }
 
