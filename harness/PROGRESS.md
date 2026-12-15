@@ -1830,3 +1830,23 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   after scrolling**) and 3 goldens (phone, desktop, empty; viewed). `verify.sh --changed` OK.
 - Decisions: the Notes group heading is the plain book title (no author). The location of a reflowable book is "Part N"
   rather than its chapter title because the outline needs the book opened.
+
+## 2026-12-15 · T618 Vocabulary Markdown: one note per word
+- Did: `renderVocabNote(lemma, cards, now:)`, `exportWordFileName(lemma)` and `VocabExportCard` in `packages/annotations`
+  (`src/vocab_markdown.dart`, a `part` of `markdown.dart` so it shares `_yaml`, `_safe` and `displayQuote` without widening that
+  file's public API; the spec does not name the package). Note = frontmatter (`word`, `saved` = date of the oldest card, `books`
+  as `"[[Name]]"` links in order of first use, `tags: [vocabulary]`, `exported`), `# lemma`, **Definitions** (the senses saved
+  with the first card that has a snapshot, with synonyms), **Seen in**: per card, oldest first, `> sentence` with the word in
+  `**bold**`, then `— [[Book]] · location`. The bold occurrence is the whole-word one whose preceding text agrees best with the
+  stored `prefix` (the spec's "from the card's offsets": the card stores the word's offset in the chapter, not the
+  sentence's, so the prefix is what can place it); the first one when none agrees. Inline markup in sentences, glosses and
+  synonyms is backslash-escaped (`\ * _ ` [ ] < #`); everything is collapsed to one line so no `---` line can appear in a
+  body. `exportWordFileName` = lower-case lemma through the same `_safe` as book names (reserved device names get `_`).
+- Verified: 22 tests: snapshots for one card, three cards from two books, a word not in WordNet, markup (`#`, `[[ ]]`, `*`,
+  backticks, `<`, `_`), CJK, an empty sentence, no book, no cards; occurrence choice; file names; a property test over 19
+  nasty sentences × 6 words (frontmatter is `key: value` only, exactly two bare `---` lines).
+- Bugs the tests found and fixed: a gloss with a line break broke the list; a trimmed prefix lost the space that tells
+  occurrences apart; the whole-word rule rejected CJK words (same flaw fixed in the Vault card's `sentenceParts`: Han,
+  Hiragana and Katakana have no word boundaries).
+- Decision: followed the FINAL spec's `— [[Book]] · location` line rather than the ticket's `- [[…]]` (the spec is the
+  contract).

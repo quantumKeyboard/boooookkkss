@@ -3,7 +3,7 @@ id: 619
 title: "Vocabulary export: manual and auto-sync to Vocabulary/"
 phase: 6
 type: feature
-status: todo
+status: in-progress
 labels: [app, vault, dictionary]
 milestone: M6
 blocked_by: [612, 614, 615, 618]
