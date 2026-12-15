@@ -1,12 +1,52 @@
-import 'package:flutter/widgets.dart';
+import 'package:design_system/design_system.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../shell/placeholder_screen.dart';
+import '../../shell/form_factor.dart';
+import '../../shell/screen_top_bar.dart';
+import 'dictionary_settings.dart';
 
-/// Placeholder until its phase builds it.
-class SettingsScreen extends StatelessWidget {
+/// Settings (VISUAL_SPEC §5.10): a top bar with back, then grouped lists. Only the Dictionary group exists so far.
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const PlaceholderScreen(title: 'Settings', canGoBack: true);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final phone = ref.watch(formFactorProvider) == FormFactor.phone;
+    final gutter = phone ? BkSpacing.phoneGutter : 0.0;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const ScreenTopBar(title: 'Settings', canGoBack: true),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(gutter, 0, gutter, bottom + 24),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SectionCaps(
+                        'Dictionary',
+                        padding: EdgeInsets.only(
+                          top: BkSpacing.s16,
+                          bottom: BkSpacing.s12,
+                        ),
+                      ),
+                      DictionarySettingsGroup(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
