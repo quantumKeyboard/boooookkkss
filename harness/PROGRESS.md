@@ -1770,3 +1770,21 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   time because the picker opened on `Documents/Vault`). The folders it makes stay in the test tree (the API has no
   folder delete).
 - Next session should know: the emulator `bk_pixel` was started by this session and is still running.
+
+## 2026-12-15 · T614 Migrate flat exports into Books/
+- Did: `NotesMigration.run(target)` (`features/notes/notes_migration.dart`): lists `*.md` in the folder root, reads each,
+  keeps those whose frontmatter has a `book_id` of a library book (`bookIdOf`: first `---` line, the `book_id: "…"` line
+  before the closing `---`, escapes undone, BOM and CRLF fine), exports that book into `Books/` with the normal exporter,
+  deletes the flat file only after that succeeded, and sets `notes.layoutVersion = 2` when every file moved. A failure
+  leaves the flat file and the version at 1 (the next start retries); other files carry on. `notesMigrationProvider`
+  (kept alive by `AutoSyncHost`) runs it `autoSyncCatchUpDelay` after start whenever a folder is set, and again when another
+  folder is picked (`NotesSettings.setFolder` resets the version to 1 for a different folder); a failure goes to
+  `autoSyncErrorProvider` (the Notes sheet shows it once).
+- Verified: 15 tests: our file moves and its replacement is a fresh export; no `book_id`, an unknown id, no frontmatter,
+  `book_id` outside the frontmatter, non-`.md` files and folders all stay; a failing write keeps the original and the retry
+  works; one failure does not stop the rest; a second run changes nothing; two flat files of one book both move; a new
+  folder restarts it; parser cases; the provider (moves at start, nothing without a folder, failure shown once); and the real
+  directory layout (no temp file left). `verify.sh --changed` OK.
+- Decisions: a stale flat file whose book has no annotations now becomes an (empty) export in `Books/`, which is what a
+  normal export of that book is. `appTestOverrides` stubs `notesMigrationProvider` like it stubs auto-sync.
+- Next session should know: T613's emulator test exercises the same target methods the migration uses.
