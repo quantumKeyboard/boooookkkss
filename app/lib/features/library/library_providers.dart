@@ -8,6 +8,7 @@ import 'package:indexer/indexer.dart';
 import '../reader/reader_providers.dart';
 import 'android_folder_source.dart';
 import 'folder_source.dart';
+import '../common/pending_deletes.dart';
 
 /// Where cover thumbnails live: `<app support>/covers`.
 final coversDirProvider = FutureProvider<String>(
@@ -46,7 +47,13 @@ final watchedRootsProvider = StreamProvider<List<WatchedRoot>>((ref) async* {
 /// Every book with its progress, presence and tag/collection ids.
 final libraryEntriesProvider = StreamProvider<List<LibraryEntry>>((ref) async* {
   final db = await ref.watch(appDatabaseProvider.future);
-  yield* db.library.watchEntries();
+  final hidden = ref.watch(pendingDeletesProvider); // removed, still undoable
+  yield* db.library.watchEntries().map(
+    (l) => [
+      for (final e in l)
+        if (!hidden.contains(e.book.id)) e,
+    ],
+  );
 });
 
 final shelfCountsProvider = StreamProvider<List<ShelfCount>>((ref) async* {

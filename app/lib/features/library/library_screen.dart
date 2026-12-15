@@ -106,8 +106,14 @@ class LibraryScreen extends ConsumerWidget {
                               ? coverHeroTag(entry.book.id)
                               : null,
                           onOpen: () => _open(context, ref, section.id, entry),
-                          onMenu: () =>
-                              showOrganiseSheet(context, entry.book.id),
+                          onMenu: () => showOrganiseSheet(
+                            context,
+                            entry.book.id,
+                            snackInset:
+                                ref.read(formFactorProvider) == FormFactor.phone
+                                ? 172
+                                : 0,
+                          ),
                         ),
                       );
                     },

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:boooookkkss/features/annotations/annotation_providers.dart';
 import 'package:boooookkkss/features/detail/book_detail_screen.dart';
+import 'package:boooookkkss/features/library/library_providers.dart';
 import 'package:boooookkkss/features/library/library_screen.dart';
 import 'package:boooookkkss/features/stats/stats_providers.dart';
 import 'package:boooookkkss/features/vault/vault_providers.dart';
@@ -37,6 +40,7 @@ void main() {
     List<Override> extra = const [],
     List<VocabCard> saved = const [],
     bool tall = false,
+    bool entriesStream = true,
   }) async {
     final cover = withCover
         ? await tester.runAsync(
@@ -52,6 +56,7 @@ void main() {
       location: bookDetailRoute((e ?? emma).book.id),
       overrides: libraryOverrides(
         entries: [e ?? emma],
+        entriesStream: entriesStream,
         shelves: [shelf('', 1)],
         cover: cover,
         bookVocab: saved,
@@ -64,6 +69,29 @@ void main() {
       ),
     );
   }
+
+  testWidgets('a book removed while its page is open leaves the page', (
+    tester,
+  ) async {
+    final live = StreamController<List<LibraryEntry>>();
+    addTearDown(live.close);
+    await pump(
+      tester,
+      entriesStream: false,
+      extra: [
+        libraryEntriesProvider.overrideWith((ref) => live.stream),
+        collectionsProvider.overrideWith((ref) => Stream.value(const [])),
+        tagsProvider.overrideWith((ref) => Stream.value(const [])),
+      ],
+    );
+    live.add([emma]);
+    await tester.pumpAndSettle();
+    expect(find.byKey(BookDetailScreen.menuKey), findsOneWidget);
+    live.add(const []); // Remove from library, after the confirm
+    await tester.pumpAndSettle();
+    expect(find.byKey(BookDetailScreen.menuKey), findsNothing);
+    expect(find.byKey(BookDetailScreen.notOnDeviceKey), findsNothing);
+  });
 
   testWidgets('Reading sessions opens the sheet', (tester) async {
     await pump(tester, tall: true);

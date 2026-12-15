@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart'
 
 import '../detail/book_detail_screen.dart';
 import '../reader/reader_providers.dart';
+import 'book_remove.dart';
 import 'library_providers.dart';
 
 /// Writes of collections and tags (F-LIB-06). The UI talks to this; [DbOrganiseActions] is the real one.
@@ -76,6 +77,7 @@ final organiseActionsProvider = Provider<OrganiseActions>(
 abstract final class OrganiseKeys {
   static const newCollection = Key('organise.newCollection');
   static const newTag = Key('organise.newTag');
+  static const remove = Key('organise.remove');
   static Key collection(String id) => Key('organise.collection.$id');
   static Key tag(String id) => Key('organise.tag.$id');
   static const manageNew = Key('collections.new');
@@ -107,17 +109,23 @@ Future<void> _sheet(BuildContext context, Widget child) =>
     );
 
 /// The sheet for one book: its collections and its tags, each a toggle, and a field for a new one.
-Future<void> showOrganiseSheet(BuildContext context, String bookId) =>
-    _sheet(context, _OrganiseSheet(bookId: bookId));
+Future<void> showOrganiseSheet(
+  BuildContext context,
+  String bookId, {
+  double snackInset = 0,
+}) => _sheet(context, _OrganiseSheet(bookId: bookId, snackInset: snackInset));
 
 /// The sheet that manages collections: create, rename, delete.
 Future<void> showCollectionsSheet(BuildContext context) =>
     _sheet(context, const _CollectionsSheet());
 
 class _OrganiseSheet extends ConsumerWidget {
-  const _OrganiseSheet({required this.bookId});
+  const _OrganiseSheet({required this.bookId, required this.snackInset});
 
   final String bookId;
+
+  /// Lifts the undo snackbar above the shell's tab bar and pill.
+  final double snackInset;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -181,6 +189,40 @@ class _OrganiseSheet extends ConsumerWidget {
             await actions.attachTag(t.id, bookId);
           },
         ),
+        if (entry != null) ...[
+          const SizedBox(height: BkSpacing.s12),
+          Pressable(
+            key: OrganiseKeys.remove,
+            onPressed: () async {
+              final removed = await removeBookWithUndo(
+                context,
+                ref,
+                entry,
+                bottomInset: snackInset,
+              );
+              if (removed && context.mounted) Navigator.of(context).pop();
+            },
+            semanticLabel: 'Remove from library',
+            minSize: const Size(0, 48),
+            builder: (context, s) => SizedBox(
+              height: 48,
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.delete_outline,
+                    size: 20,
+                    color: BkColors.textLo,
+                  ),
+                  const SizedBox(width: BkSpacing.s12),
+                  Text(
+                    'Remove from library',
+                    style: BkText.body.copyWith(color: BkColors.textLo),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

@@ -9,6 +9,7 @@ import 'package:reader_ffi/reader_ffi.dart';
 
 import 'book_opener.dart';
 import 'reader_fonts.dart';
+import '../common/pending_deletes.dart';
 
 /// The app's private support directory (database, fonts, copied books).
 final appSupportDirProvider = FutureProvider<String>(
@@ -51,7 +52,13 @@ final bookOpenerProvider = FutureProvider<BookOpener>((ref) async {
 /// Books opened on this device, most recent first.
 final recentBooksProvider = StreamProvider<List<Book>>((ref) async* {
   final db = await ref.watch(appDatabaseProvider.future);
-  yield* db.books.watchRecent();
+  final hidden = ref.watch(pendingDeletesProvider); // removed, still undoable
+  yield* db.books.watchRecent().map(
+    (l) => [
+      for (final b in l)
+        if (!hidden.contains(b.id)) b,
+    ],
+  );
 });
 
 /// Whether the reader's header shows progress and time left (T720). Off in widget tests that do not look at it: the

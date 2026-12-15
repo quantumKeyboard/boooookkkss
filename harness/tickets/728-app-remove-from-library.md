@@ -3,7 +3,7 @@ id: 728
 title: "App: Remove from library"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [polish, library]
 milestone: M7b
 blocked_by: [727]

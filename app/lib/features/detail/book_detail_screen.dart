@@ -62,6 +62,16 @@ class BookDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final entry = ref.watch(bookEntryProvider(bookId));
     final loading = ref.watch(libraryEntriesProvider).isLoading;
+    // Removed from the library while open (its `…` menu): leave the page.
+    ref.listen(bookEntryProvider(bookId), (prev, next) {
+      if (prev != null && next == null && context.mounted) {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(AppDestination.library.path);
+        }
+      }
+    });
     if (entry == null) {
       return _Missing(waiting: loading);
     }
