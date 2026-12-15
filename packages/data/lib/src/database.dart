@@ -121,6 +121,12 @@ final class AppDatabase {
   /// Device-local, never synced: characters of chapter text per chapter (docs/modules/stats.md).
   final ChapterLengthsRepo chapterLengths;
 
+  /// This device's id (a UUIDv4 made on first open): the `deviceId` of rows this device writes.
+  Future<String> deviceId() => _db.deviceId();
+
+  /// A new record id (UUIDv7: sorts by creation time).
+  String newId() => const Uuid().v7();
+
   /// Opens (or creates) the database file at [filePath].
   static Future<AppDatabase> open(
     String filePath, {

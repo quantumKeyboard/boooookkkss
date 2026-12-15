@@ -3,6 +3,7 @@ import 'package:boooookkkss/features/reader/reader_providers.dart';
 import 'package:boooookkkss/features/reader/reader_screen.dart';
 import 'package:boooookkkss/features/reader/tile_cache.dart';
 import 'package:boooookkkss/features/stats/chapter_lengths_scanner.dart';
+import 'package:boooookkkss/features/stats/session_recorder.dart';
 import 'package:data/data.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +32,7 @@ final class ReaderHarness {
     WidgetTester tester, {
     Size size = const Size(400, 600),
     List<Override> overrides = const [],
+    bool recordSessions = false,
   }) async {
     tester.view
       ..physicalSize = size
@@ -49,6 +51,7 @@ final class ReaderHarness {
         overrides: [
           appDatabaseProvider.overrideWith((ref) async => db),
           chapterScanEnabledProvider.overrideWithValue(false),
+          sessionRecordingEnabledProvider.overrideWithValue(recordSessions),
           openedBookProvider.overrideWith(
             (ref, id) async => OpenedBook(book, doc),
           ),

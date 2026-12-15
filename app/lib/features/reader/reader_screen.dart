@@ -23,6 +23,7 @@ import '../dictionary/save_bar.dart';
 import '../dictionary/vocab_saver.dart';
 import '../../shell/form_factor.dart';
 import '../stats/chapter_lengths_scanner.dart';
+import '../stats/session_recorder.dart';
 import 'reader_controller.dart';
 import 'reader_header.dart';
 import 'reader_sheet.dart';
@@ -441,10 +442,17 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
     }
   }
 
+  /// Any pointer or key event in the reader is input for the session timer.
+  void _recordInput() {
+    if (!ref.read(sessionRecordingEnabledProvider)) return;
+    ref.read(sessionRecorderProvider(widget.bookId)).value?.input();
+  }
+
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
+    _recordInput();
     final key = event.logicalKey;
     final ctrl = HardwareKeyboard.instance.isControlPressed;
     final selection = _selection;
@@ -499,173 +507,185 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
     if (ref.watch(chapterScanEnabledProvider)) {
       ref.watch(scanChapterLengthsProvider(widget.bookId));
     }
+    // Records the reading session. Reporting the position is idempotent, so doing it per build is cheap.
+    final recorder = ref.watch(sessionRecordingEnabledProvider)
+        ? ref.watch(sessionRecorderProvider(widget.bookId)).value
+        : null;
+    recorder?.position(state.position);
     final theme = state.prefs.theme;
     final fade = motionDuration(context, BkMotion.fast);
     final sheetVisible = state.chromeVisible && !_sheetHidden;
-    return Focus(
-      autofocus: true,
-      onKeyEvent: _onKey,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: SafeArea(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final size = constraints.biggest;
-                  if (state.layout?.viewport != size) {
-                    WidgetsBinding.instance.addPostFrameCallback(
-                      (_) => _controller.setViewport(size),
-                    );
-                  }
-                  return GestureDetector(
-                    behavior: HitTestBehavior.translucent,
-                    onTapUp: (d) {
-                      final sel = _selection;
-                      if (sel != null &&
-                          HardwareKeyboard.instance.isShiftPressed) {
-                        _extendSelection(sel, d.globalPosition);
-                        return;
-                      }
-                      if (sel != null) {
-                        _clearSelection();
-                        return;
-                      }
-                      final tapped = _pages.annotationAtGlobal(
-                        d.globalPosition,
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) => _recordInput(),
+      onPointerMove: (_) => _recordInput(),
+      onPointerHover: (_) => _recordInput(),
+      onPointerSignal: (_) => _recordInput(),
+      child: Focus(
+        autofocus: true,
+        onKeyEvent: _onKey,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: SafeArea(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final size = constraints.biggest;
+                    if (state.layout?.viewport != size) {
+                      WidgetsBinding.instance.addPostFrameCallback(
+                        (_) => _controller.setViewport(size),
                       );
-                      if (tapped != null) {
-                        ref
-                            .read(
-                              readerSelectionProvider(widget.bookId).notifier,
-                            )
-                            .set(
-                              ReaderSelection(
-                                start: tapped.range.start,
-                                end: tapped.range.end,
-                                annotationId: tapped.id,
-                              ),
-                            );
-                        return;
-                      }
-                      final word = _pages.underlineAtGlobal(
-                        d.globalPosition,
-                        widget.bookId,
-                      );
-                      if (word != null) {
-                        unawaited(
-                          _lookup(
-                            ReaderSelection(start: word.start, end: word.end),
-                          ),
+                    }
+                    return GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onTapUp: (d) {
+                        final sel = _selection;
+                        if (sel != null &&
+                            HardwareKeyboard.instance.isShiftPressed) {
+                          _extendSelection(sel, d.globalPosition);
+                          return;
+                        }
+                        if (sel != null) {
+                          _clearSelection();
+                          return;
+                        }
+                        final tapped = _pages.annotationAtGlobal(
+                          d.globalPosition,
                         );
-                        return;
-                      }
-                      final third = size.width / 3;
-                      final x = d.localPosition.dx;
-                      if (x > third && x < 2 * third) {
-                        _controller.toggleChrome();
-                      } else {
-                        _navigation?.page(forward: x >= 2 * third);
-                      }
-                    },
-                    child: state.layout == null
-                        ? const SizedBox.expand()
-                        : NotificationListener<ScrollNotification>(
-                            onNotification: (_) {
-                              _pagesMoved.tick();
-                              return false;
-                            },
-                            child: SelectionGestures(
-                              bookId: widget.bookId,
-                              pages: _pages,
-                              onLookup: (sel) => unawaited(_lookup(sel)),
-                              child: state.prefs.mode == ReadingMode.paged
-                                  ? PagedReaderView(
-                                      key: _view,
-                                      bookId: widget.bookId,
-                                      state: state,
-                                      pages: _pages,
-                                    )
-                                  : ScrollReaderView(
-                                      key: _view,
-                                      bookId: widget.bookId,
-                                      state: state,
-                                      pages: _pages,
-                                    ),
+                        if (tapped != null) {
+                          ref
+                              .read(
+                                readerSelectionProvider(widget.bookId).notifier,
+                              )
+                              .set(
+                                ReaderSelection(
+                                  start: tapped.range.start,
+                                  end: tapped.range.end,
+                                  annotationId: tapped.id,
+                                ),
+                              );
+                          return;
+                        }
+                        final word = _pages.underlineAtGlobal(
+                          d.globalPosition,
+                          widget.bookId,
+                        );
+                        if (word != null) {
+                          unawaited(
+                            _lookup(
+                              ReaderSelection(start: word.start, end: word.end),
                             ),
-                          ),
-                  );
-                },
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: SafeArea(
-              child: SelectionHandles(
-                bookId: widget.bookId,
-                pages: _pages,
-                theme: theme,
-                repaint: _pagesMoved,
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: SafeArea(
-              child: SelectionToolbar(
-                bookId: widget.bookId,
-                pages: _pages,
-                theme: theme,
-                repaint: _pagesMoved,
-                actions: _toolbarActions,
-                hidden: _lookupOpen,
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            child: IgnorePointer(
-              ignoring: !state.chromeVisible,
-              child: AnimatedOpacity(
-                key: const Key('reader.chrome'),
-                opacity: state.chromeVisible ? 1 : 0,
-                duration: fade,
-                child: ReaderHeader(
-                  title: state.book.title ?? state.info.title ?? 'Untitled',
-                  theme: theme,
-                  onSettings: () =>
-                      setState(() => _sheetHidden = !_sheetHidden),
-                  onClose: _close,
+                          );
+                          return;
+                        }
+                        final third = size.width / 3;
+                        final x = d.localPosition.dx;
+                        if (x > third && x < 2 * third) {
+                          _controller.toggleChrome();
+                        } else {
+                          _navigation?.page(forward: x >= 2 * third);
+                        }
+                      },
+                      child: state.layout == null
+                          ? const SizedBox.expand()
+                          : NotificationListener<ScrollNotification>(
+                              onNotification: (_) {
+                                _pagesMoved.tick();
+                                return false;
+                              },
+                              child: SelectionGestures(
+                                bookId: widget.bookId,
+                                pages: _pages,
+                                onLookup: (sel) => unawaited(_lookup(sel)),
+                                child: state.prefs.mode == ReadingMode.paged
+                                    ? PagedReaderView(
+                                        key: _view,
+                                        bookId: widget.bookId,
+                                        state: state,
+                                        pages: _pages,
+                                      )
+                                    : ScrollReaderView(
+                                        key: _view,
+                                        bookId: widget.bookId,
+                                        state: state,
+                                        pages: _pages,
+                                      ),
+                              ),
+                            ),
+                    );
+                  },
                 ),
               ),
             ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: IgnorePointer(
-              ignoring: !sheetVisible,
-              child: AnimatedOpacity(
-                key: const Key('reader.sheet'),
-                opacity: sheetVisible ? 1 : 0,
-                duration: fade,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 640),
-                    child: ReaderSheet(
-                      prefs: state.prefs,
-                      reflowable: state.info.reflowable,
-                      bottomInset: MediaQuery.paddingOf(context).bottom,
-                      onChanged: (p) => unawaited(_controller.setPrefs(p)),
-                      actions: _sheetActions,
+            Positioned.fill(
+              child: SafeArea(
+                child: SelectionHandles(
+                  bookId: widget.bookId,
+                  pages: _pages,
+                  theme: theme,
+                  repaint: _pagesMoved,
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: SafeArea(
+                child: SelectionToolbar(
+                  bookId: widget.bookId,
+                  pages: _pages,
+                  theme: theme,
+                  repaint: _pagesMoved,
+                  actions: _toolbarActions,
+                  hidden: _lookupOpen,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: IgnorePointer(
+                ignoring: !state.chromeVisible,
+                child: AnimatedOpacity(
+                  key: const Key('reader.chrome'),
+                  opacity: state.chromeVisible ? 1 : 0,
+                  duration: fade,
+                  child: ReaderHeader(
+                    title: state.book.title ?? state.info.title ?? 'Untitled',
+                    theme: theme,
+                    onSettings: () =>
+                        setState(() => _sheetHidden = !_sheetHidden),
+                    onClose: _close,
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: IgnorePointer(
+                ignoring: !sheetVisible,
+                child: AnimatedOpacity(
+                  key: const Key('reader.sheet'),
+                  opacity: sheetVisible ? 1 : 0,
+                  duration: fade,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 640),
+                      child: ReaderSheet(
+                        prefs: state.prefs,
+                        reflowable: state.info.reflowable,
+                        bottomInset: MediaQuery.paddingOf(context).bottom,
+                        onChanged: (p) => unawaited(_controller.setPrefs(p)),
+                        actions: _sheetActions,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

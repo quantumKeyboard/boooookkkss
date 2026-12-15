@@ -3,7 +3,7 @@ id: 708
 title: "App: SessionRecorder wired into the reader"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [app, stats, reader]
 milestone: M7
 blocked_by: [702, 703, 706, 707]
