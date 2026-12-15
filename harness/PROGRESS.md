@@ -1527,3 +1527,23 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   Phase 5 (the giant chapter's text is rebuilt on open). Filed as **T525** (blocked; owner decision; not an M5
   blocker). The test holds P&P to 400 ms and the one-chapter book to < 1200 ms as a regression guard.
 - Not measured: the emulator in profile.
+
+## 2026-12-15 · M5: review defects fixed; ready for the owner
+- Review tickets 518–524 are done:
+  - 518 and 519: full-text export;
+  - 520: note marker only on the last page;
+  - 521: budgets measured with highlights;
+  - 522: re-anchoring floor;
+  - 523: auto-sync flush, catch-up and one write queue;
+  - 524: ornament bookmark.
+- New: T525 (one-chapter books reopen in ~940 ms; it predates annotations). Blocked on the owner; not an M5 blocker.
+- Re-check after the fixes:
+  - `verify.sh`: all packages OK.
+  - **Windows integration:** 8/8 files green, plus the profile scroll and annotation perf tests.
+  - `flutter build windows` OK; `flutter build apk --debug` OK.
+  - **Emulator:** 5 files pass, 4 desktop-only skip (as at M4).
+  - **Auto-sync:** 1034 ms on Windows, 1033 ms on the emulator.
+- Still open, needing the owner:
+  - T516: the MB cap;
+  - T525: the giant-chapter open;
+  - 599: acceptance after the owner checklist.
