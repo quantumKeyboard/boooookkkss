@@ -1581,3 +1581,19 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Next session should know: **the GitHub repo is PRIVATE**; a phone cannot download a private release asset, so the
   hosting decision (make the repo public, or host the `.gz` elsewhere) is needed before T603's real URL (owner).
   Build output is `build/wordnet/` (git-ignored). Next ticket: T602 (lookup + morphy).
+
+## 2026-12-15 · T602 Dictionary lookup with morphy lemmatisation in a worker isolate
+- Did: `Dictionary.open(File)`, `lookup`, `lemmas`, `close` over a long-lived worker isolate (`WordNetDictionary`); pure
+  `morphy` (exception list, then WordNet's detachment rules; NLTK's procedure) and `normaliseQuery`; `WordNetQuery`
+  (prepared statements, per-lemma part-of-speech and exception caches) inside the worker.
+- Contract: **owner approved `Sense.lemma`** (proposal 602, APPLIED): "running" returns the noun *running* and the verb
+  senses of *run*; `Entry.word` is the queried form when it is a lemma, else the first lemma. dictionary.md updated.
+  Also added `senses.seq` (position of a word in its synset) to the database so synonyms keep WordNet order (schema
+  version still 1, never shipped).
+- Verified: 18 lookup tests (running/ran/mice/parties/boxes/studies/was/geese/better, rank and synonym order,
+  antonyms, normalisation incl. curly apostrophes and underscores, unknown/empty, 50 parallel lookups, `lemmas`, missing
+  and junk files → `DictionaryUnavailable`, worker isolate name ≠ caller, close idempotent); `verify.sh --changed` OK.
+- Next session should know: the real database was built before `seq` existed; rebuild it
+  (`dart run tool/build_wordnet_db.dart --download`, 12 s) before any real-data check (T606, T622). Not yet run
+  against the real data. A lookup that finds the word in only one part of speech and several lemmas is ordered by lemma
+  (queried form first), then noun, verb, adjective, adverb.
