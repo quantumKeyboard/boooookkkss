@@ -210,6 +210,69 @@ void main() {
       expect(source.released, ['r1']);
     });
 
+    test(
+      'removeRoot alsoBooks removes its books; booksIn counts them',
+      () async {
+        final db = AppDatabase.inMemory();
+        addTearDown(db.close);
+        final root = await db.library.addRoot(
+          kind: RootKind.folder,
+          path: '/x',
+          displayName: 'X',
+        );
+        for (final h in ['h1', 'h2']) {
+          await db.library.upsertIndexed(
+            IndexedBook(
+              partialHash: h,
+              format: BookFormat.epub,
+              localPath: '/x/$h.epub',
+              sizeBytes: 1,
+              mtimeMs: 1,
+              rootId: root.id,
+              shelfPath: '',
+            ),
+          );
+        }
+        final outside = await db.books.ensureOpened(
+          partialHash: 'h3',
+          format: BookFormat.epub,
+          localPath: '/elsewhere/h3.epub',
+          sizeBytes: 1,
+        );
+        final c = container(
+          indexer: FakeIndexer(),
+          source: FakeSource(null),
+          db: db,
+        );
+        final actions = c.read(libraryActionsProvider);
+        expect(await actions.booksIn(root), 2);
+        await actions.removeRoot(root, alsoBooks: false);
+        expect(await db.library.watchEntries().first, hasLength(3));
+
+        final root2 = await db.library.addRoot(
+          kind: RootKind.folder,
+          path: '/y',
+          displayName: 'Y',
+        );
+        await db.library.upsertIndexed(
+          IndexedBook(
+            partialHash: 'h4',
+            format: BookFormat.epub,
+            localPath: '/y/h4.epub',
+            sizeBytes: 1,
+            mtimeMs: 1,
+            rootId: root2.id,
+            shelfPath: '',
+          ),
+        );
+        await actions.removeRoot(root2, alsoBooks: true);
+        final left = await db.library.watchEntries().first;
+        expect(left.map((e) => e.book.partialHash), isNot(contains('h4')));
+        expect(left, hasLength(3));
+        expect(left.any((e) => e.book.id == outside.id), isTrue);
+      },
+    );
+
     test('the scan status follows the indexer events', () async {
       final indexer = FakeIndexer();
       final c = container(indexer: indexer);

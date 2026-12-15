@@ -15,6 +15,8 @@ import 'package:material_ui/material_ui.dart'
 
 import '../detail/book_detail_screen.dart';
 import '../reader/reader_providers.dart';
+import '../common/undo_banner.dart';
+import '../common/undo_snackbar.dart';
 import 'book_remove.dart';
 import 'library_providers.dart';
 
@@ -28,6 +30,7 @@ abstract interface class OrganiseActions {
   Future<Tag> createTag(String name);
   Future<void> attachTag(String tagId, String bookId);
   Future<void> detachTag(String tagId, String bookId);
+  Future<void> deleteTag(String id);
 }
 
 final class DbOrganiseActions implements OrganiseActions {
@@ -67,6 +70,9 @@ final class DbOrganiseActions implements OrganiseActions {
   @override
   Future<void> detachTag(String tagId, String bookId) async =>
       (await _db).tags.detach(tagId, bookId);
+
+  @override
+  Future<void> deleteTag(String id) async => (await _db).tags.delete(id);
 }
 
 final organiseActionsProvider = Provider<OrganiseActions>(
@@ -84,6 +90,7 @@ abstract final class OrganiseKeys {
   static Key manageRename(String id) => Key('collections.rename.$id');
   static Key manageDelete(String id) => Key('collections.delete.$id');
   static Key manageField(String id) => Key('collections.field.$id');
+  static Key manageDeleteTag(String id) => Key('collections.deleteTag.$id');
 }
 
 Future<void> _sheet(BuildContext context, Widget child) =>
@@ -241,6 +248,7 @@ class _CollectionsSheetState extends ConsumerState<_CollectionsSheet> {
   @override
   Widget build(BuildContext context) {
     final collections = ref.watch(collectionsProvider).value ?? const [];
+    final tags = ref.watch(tagsProvider).value ?? const [];
     final actions = ref.read(organiseActionsProvider);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -289,14 +297,22 @@ class _CollectionsSheetState extends ConsumerState<_CollectionsSheet> {
                 ),
                 Pressable(
                   key: OrganiseKeys.manageDelete(c.id),
-                  onPressed: () async {
+                  onPressed: () {
                     final filter = ref.read(libraryFilterProvider);
                     if (filter.collectionId == c.id) {
                       ref
                           .read(libraryFilterProvider.notifier)
                           .selectCollection(null);
                     }
-                    await actions.deleteCollection(c.id);
+                    // Hidden at once, deleted when the undo window ends (T729).
+                    deleteWithUndo(
+                      context,
+                      ref,
+                      id: c.id,
+                      message: 'Collection "${c.name}" deleted',
+                      commit: () => actions.deleteCollection(c.id),
+                      snack: false,
+                    );
                   },
                   semanticLabel: 'Delete ${c.name}',
                   builder: (context, s) => const Icon(
@@ -316,6 +332,52 @@ class _CollectionsSheetState extends ConsumerState<_CollectionsSheet> {
             await actions.createCollection(name);
           },
         ),
+        const SectionCaps.section('Tags'),
+        if (tags.isEmpty)
+          Text(
+            'No tags yet.',
+            style: BkText.bodySmall.copyWith(color: BkColors.textLo),
+          ),
+        for (final t in tags)
+          SizedBox(
+            height: 48,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    t.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: BkText.body.copyWith(color: BkColors.textHi),
+                  ),
+                ),
+                Pressable(
+                  key: OrganiseKeys.manageDeleteTag(t.id),
+                  onPressed: () {
+                    final filter = ref.read(libraryFilterProvider);
+                    if (filter.tagId == t.id) {
+                      ref.read(libraryFilterProvider.notifier).selectTag(null);
+                    }
+                    deleteWithUndo(
+                      context,
+                      ref,
+                      id: t.id,
+                      message: 'Tag "${t.name}" deleted',
+                      commit: () => actions.deleteTag(t.id),
+                      snack: false,
+                    );
+                  },
+                  semanticLabel: 'Delete tag ${t.name}',
+                  builder: (context, s) => const Icon(
+                    Icons.delete_outline,
+                    size: 22,
+                    color: BkColors.textLo,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const UndoBanner(text: BkColors.textHi, dim: BkColors.textLo),
       ],
     );
   }

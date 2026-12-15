@@ -17,6 +17,7 @@ import 'library_cover.dart';
 import 'library_providers.dart';
 import 'library_sections.dart';
 import 'organise.dart';
+import '../common/confirm_sheet.dart';
 
 /// The Library (VISUAL_SPEC §5.2): Currently Reading first, then a section per shelf.
 class LibraryScreen extends ConsumerWidget {
@@ -473,9 +474,30 @@ class _FoldersSheet extends ConsumerWidget {
 
   final WidgetRef ref;
 
+  /// Asks before a folder stops being watched (T729); its books stay unless the option is ticked.
+  Future<void> _confirmRemove(BuildContext context, WatchedRoot root) async {
+    final actions = ref.read(libraryActionsProvider);
+    final n = await actions.booksIn(root);
+    if (!context.mounted) return;
+    final answer = await showConfirmSheet(
+      context,
+      title: 'Stop watching "${root.displayName}"?',
+      body:
+          'Its books stay in your library, marked as not on this device. '
+          'Your files are not touched.',
+      confirmLabel: 'Remove folder',
+      optionLabel: n == 0
+          ? null
+          : 'Also remove its $n book${n == 1 ? '' : 's'} from the library',
+    );
+    if (answer == null) return;
+    await actions.removeRoot(root, alsoBooks: answer.option);
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef _) {
-    final roots = ref.watch(watchedRootsProvider).value ?? const [];
+  Widget build(BuildContext context, WidgetRef sheetRef) {
+    // The sheet's own ref: it must rebuild when the list of folders changes.
+    final roots = sheetRef.watch(watchedRootsProvider).value ?? const [];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -514,8 +536,7 @@ class _FoldersSheet extends ConsumerWidget {
                   ),
                 ),
                 Pressable(
-                  onPressed: () =>
-                      ref.read(libraryActionsProvider).removeRoot(root),
+                  onPressed: () => _confirmRemove(context, root),
                   semanticLabel: 'Remove ${root.displayName}',
                   builder: (context, s) => const Icon(
                     Icons.delete_outline,

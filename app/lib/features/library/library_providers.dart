@@ -63,12 +63,24 @@ final shelfCountsProvider = StreamProvider<List<ShelfCount>>((ref) async* {
 
 final collectionsProvider = StreamProvider<List<Collection>>((ref) async* {
   final db = await ref.watch(appDatabaseProvider.future);
-  yield* db.collections.watchAll();
+  final hidden = ref.watch(pendingDeletesProvider); // deleted, still undoable
+  yield* db.collections.watchAll().map(
+    (l) => [
+      for (final c in l)
+        if (!hidden.contains(c.id)) c,
+    ],
+  );
 });
 
 final tagsProvider = StreamProvider<List<Tag>>((ref) async* {
   final db = await ref.watch(appDatabaseProvider.future);
-  yield* db.tags.watchAll();
+  final hidden = ref.watch(pendingDeletesProvider); // deleted, still undoable
+  yield* db.tags.watchAll().map(
+    (l) => [
+      for (final t in l)
+        if (!hidden.contains(t.id)) t,
+    ],
+  );
 });
 
 /// A shelf as the sidebar and the Library show it.
@@ -225,11 +237,26 @@ class LibraryActions {
     }
   }
 
-  Future<void> removeRoot(WatchedRoot root) async {
+  /// How many books the indexer found in [root].
+  Future<int> booksIn(WatchedRoot root) async {
+    final db = await _ref.read(appDatabaseProvider.future);
+    return (await db.library.filesOfRoot(root.id)).length;
+  }
+
+  /// Stops watching [root]; its books stay as "not on this device", or with [alsoBooks] leave the library too (the
+  /// owner's files are never touched).
+  Future<void> removeRoot(WatchedRoot root, {bool alsoBooks = false}) async {
+    final db = alsoBooks ? await _ref.read(appDatabaseProvider.future) : null;
+    final ids = db == null
+        ? const <String>[]
+        : [for (final f in await db.library.filesOfRoot(root.id)) f.bookId];
     final indexer = await _ref.read(libraryIndexerProvider.future);
     final source = await _ref.read(folderSourceProvider.future);
     await indexer.unwatch(root.id);
     await source.release(root);
+    for (final id in ids) {
+      await db!.books.remove(id);
+    }
   }
 }
 

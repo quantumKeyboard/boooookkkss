@@ -104,6 +104,13 @@ final class FakeOrganise implements OrganiseActions {
   }
 
   @override
+  Future<void> deleteTag(String id) async {
+    tags.removeWhere((t) => t.id == id);
+    tagged.remove(id);
+    _push();
+  }
+
+  @override
   Future<void> removeFromCollection(String collectionId, String bookId) async {
     inCollection[collectionId]?.remove(bookId);
     _push();
@@ -309,6 +316,10 @@ void main() {
 
     // Deleting the collection that is the active filter also clears the filter.
     await tester.tap(find.byKey(OrganiseKeys.manageDelete('c0')));
+    await tester.pumpAndSettle();
+    // Written after the undo window (T729).
+    expect(fake.collections, hasLength(3));
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
     expect(fake.collections.map((c) => c.name), ['Keep', 'Third']);
     await closeSheet(tester);
