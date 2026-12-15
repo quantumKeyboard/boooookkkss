@@ -87,3 +87,7 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
       changed in `app/test/features/detail/goldens/*.png`.
 - [ ] **Proposal 511 (ZWSP)**: `harness/proposals/511-zwsp-separator.md`. CJK exports are already clean; Thai shows a
       space wherever the book had a zero-width space until this lands. Recommend: apply with a Thai fixture in Phase 6/8.
+- [ ] **T525: one-chapter books reopen in ~940 ms** (budget 400 ms; P&P: ~310 ms). This is not caused by annotations:
+      without them it is 939 ms. It is the giant-chapter cost (the chapter text is rebuilt on open), the same family
+      as T516. Options are in the ticket: persist chapter text per layout; show tiles before the exact locate; or
+      accept a longer budget for such books. Your call; it doesn't block M5.

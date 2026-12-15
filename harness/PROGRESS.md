@@ -1505,3 +1505,25 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   - Exporter test: three concurrent exports never overlap (max 1 in flight; writes in order).
   - End to end: a highlight made before auto-sync started appears in the file after the catch-up (≥ 5 s, < 10 s).
   - 48 annotation tests pass; `verify.sh --changed` OK.
+
+## 2026-12-15 · T521 Budgets with annotations: open and scroll with highlights
+- Did: `app/integration_test/annotations_perf_test.dart` (profile only). For P&P and `fixtures/one-chapter.epub` it:
+  - adds 50 highlights and notes over the first 45 pages, captured from the real text;
+  - reopens on the cached layout, timing first page and first tile;
+  - scrolls 30 s at 1000 px/s through them, recording frame timings and how often the tile cache is empty.
+  `--dart-define=BK_ANNPERF_COUNT=0` runs the same flow without highlights.
+- Measured (Windows, profile):
+
+  | Book | Highlights | Reopen | Scroll worst frame | Blank-tile samples |
+  |---|---|---|---|---|
+  | P&P | 0 | 301 ms | 3 ms | 0 |
+  | P&P | 47 | 309 / 328 ms | 4 / 2 ms | 0 |
+  | one-chapter | 0 | 939 ms | 3 ms | 0 |
+  | one-chapter | 50 | 952 / 939 ms | 4 / 2 ms | 0 |
+
+  Highlights cost about 10 ms at open and nothing measurable while scrolling. The review's worry (D4) is answered,
+  and no deferral is needed.
+- Found: the one-chapter book misses the 400 ms open budget with or without annotations. It was this slow before
+  Phase 5 (the giant chapter's text is rebuilt on open). Filed as **T525** (blocked; owner decision; not an M5
+  blocker). The test holds P&P to 400 ms and the one-chapter book to < 1200 ms as a regression guard.
+- Not measured: the emulator in profile.
