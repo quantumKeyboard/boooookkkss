@@ -3,7 +3,7 @@ id: 736
 title: "Keep the screen awake while auto-scrolling"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [polish, reader]
 milestone: M7c
 blocked_by: [735]

@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'reader_providers.dart' show appDatabaseProvider;
 
@@ -14,6 +16,30 @@ final autoScrollNowProvider = Provider<Duration Function()>((ref) {
 
 /// The auto-scroll of one open book (T734): an [AutoScrollState] plus the clock, and the pointer bookkeeping that the
 /// pure state leaves to its owner (several fingers down count as one hold until the last one lifts).
+/// Keeps the screen on while auto-scroll runs (T736). Replaced in tests; the real one is `wakelock_plus`, which holds
+/// the Android window flag and the Windows execution state.
+abstract interface class ScreenAwake {
+  /// Turns "keep the screen awake" on or off. Never throws: a failure only means the screen may sleep.
+  Future<void> hold(bool on);
+}
+
+final class WakelockScreenAwake implements ScreenAwake {
+  const WakelockScreenAwake();
+
+  @override
+  Future<void> hold(bool on) async {
+    try {
+      await WakelockPlus.toggle(enable: on);
+    } on Object {
+      // No platform support (a test host, an unusual device): the screen may sleep, nothing else.
+    }
+  }
+}
+
+final screenAwakeProvider = Provider<ScreenAwake>(
+  (ref) => const WakelockScreenAwake(),
+);
+
 /// The settings key of the speed step (a plain app constant: not part of `ReaderPrefs`, which is a FINAL contract).
 const autoScrollSettingsKey = 'reader.autoScroll';
 
@@ -33,8 +59,36 @@ class AutoScrollController extends Notifier<AutoScrollState> {
   AutoScrollState build() {
     _now = ref.read(autoScrollNowProvider);
     unawaited(_load());
+    final awake = ref.read(screenAwakeProvider);
+    // The screen stays on while it runs and the app is in front; every other moment (stop, end of the book, a
+    // background app, closing the reader) lets it sleep again.
+    void apply() {
+      final want = state.running && !_background;
+      if (want != _awakeHeld) {
+        _awakeHeld = want;
+        unawaited(awake.hold(want));
+      }
+    }
+
+    listenSelf((_, _) => apply());
+    final lifecycle = AppLifecycleListener(
+      onStateChange: (s) {
+        _background = s != AppLifecycleState.resumed;
+        apply();
+      },
+    );
+    ref.onDispose(() {
+      lifecycle.dispose();
+      if (_awakeHeld) {
+        _awakeHeld = false;
+        unawaited(awake.hold(false));
+      }
+    });
     return const AutoScrollState.stopped();
   }
+
+  var _background = false;
+  var _awakeHeld = false;
 
   var _touched = false;
 

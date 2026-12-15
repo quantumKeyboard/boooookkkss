@@ -23,6 +23,7 @@ dependencies:
   data:
   indexer:
   dictionary:
+  wakelock_plus: ^1.8.2
 
 dev_dependencies:
   crypto: ^3.0.8
