@@ -2049,3 +2049,10 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `verify.sh --changed` OK; both tests pass on Windows and the emulator.
 - Decisions: the 1 s start delay and 5 ms yield stay (no budget missed).
 - Next session should know: a 300+ page real PDF is not among the fixtures; the 400-page one is generated text pages (a scanned/image PDF has no text layer and gets an all-zero table at once).
+
+## 2026-12-15 · M7 gate (ticket 799)
+- Gate: `bash scripts/verify.sh --full` OK (format, analyze, every package and app test, native C tests, fixtures, all Windows integration tests incl. `stats_test`, `chapter_lengths_test`); `flutter build windows` OK; `flutter build apk --debug` OK; `flutter test integration_test -d emulator-5554` OK (16 passed, 12 skipped profile-only/SAF tests); `flutter build apk --release` OK (105.6 MB).
+- Phase 7 numbers: 15 tickets (701-715). New: domain `ReadingSession`, `mergeSessions`, `SessionTracker`, `ChapterLengths`, `estimateSpeed`, `remainingTime`, `computeStats`; data schema v4 + `SessionsRepo` + `ChapterLengthsRepo`; design_system `HeatmapGrid`, `TimeBars`; app `ChapterLengthsScanner`, `SessionRecorder`, Stats screen, detail "remaining" line and "Reading sessions" sheet.
+- Slow/flaky: nothing flaky seen. Scan costs are in T715 (P&P 1.2 s, 400-page PDF 4 s, in the background; worst frame while it runs 3-5 ms Windows, 20-26 ms emulator).
+- One slip fixed on the way: T713 was committed with an unformatted test file because the commit step used a pipe that hid verify's failure; T714 re-formatted it.
+- Waiting for the owner's M7 acceptance (OWNER_TODO). The emulator the session started was shut down after the gate. A phone was attached the whole time and was not touched.

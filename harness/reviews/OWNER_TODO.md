@@ -118,3 +118,10 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 - [x] After both: on the phone, open a book, long-press a word, **Look up**, tap **Download**; this is the one step that
       keeps **F-VOC-01** from being marked passing.
 - [ ] Vocabulary test dependency: `crypto` was added to `app/` dev_dependencies (tests only).
+
+## From M7 (2026-12-15, waiting for acceptance)
+- [ ] Read for a few minutes on the laptop (`cd app && flutter run -d windows --release`) and on the phone (release APK: `app/build/app/outputs/flutter-apk/app-release.apk`), then follow the M7 checklist in the chat; say **accepted** (or what is wrong).
+- [ ] After acceptance the session flips F-STA-01..03 and writes `CURRENT_PHASE` 8.
+- Decided on your behalf at kickoff (you said to run the phase through): the numbers in `docs/modules/stats.md` "Definitions" (idle 120 s, a 30 min silence ends a session, sessions under 5 s dropped, a standard page is 1,500 chars, streak day = 5 min, finished = 98 %, heatmap levels 15/30/60 min, speed from the last 10 qualifying sessions with a global fallback). Reopen any you disagree with; each is one constant.
+- Not in Phase 7 (no feature asks for it): Home's streak and "time left" (VISUAL_SPEC 5.4); the providers are ready for it.
+
