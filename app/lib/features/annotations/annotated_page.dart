@@ -263,11 +263,14 @@ class _AnnotatedPageState extends ConsumerState<AnnotatedPage>
             top: 0,
             right: BkSpacing.s8,
             child: IgnorePointer(
-              child: Icon(
-                Icons.bookmark,
+              // VISUAL_SPEC §3.8: the ornament bookmark, in the theme's dimmed text colour.
+              child: CustomPaint(
                 key: ValueKey('bookmark-mark-${widget.page}'),
-                size: 20,
-                color: theme.dim,
+                size: const Size.square(20),
+                painter: OrnamentIconPainter(
+                  OrnamentIcon.bookmark,
+                  color: theme.dim,
+                ),
               ),
             ),
           ),

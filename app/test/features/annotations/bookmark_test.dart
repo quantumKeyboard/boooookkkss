@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +37,12 @@ void main() {
     expect(b.range.quote, 'a' * pointQuoteLength);
     expect(find.byKey(const ValueKey('bookmark-mark-5')), findsOneWidget);
     expect(find.byKey(const ValueKey('bookmark-mark-4')), findsNothing);
+    final mark = tester.widget<CustomPaint>(
+      find.byKey(const ValueKey('bookmark-mark-5')),
+    );
+    final painter = mark.painter! as OrnamentIconPainter;
+    expect(painter.icon, OrnamentIcon.bookmark);
+    expect(painter.strokeWidth, 1.5);
     expect(find.text('Remove bookmark'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('sheet.bookmark')));
