@@ -1814,3 +1814,19 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: row dim at zero; count 2 and tap → Vault with the book filter set; a golden of the active row. **No existing
   golden changed** (they have no saved words, so the row is as before). `appTestOverrides(bookVocab:)` /
   `libraryOverrides(bookVocab:)` feed the saved words in widget tests.
+
+## 2026-12-15 · T617 Notes view in the Vault
+- Did: `AnnotationsRepo.watchAll()` (live annotations of every book; ordered in Dart by `updatedAt` then `createdAt`,
+  newest first, because `updatedAt` lives in the `hlc` string column). The Vault's **Notes** section: search (quote, note,
+  book title; every term must match), chips All · Highlights · Notes · Bookmarks, annotations grouped by book (group with the
+  newest annotation first, each group in reading order) under a `SectionCaps` heading with a count; a row = colour dot (a ring
+  for a bookmark), the quote, the note in italics, and "Part N" or "p. N" (fixed-layout formats) from the stored chapter, so
+  **no book is opened to draw the list**. A tap sets `readerStartProvider` and opens the reader at the anchor (the T510
+  path); a book that is not on this device says "This book is not on this device." Flat list through `ListView.builder`.
+  Empty state with the bookmark ornament.
+- Verified: data: 3 tests (order across books and after an update, tombstone removal and re-emission, empty). App: 5 logic
+  tests (grouping and order, chips, search, combined, empty), 8 widget tests (grouping, row content, chips, search,
+  tap-to-open at chapter 5 offset 12, cloud-only, empty, **2,000 annotations: under 60 rows built, the last one built only
+  after scrolling**) and 3 goldens (phone, desktop, empty; viewed). `verify.sh --changed` OK.
+- Decisions: the Notes group heading is the plain book title (no author). The location of a reflowable book is "Part N"
+  rather than its chapter title because the outline needs the book opened.

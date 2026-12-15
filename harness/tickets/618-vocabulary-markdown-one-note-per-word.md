@@ -3,7 +3,7 @@ id: 618
 title: "Vocabulary Markdown: one note per word"
 phase: 6
 type: feature
-status: todo
+status: in-progress
 labels: [dictionary]
 milestone: M6
 blocked_by: [605]

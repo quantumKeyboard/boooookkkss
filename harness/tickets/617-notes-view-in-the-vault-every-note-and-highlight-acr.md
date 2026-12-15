@@ -3,7 +3,7 @@ id: 617
 title: "Notes view in the Vault: every note and highlight across books"
 phase: 6
 type: feature
-status: in-progress
+status: done
 labels: [app, vault, annotations]
 milestone: M6
 blocked_by: [615]
@@ -23,10 +23,10 @@ The Vault's Notes section lists all highlights, notes and bookmarks of all books
 - app/lib/features/library/library_providers.dart (libraryEntriesProvider)
 
 ## Tasks
-- [ ] data: `AnnotationsRepo.watchAll()` (live annotations of all books, newest `updatedAt` first), in-memory tests incl. tombstones and ordering; the FINAL `annotations.md` already lists it.
-- [ ] Notes section: grouped by book (title, newest group first), chips All, Highlights, Notes, Bookmarks, search (quote, note, title), rows = quote, note, colour dot, location label (no book is opened for the list: use the stored quote and the chapter number).
-- [ ] Tap -> `readerStartProvider` opens the reader at the annotation's start (the T510 path); an annotation whose book is cloud-only says so.
-- [ ] Widget tests: grouping, chips, search, tap-to-open, empty state; a test with 2,000 annotations builds the list lazily.
+- [x] data: `AnnotationsRepo.watchAll()` (live annotations of all books, newest `updatedAt` first), in-memory tests incl. tombstones and ordering; the FINAL `annotations.md` already lists it.
+- [x] Notes section: grouped by book (title, newest group first), chips All, Highlights, Notes, Bookmarks, search (quote, note, title), rows = quote, note, colour dot, location label (no book is opened for the list: use the stored quote and the chapter number).
+- [x] Tap -> `readerStartProvider` opens the reader at the annotation's start (the T510 path); an annotation whose book is cloud-only says so.
+- [x] Widget tests: grouping, chips, search, tap-to-open, empty state; a test with 2,000 annotations builds the list lazily.
 
 ## Acceptance
 - The Notes view shows every annotation across books and opens the reader at it (widget tests).
