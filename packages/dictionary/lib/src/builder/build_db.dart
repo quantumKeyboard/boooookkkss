@@ -13,7 +13,7 @@ const _schema = '''
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE words(id INTEGER PRIMARY KEY, lemma TEXT NOT NULL UNIQUE);
 CREATE TABLE synsets(id INTEGER PRIMARY KEY, pos TEXT NOT NULL, gloss TEXT NOT NULL, examples TEXT);
-CREATE TABLE senses(word_id INTEGER NOT NULL, synset_id INTEGER NOT NULL, rank INTEGER NOT NULL,
+CREATE TABLE senses(word_id INTEGER NOT NULL, synset_id INTEGER NOT NULL, rank INTEGER NOT NULL, seq INTEGER NOT NULL,
   PRIMARY KEY(word_id, synset_id)) WITHOUT ROWID;
 CREATE TABLE antonyms(word_id INTEGER NOT NULL, synset_id INTEGER NOT NULL,
   ant_word_id INTEGER NOT NULL, ant_synset_id INTEGER NOT NULL);
@@ -105,7 +105,7 @@ Future<void> buildWordNetDb({
       'INSERT INTO synsets(pos, gloss, examples) VALUES (?, ?, ?)',
     );
     final insertSense = db.prepare(
-      'INSERT OR IGNORE INTO senses(word_id, synset_id, rank) VALUES (?, ?, ?)',
+      'INSERT OR IGNORE INTO senses(word_id, synset_id, rank, seq) VALUES (?, ?, ?, ?)',
     );
     for (final s in synsets) {
       insertSynset.execute([
@@ -116,11 +116,13 @@ Future<void> buildWordNetDb({
       final id = db.lastInsertRowId;
       synsetIds[s.key] = id;
       byKey[s.key] = s;
-      for (final w in s.words) {
+      for (var i = 0; i < s.words.length; i++) {
+        final w = s.words[i];
         insertSense.execute([
           wordId(w),
           id,
           ranks['${s.pos}|$w|${s.offset}'] ?? 9999,
+          i,
         ]);
       }
     }

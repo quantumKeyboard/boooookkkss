@@ -33,7 +33,7 @@ Schema (version 1; sizes measured: source text 35 MB, expected database ~25–30
 meta(key TEXT PRIMARY KEY, value TEXT)            -- schema, wordnet='3.0', built, license (full text), source_sha256
 words(id INTEGER PRIMARY KEY, lemma TEXT NOT NULL UNIQUE)         -- lowercase, '_' → ' '
 synsets(id INTEGER PRIMARY KEY, pos TEXT NOT NULL, gloss TEXT NOT NULL, examples TEXT)   -- pos: n v a r (satellites → a); examples: '\n'-joined
-senses(word_id INT, synset_id INT, rank INT, PRIMARY KEY(word_id, synset_id)) WITHOUT ROWID   -- rank: WordNet sense order (most frequent first)
+senses(word_id INT, synset_id INT, rank INT, seq INT, PRIMARY KEY(word_id, synset_id)) WITHOUT ROWID   -- rank: WordNet sense order of this word (most frequent first); seq: the word's position in its synset (synonym order)
 antonyms(word_id INT, synset_id INT, ant_word_id INT, ant_synset_id INT)        -- lexical '!' pointers
 exceptions(form TEXT, pos TEXT, lemma TEXT, PRIMARY KEY(form, pos, lemma)) WITHOUT ROWID    -- *.exc
 ```
@@ -55,15 +55,16 @@ Synonyms of a sense are the other words of its synset. Hypernyms and the rest of
 // packages/dictionary (pure Dart + sqlite3; every query runs in a long-lived worker isolate, never on the caller's)
 enum PartOfSpeech { noun, verb, adjective, adverb }                    // stored n v a r
 
-final class Sense {                                  // one WordNet sense of the entry's word
+final class Sense {                                  // one WordNet sense
+  String lemma;                                      // the lemma it is a sense of ("run" for the verb senses of "running"); proposal 602
   PartOfSpeech pos; String gloss; List<String> examples;
   List<String> synonyms;                             // other words of the synset, WordNet order
   List<String> antonyms;                             // lexical antonyms of this word in this synset
 }
 final class Entry {
-  String word;                                       // the lemma ("run")
+  String word;                                       // the first sense's lemma: the queried form when it is a lemma, else its lemma ("run" for "ran")
   String queried;                                    // what was asked, normalised ("running")
-  List<Sense> senses;                                // by part of speech (noun, verb, adjective, adverb), then rank
+  List<Sense> senses;                                // by lemma (the queried form first), then part of speech (noun, verb, adjective, adverb), then rank
 }
 
 abstract interface class Dictionary {

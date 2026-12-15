@@ -1,5 +1,8 @@
-/// WordNet access and vocab.
+/// WordNet access: offline dictionary and thesaurus with lemmatisation (docs/modules/dictionary.md).
 library;
 
-/// Placeholder so the package builds; replaced by real API in later tickets.
+export 'src/dictionary/models.dart';
+export 'src/dictionary/wordnet_dictionary.dart' show WordNetDictionary;
+
+/// Kept from the package skeleton.
 const String dictionaryPackageName = 'dictionary';

@@ -3,7 +3,7 @@ id: 602
 title: "Dictionary lookup with morphy lemmatisation in a worker isolate"
 phase: 6
 type: feature
-status: todo
+status: in-progress
 labels: [dictionary]
 milestone: M6
 blocked_by: [601]

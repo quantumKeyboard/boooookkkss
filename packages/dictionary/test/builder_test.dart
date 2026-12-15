@@ -255,4 +255,16 @@ void main() {
     );
     db.close();
   });
+
+  test('seq keeps the order of the words inside a synset', () async {
+    final db = await build();
+    final order = db
+        .select(
+          "SELECT w.lemma FROM senses e JOIN words w ON w.id = e.word_id WHERE e.synset_id = (SELECT e2.synset_id FROM senses e2 JOIN words w2 ON w2.id = e2.word_id WHERE w2.lemma = 'social affair') ORDER BY e.seq",
+        )
+        .map((r) => r['lemma'])
+        .toList();
+    expect(order, ['party', 'social gathering', 'social affair']);
+    db.close();
+  });
 }
