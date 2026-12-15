@@ -1462,3 +1462,19 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   - The same quote with its context intact after inserted text: still moves.
   - A chapter-start quote, judged by its suffix: still moves.
   - The domain package passes (100 tests, including the 300-case property test); `verify.sh --changed` OK.
+
+## 2026-12-15 · T518 Export long highlights in full
+- Did: `AnnotationExporter` takes a `FullTextLoader`, plus `needsFullText`. A highlight whose stored quote is shorter
+  than its range (capped at 1,000 units, or crossing chapters) is exported with its full text, read from the book at
+  export time. The provider opens the book in the engine (off the UI isolate) and calls `readFullTexts`, which uses
+  `rangeText`, the same text Copy gives.
+- `renderMarkdown` is unchanged: the exporter passes it copies of those annotations with the full quote. If the book
+  cannot be read, the stored quote is exported followed by "…".
+- The Notes list still shows the stored quote; rows are cut at 4 lines with an ellipsis anyway.
+- Verified (exporter tests on an in-memory DB with the fake document):
+  - a 3,000-unit highlight exports in full, though its stored quote is 1,000;
+  - an unreadable book gives the stored quote + "…";
+  - short highlights never trigger a read.
+  - `verify.sh --changed` OK.
+- The analyzer caught a real bug in the first draft: the book closed before the text was read (missing `await` inside
+  `try`).
