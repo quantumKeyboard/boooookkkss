@@ -2133,3 +2133,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `vault_screen_test` (Remove in detail and swipe now check "hidden, still in the database inside the window, gone after it"; new: Undo after a swipe brings the card back and writes nothing); the full vault and dictionary suites (133 tests); `verify.sh --changed` OK. The exporter's rule that drops a word's note when its last card goes is unchanged and still covered by `vocab_exporter` tests.
 - Decisions: none.
 - Next session should know: none.
+
+## 2026-12-16 02:09 · T726 Delete reading sessions
+- Did: reading sessions can be deleted. `stats/session_delete.dart` (`deleteSessionWithUndo` writes `save(s.copyWith(deleted: true))` after the window; `deleteAllSessions` asks first with the count and total time and has no undo); `SessionsSheet` gets a trash button per row, an inline `UndoBanner` and "Delete all sessions of this book"; `sessionsProvider` and `bookSessionsProvider` drop pending ids, so the total, the time remaining and every stat recompute at once. `docs/modules/stats.md` amended (owner-approved: sessions may now be deleted by the owner).
+- Verified: `session_delete_test.dart` (3: one row hidden / total drops / Undo writes nothing; tombstone written after the window and `sessionsProvider` follows; Delete all cancel and confirm), a data test that a tombstone survives a later *larger* save of the same id (`packages/data/test/sessions_test.dart`); `verify.sh --changed` OK.
+- Decisions: the plan's "the session the recorder owns is not deletable" is not needed: the sheet is opened from the book detail (the reader is closed), and a session another device is still extending is covered by tombstone-wins.
+- Next session should know: a deleted session cannot come back after the 5 s window; Phase 8 sync relies on that rule.

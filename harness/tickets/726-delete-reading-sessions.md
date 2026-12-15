@@ -3,7 +3,7 @@ id: 726
 title: "Delete reading sessions"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, stats]
 milestone: M7b
 blocked_by: [725]
@@ -22,9 +22,9 @@ Delete one session (Undo), delete all for a book (confirm sheet with count and t
 - docs/modules/stats.md
 
 ## Tasks
-- [ ] Repo test: a tombstone survives a later smaller save (merge rule).
-- [ ] Sessions sheet widget tests; `stats_providers_test` shows the numbers recompute; the session the recorder owns is not deletable.
-- [ ] Additive line in `docs/modules/stats.md`: sessions can now be deleted by the owner (tombstone wins).
+- [x] Repo test: a tombstone survives a later smaller save (merge rule).
+- [x] Sessions sheet widget tests; `stats_providers_test` shows the numbers recompute; the session the recorder owns is not deletable.
+- [x] Additive line in `docs/modules/stats.md`: sessions can now be deleted by the owner (tombstone wins).
 
 ## Acceptance
 - Deleting a session lowers the stats and cannot be undone after the window.
