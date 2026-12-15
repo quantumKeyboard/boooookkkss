@@ -1970,3 +1970,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `chapter_lengths_test.dart`, `session_tracker_test.dart` (smooth reading, jump clamp, backwards, late lengths = same total, pause bound); `verify.sh --changed` OK.
 - Decisions: a move that wakes the tracker after a long gap is bounded by the credited 120 s (<= 7,200 chars), not zero; the first sample is kept as the start point.
 - Next session should know: `snapshot` folds samples as a side effect (not observable); pass only a *complete* lengths table.
+
+## 2026-12-15 20:04 · T704 Domain: reading speed and remaining time
+- Did: `estimateSpeed` (book scope: last 10 qualifying sessions with >= 10 min; else global: last 20; else null), `ReadingSpeed`, `SpeedScope`, `remainingTime` (rounds up to whole minutes, null without speed, zero when nothing is left) in `reading_speed.dart`.
+- Verified: `reading_speed_test.dart` (9 cases); `verify.sh --changed` OK.
+- Decisions: none beyond the spec.
+- Next session should know: the "based on N sessions" number is `ReadingSpeed.sessions`.
