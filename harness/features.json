@@ -371,7 +371,7 @@
       "acceptance": [
         "sessions recorded; idle > 2 min pauses the timer"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-STA-02",
@@ -380,7 +380,7 @@
       "acceptance": [
         "book detail shows 'X h Y min remaining \u00b7 based on N reading sessions' from reading speed"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-STA-03",
@@ -389,7 +389,7 @@
       "acceptance": [
         "streak, time per book, yearly heatmap, pages/hour in soft neubrutalist style"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-SYN-01",

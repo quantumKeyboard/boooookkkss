@@ -3,7 +3,7 @@ id: 799
 title: "Milestone M7: reading sessions, time remaining and the Stats page"
 phase: 7
 type: milestone
-status: in-progress
+status: done
 labels: [milestone]
 milestone: M7
 blocked_by: [701, 702, 703, 704, 705, 706, 707, 708, 709, 710, 711, 712, 713, 714, 715]
@@ -21,7 +21,7 @@ Close Phase 7 (prompts.md 'Closing a phase'). No review report at M7 (only M5 an
 
 ## Tasks
 - [x] Gate: `verify.sh --full`, `flutter build windows`, `flutter build apk --debug`, integration tests on the emulator.
-- [ ] Owner checklist; OWNER_TODO; wait for acceptance; flip F-STA-0x only for fully verified features.
+- [x] Owner checklist; OWNER_TODO; wait for acceptance; flip F-STA-0x only for fully verified features.
 
 ## Acceptance
 - The owner reads on the laptop and the phone, sees sessions, the time remaining on a book's detail and the Stats page; accepts M7.

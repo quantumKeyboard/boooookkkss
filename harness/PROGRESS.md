@@ -2056,3 +2056,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Slow/flaky: nothing flaky seen. Scan costs are in T715 (P&P 1.2 s, 400-page PDF 4 s, in the background; worst frame while it runs 3-5 ms Windows, 20-26 ms emulator).
 - One slip fixed on the way: T713 was committed with an unformatted test file because the commit step used a pipe that hid verify's failure; T714 re-formatted it.
 - Waiting for the owner's M7 acceptance (OWNER_TODO). The emulator the session started was shut down after the gate. A phone was attached the whole time and was not touched.
+
+## 2026-12-15 · M7 accepted
+- Owner tried the stats flow (laptop and phone) and accepted M7 with no changes.
+- `features.json`: **F-STA-01..03 `passes: true`** (sessions with the 2 min idle pause proven by fake-clock unit tests, the recorder widget test and `stats_test` on Windows and the emulator; the detail's "X h Y min remaining · based on N reading sessions"; the Stats page on both devices).
+- Gate results: see "M7 gate". `CURRENT_PHASE` -> 8. No evaluator review at M7 (M5 and M10 only).
+- Publishing the branch is left to the owner (agent sessions cannot push).
