@@ -3,7 +3,7 @@ id: 732
 title: "Milestone B: delete and undo"
 phase: 7
 type: milestone
-status: todo
+status: done
 labels: [polish, app]
 milestone: M7b
 blocked_by: [723, 724, 725, 726, 727, 728, 729, 730, 731]
@@ -21,7 +21,7 @@ Close chunk B: gate, owner checks, flip features.
 - prompts.md Closing a phase
 
 ## Tasks
-- [ ] Gate as in 722; owner checklist (remove a book, undo, rescan, delete a note/word/session).
+- [x] Gate as in 722; owner checklist (remove a book, undo, rescan, delete a note/word/session).
 
 ## Acceptance
 - Owner accepts chunk B.
