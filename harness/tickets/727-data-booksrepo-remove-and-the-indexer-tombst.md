@@ -3,7 +3,7 @@ id: 727
 title: "Data: BooksRepo.remove and the indexer tombstone rule"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [polish, data]
 milestone: M7b
 blocked_by: [726]

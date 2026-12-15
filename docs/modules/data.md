@@ -125,6 +125,14 @@ Device-local table `book_chapter_lengths`; `AppDatabase.sessions` (`SessionsRepo
   `reader.book.<bookId>` (ReaderPrefs JSON of that book).
 - `layout_cache` blob = `ChapterPages.encode()`; the PK is (bookId, signature, chapter).
 
+## Removing a book (addendum, owner-approved after M7, ticket T727)
+`BooksRepo.remove(bookId, {alsoNotes = false})` (additive) tombstones the `books` row, its `collection_books` and
+`book_tags` links, and drops the device-local derived rows (`layout_cache`, `book_chapter_lengths`). The user's file is
+never touched. Progress, `book_files`, annotations, vocabulary and sessions stay; with `alsoNotes` its annotations and
+sessions are tombstoned too. A tombstoned book stays out of every list and the indexer must not revive it:
+`LibraryRepo.upsertIndexed` returns the existing row unchanged and `touchFile` leaves `deleted` alone. Only
+`BooksRepo.ensureOpened` (the owner opening the file again) clears the tombstone.
+
 ## Tests
 In-memory drift: each repo's behaviour and its streams; `ensureOpened` is idempotent by hash; schema verification
 (`drift_dev schema dump` + generated `schema_v1` test) so later migrations are checked.

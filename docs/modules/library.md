@@ -84,6 +84,10 @@ chosen chip clears it; deleting the filtered collection clears the filter). Libr
 deletes. The filter is app state (`libraryFilterProvider`), not part of the route. Writes go through
 `OrganiseActions` (`organiseActionsProvider`; `DbOrganiseActions` over `CollectionsRepo` / `TagsRepo`).
 
+## Removing a book (addendum, owner-approved after M7, ticket T727)
+Removing a book from the library tombstones it (see `docs/modules/data.md`); the file on disk is not deleted. The
+indexer's rescans skip a tombstoned hash, so a removed book does not come back until the owner opens that file again.
+
 ## Tests
 Widget tests with fake providers and the shell (phone + desktop sizes); goldens for the grid, the empty state, the
 detail screen (Ink, with and without cover); `PullOutCover` with `FakeAsync` (hover 1.3 s, leave cancels, hold,

@@ -17,6 +17,13 @@ abstract interface class BooksRepo {
   Future<Book?> byId(String id);
   Future<String?> localPath(String bookId);
 
+  /// Removes a book from the library (T727): a `books` tombstone (the user's file is never touched), its collection and
+  /// tag links tombstoned, and its device-local derived rows (layout cache, chapter lengths) dropped. Progress, the
+  /// `book_files` row, annotations, vocabulary and sessions stay, unless [alsoNotes]: then its annotations and sessions
+  /// are tombstoned too. A rescan never brings a removed book back; only [ensureOpened] (the owner opening the file
+  /// again) does.
+  Future<void> remove(String bookId, {bool alsoNotes = false});
+
   /// Opened books, most recently opened first.
   Stream<List<Book>> watchRecent({int limit = 12});
 }

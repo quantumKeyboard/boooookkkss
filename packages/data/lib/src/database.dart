@@ -101,7 +101,12 @@ final class AppDatabase {
       annotations = DriftAnnotationsRepo(_db, opSink),
       vocab = DriftVocabRepo(_db, opSink),
       sessions = DriftSessionsRepo(_db, opSink),
-      chapterLengths = DriftChapterLengthsRepo(_db);
+      chapterLengths = DriftChapterLengthsRepo(_db) {
+    (books as DriftBooksRepo).attach(
+      annotations: annotations,
+      sessions: sessions,
+    );
+  }
 
   final BkDatabase _db;
 

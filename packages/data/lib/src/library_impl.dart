@@ -156,11 +156,14 @@ final class DriftLibraryRepo implements LibraryRepo {
                 hasTextLayer: Value(b.hasTextLayer),
               ),
             );
+      } else if (existing.deleted) {
+        // Removed by the owner (T727): a rescan finding the file again must not bring it back. Only
+        // `BooksRepo.ensureOpened` (the owner opening it) does.
+        return existing;
       } else {
         id = existing.id;
         await (_db.update(_db.books)..where((r) => r.id.equals(id))).write(
           BooksCompanion(
-            deleted: const Value(false),
             shelfPath: Value(b.shelfPath),
             hasTextLayer: Value(b.hasTextLayer),
             title: existing.title == null && b.title != null
@@ -192,7 +195,7 @@ final class DriftLibraryRepo implements LibraryRepo {
           );
       return (_db.select(_db.books)..where((r) => r.id.equals(id))).getSingle();
     });
-    await _sink.append('books', row.id, row.toJson());
+    if (!row.deleted) await _sink.append('books', row.id, row.toJson());
     return bookFromRow(row);
   }
 
@@ -225,13 +228,14 @@ final class DriftLibraryRepo implements LibraryRepo {
         rootId: Value(rootId),
       ),
     );
+    // `deleted` is left alone: a removed book stays removed when its file is seen again (T727).
     await (_db.update(_db.books)..where((b) => b.id.equals(bookId))).write(
-      BooksCompanion(shelfPath: Value(shelfPath), deleted: const Value(false)),
+      BooksCompanion(shelfPath: Value(shelfPath)),
     );
     final row = await (_db.select(
       _db.books,
     )..where((b) => b.id.equals(bookId))).getSingle();
-    await _sink.append('books', row.id, row.toJson());
+    if (!row.deleted) await _sink.append('books', row.id, row.toJson());
   });
 
   @override

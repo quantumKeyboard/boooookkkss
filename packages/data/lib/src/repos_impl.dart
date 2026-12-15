@@ -17,6 +17,77 @@ final class DriftBooksRepo implements BooksRepo {
   final BkDatabase _db;
   final OpSink _sink;
 
+  AnnotationsRepo? _annotations;
+  SessionsRepo? _sessions;
+
+  /// The repositories [remove] uses for `alsoNotes` (set once by [AppDatabase]).
+  void attach({
+    required AnnotationsRepo annotations,
+    required SessionsRepo sessions,
+  }) {
+    _annotations = annotations;
+    _sessions = sessions;
+  }
+
+  @override
+  Future<void> remove(String bookId, {bool alsoNotes = false}) async {
+    final linkOps = <(String, String)>[];
+    final row = await _db.transaction(() async {
+      final book = await (_db.select(
+        _db.books,
+      )..where((b) => b.id.equals(bookId))).getSingleOrNull();
+      if (book == null) return null;
+      await (_db.update(_db.books)..where((b) => b.id.equals(bookId))).write(
+        const BooksCompanion(deleted: Value(true)),
+      );
+      final collections = await (_db.select(
+        _db.collectionBooks,
+      )..where((c) => c.bookId.equals(bookId) & c.deleted.equals(false))).get();
+      await (_db.update(_db.collectionBooks)
+            ..where((c) => c.bookId.equals(bookId)))
+          .write(const CollectionBooksCompanion(deleted: Value(true)));
+      for (final c in collections) {
+        linkOps.add(('collection_books', c.id));
+      }
+      final tags = await (_db.select(
+        _db.bookTags,
+      )..where((t) => t.bookId.equals(bookId) & t.deleted.equals(false))).get();
+      await (_db.update(_db.bookTags)..where((t) => t.bookId.equals(bookId)))
+          .write(const BookTagsCompanion(deleted: Value(true)));
+      for (final t in tags) {
+        linkOps.add(('book_tags', t.id));
+      }
+      // Derived and device-local: regenerated if the book is ever opened again.
+      await (_db.delete(
+        _db.layoutCache,
+      )..where((l) => l.bookId.equals(bookId))).go();
+      await (_db.delete(
+        _db.bookChapterLengths,
+      )..where((l) => l.bookId.equals(bookId))).go();
+      return (_db.select(
+        _db.books,
+      )..where((b) => b.id.equals(bookId))).getSingle();
+    });
+    if (row == null) return;
+    await _sink.append('books', row.id, row.toJson());
+    for (final (table, id) in linkOps) {
+      await _sink.append(table, id, {'id': id, 'deleted': true});
+    }
+    if (alsoNotes) {
+      final annotations = _annotations, sessions = _sessions;
+      if (annotations != null) {
+        for (final a in await annotations.watchBook(bookId).first) {
+          await annotations.delete(a.id);
+        }
+      }
+      if (sessions != null) {
+        for (final s in await sessions.watchBook(bookId).first) {
+          await sessions.save(s.copyWith(deleted: true));
+        }
+      }
+    }
+  }
+
   @override
   Future<Book> ensureOpened({
     required String partialHash,

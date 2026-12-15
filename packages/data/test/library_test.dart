@@ -273,4 +273,94 @@ void main() {
       expect(await db.tags.watchAll().first, hasLength(1));
     });
   });
+
+  group('remove (T727)', () {
+    Future<String> seed() async {
+      final book = await db.library.upsertIndexed(
+        _b('h1', root: root.id, title: 'Emma'),
+      );
+      final coll = await db.collections.create('Favourites');
+      await db.collections.add(coll.id, book.id);
+      final tag = await db.tags.create('classic');
+      await db.tags.attach(tag.id, book.id);
+      await db.annotations.add(
+        bookId: book.id,
+        kind: AnnotationKind.highlight,
+        range: TextRange(
+          start: Anchor(bookId: book.id, chapter: 0, offset: 1),
+          end: Anchor(bookId: book.id, chapter: 0, offset: 5),
+        ),
+      );
+      return book.id;
+    }
+
+    test('leaves the library, keeps notes and progress by default', () async {
+      final id = await seed();
+      await db.books.remove(id);
+      expect(await db.library.watchEntries().first, isEmpty);
+      expect(await db.annotations.watchBook(id).first, hasLength(1));
+      expect(await db.library.watchEntries().first, isEmpty);
+    });
+
+    test('alsoNotes tombstones its annotations and sessions too', () async {
+      final id = await seed();
+      await db.sessions.save(
+        ReadingSession(
+          id: 's',
+          bookId: id,
+          deviceId: 'd',
+          startedAt: DateTime.utc(2026, 1, 1),
+          endedAt: DateTime.utc(2026, 1, 1, 1),
+          activeSeconds: 60,
+          charsRead: 10,
+        ),
+      );
+      await db.books.remove(id, alsoNotes: true);
+      expect(await db.annotations.watchBook(id).first, isEmpty);
+      expect(await db.sessions.watchBook(id).first, isEmpty);
+    });
+
+    test('a rescan that finds the file again does not bring it back', () async {
+      final id = await seed();
+      await db.books.remove(id);
+      await db.library.upsertIndexed(_b('h1', root: root.id, title: 'Emma'));
+      await db.library.touchFile(
+        bookId: id,
+        localPath: '/lib/a.epub',
+        shelfPath: '',
+        sizeBytes: 100,
+        mtimeMs: 2,
+        rootId: root.id,
+      );
+      expect(await db.library.watchEntries().first, isEmpty);
+    });
+
+    test('opening the file again (ensureOpened) brings it back', () async {
+      final id = await seed();
+      await db.books.remove(id);
+      final again = await db.books.ensureOpened(
+        partialHash: 'h1',
+        format: BookFormat.epub,
+        localPath: '/lib/a.epub',
+        sizeBytes: 100,
+      );
+      expect(again.id, id);
+      expect(await db.library.watchEntries().first, hasLength(1));
+    });
+
+    test('drops the device-local derived rows', () async {
+      final id = await seed();
+      await db.chapterLengths.save(
+        id,
+        ChapterLengths([10, 20]),
+        complete: true,
+      );
+      await db.books.remove(id);
+      expect(await db.chapterLengths.get(id), isNull);
+    });
+
+    test('removing an unknown id is a no-op', () async {
+      await db.books.remove('nope');
+    });
+  });
 }
