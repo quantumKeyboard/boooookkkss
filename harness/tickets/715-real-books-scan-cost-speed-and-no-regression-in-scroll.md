@@ -3,7 +3,7 @@ id: 715
 title: "Real books: scan cost, speed and no regression in scroll"
 phase: 7
 type: chore
-status: in-progress
+status: done
 labels: [stats, perf]
 milestone: M7
 blocked_by: [707, 708, 714]
@@ -22,8 +22,8 @@ Measure what the background scan and the recorder cost on real books and fix any
 - packages/reader_ffi/test/real_*
 
 ## Tasks
-- [ ] Record in PROGRESS: scan time of P&P (EPUB), a 300+ page PDF and the largest fixture, on Windows and the emulator; open-to-first-page with and without the scan running; the worst frame of the 30 s scroll test while the scan runs.
-- [ ] If a budget is missed, lower the scan priority (longer yield, scan only after the first scroll settles) and re-measure. The ChapterLengths of the real books must match across two font sizes.
+- [x] Record in PROGRESS: scan time of P&P (EPUB), a 300+ page PDF and the largest fixture, on Windows and the emulator; open-to-first-page with and without the scan running; the worst frame of the 30 s scroll test while the scan runs.
+- [x] If a budget is missed, lower the scan priority (longer yield, scan only after the first scroll settles) and re-measure. The ChapterLengths of the real books must match across two font sizes.
 
 ## Acceptance
 - No budget of DESIGN 12 regresses; numbers recorded.

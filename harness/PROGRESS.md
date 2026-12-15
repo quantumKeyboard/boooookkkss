@@ -2037,3 +2037,15 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Decisions: the detail and Stats screens are reached through `GoRouter.push` / the nav (a `go` from inside the shell to the detail route duplicates the shell navigator's GlobalKey: a test-only way of navigating, the app itself uses `push`); a physical phone was attached during the run and was **not** used (the emulator was started instead: running tests on it would reinstall the app over the owner's).
 - Fixed on the way: T713's `stats_screen_test.dart` had been left unformatted by a `sed` edit (`dart format app`), now formatted; verify must be run with its real exit code.
 - Next session should know: the emulator is still running (started by this session, `emulator-5554`).
+
+## 2026-12-15 21:07 · T715 Real books: scan cost, speed and no regression in scroll
+- Did: `integration_test/scan_perf_test.dart` (profile: opens a real book, scrolls from the first page while the scan runs, reports first page, scan duration and the worst frame) and a 400-page-PDF scan timing in `chapter_lengths_test.dart`. No code change was needed: nothing was over budget.
+- Measured (numbers):
+  - **Scan time** (debug test build, background, includes the 5 ms yield per chapter): P&P EPUB **1.2 s** Windows / 0.13 s emulator (the emulator's EPUB is the 5-chapter generated one: no fixtures there); the fixture PDF 27 ms / 12 ms; a generated **400-page PDF 4.2 s Windows / 3.4 s emulator** (about 10 ms per page, half of it the yield).
+  - **Profile build, scrolling while the scan runs** (`flutter drive --profile`): Windows EPUB first page 590 ms, scan done 1308 ms after the first tile (1 s of that is the start delay), 722 frames, **worst 3 ms**; PDF worst **5 ms**. Emulator EPUB worst **20 ms**, PDF **26 ms** (both under the 32 ms bound).
+  - **30 s scroll test** (`scroll_perf_test.dart`, profile, scan and recorder active): Windows EPUB 5,124 frames, build p99 0.8 ms, raster p99 2.4 ms, **worst 5 ms**; PDF worst **7 ms**; tile cache stays under its 150 MB cap (149.9 / 148.3).
+  - Open-to-first-page is not delayed by the scan: it starts 1 s after the reader opens (EPUB first page 590 ms profile).
+  - Layout independence on real books: T707's test (P&P and the fixture PDF identical at 12 pt and 22 pt).
+- Verified: `verify.sh --changed` OK; both tests pass on Windows and the emulator.
+- Decisions: the 1 s start delay and 5 ms yield stay (no budget missed).
+- Next session should know: a 300+ page real PDF is not among the fixtures; the 400-page one is generated text pages (a scanned/image PDF has no text layer and gets an all-zero table at once).
