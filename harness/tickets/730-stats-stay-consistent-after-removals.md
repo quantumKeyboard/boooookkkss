@@ -3,7 +3,7 @@ id: 730
 title: "Stats stay consistent after removals"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, stats]
 milestone: M7b
 blocked_by: [729]
@@ -23,7 +23,7 @@ Titles for removed books on Stats; 'Books finished' keeps counting removed finis
 - docs/modules/data.md
 
 ## Tasks
-- [ ] Provider tests; additive `ProgressRepo` percents stream documented in `docs/modules/data.md`.
+- [x] Provider tests; additive `ProgressRepo` percents stream documented in `docs/modules/data.md`.
 
 ## Acceptance
 - Removing a book never rewrites history.
