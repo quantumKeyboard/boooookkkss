@@ -1704,3 +1704,23 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Next session should know: a Drift stream cancelled mid-test makes `db.close` at tear-down hang under fake async. The
   trigger tests stub `bookVocabProvider` for that reason; keep it in mind for any widget test that opens and closes a
   popup over a real in-memory database. A hung `flutter_tester` also locks `build/native_assets/windows/sqlite3.dll`.
+
+## 2026-12-15 · T610 Dotted underlines for saved words (anchored ranges)
+- Did: `pageWords` (words of a page's glyph runs with their chapter offsets; a gap or a chapter change splits a word),
+  `LemmaResolver` (one `Dictionary.lemmas` batch for the words not yet asked, remembered while the dictionary lives; a
+  failing dictionary leaves exact forms working), `matchSaved` (lower-case form in the saved set, else a cached lemma in
+  it; returns pending words), `UnderlinePainter` (round dots 1.5 dp, 3 dp apart, along the word's line rectangles, colour
+  `ReaderTheme.accent`), `savedFormsProvider`/`lemmaResolverProvider`. `AnnotatedPage` computes the underlines when the
+  text, the saved set or the resolver changes (exact forms at once, lemma matches after the batch) and paints them below
+  highlights; nothing runs while the set is empty. `RegisteredPage.underlines` + `PageRegistry.underlineAtGlobal`; a
+  tap on an underlined word opens its popup, after the existing highlight tap, before page turns.
+- Verified: 19 new tests (words/offsets, gaps, chapters, curly apostrophes; matching with and without the dictionary;
+  resolver batching and failure; painter dots; in the reader: saved "run" underlines running/ran/Run in the accent,
+  nothing saved draws nothing, no dictionary gives exact forms only, removing the card removes the underline, the same
+  word underlines in a second book, a tap opens the popup, and after size/margin/theme changes on an EPUB, a PDF and a
+  one-chapter book the underlined offsets still spell the word); golden of the dots in all six themes viewed;
+  `verify.sh --changed` OK (275 tests).
+- Decisions: a highlight tap wins over an underline tap (so vocabulary that is also highlighted stays editable). T609's
+  test of "Saved on a second lookup" now taps the underlined word instead of double-clicking.
+- Next session should know: `savedFormsProvider` must stay `autoDispose`. A non-autoDispose Drift stream left in a test
+  container makes `db.close` hang (fake-async microtasks never run), which looked like a hang in `notes_test`.
