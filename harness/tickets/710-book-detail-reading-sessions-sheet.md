@@ -3,7 +3,7 @@ id: 710
 title: "Book detail: reading sessions sheet"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [app, stats, detail]
 milestone: M7
 blocked_by: [706, 709]

@@ -65,6 +65,13 @@ void main() {
     );
   }
 
+  testWidgets('Reading sessions opens the sheet', (tester) async {
+    await pump(tester, tall: true);
+    await tester.tap(find.byKey(const Key('detail.sessions')));
+    await tester.pumpAndSettle();
+    expect(find.text('No sessions yet'), findsOneWidget);
+  });
+
   testWidgets('time remaining and the sessions it is based on', (tester) async {
     await pump(
       tester,

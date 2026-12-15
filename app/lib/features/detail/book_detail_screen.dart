@@ -1,3 +1,4 @@
+import '../stats/sessions_sheet.dart';
 import '../stats/stats_format.dart';
 import '../stats/stats_providers.dart';
 
@@ -268,6 +269,12 @@ class _Detail extends ConsumerWidget {
             style: BkText.bodySmall.copyWith(color: BkColors.textLo),
           ),
           const OrnamentDivider(icon: OrnamentIcon.openBook),
+          _LinkRow(
+            'Reading sessions',
+            key: const Key('detail.sessions'),
+            last: false,
+            onTap: () => unawaited(showBookSessions(context, book.id)),
+          ),
           _LinkRow(
             'Notes',
             key: const Key('detail.notes'),
