@@ -3,7 +3,7 @@ id: 604
 title: "Text helpers: sentenceAround and wordSpans"
 phase: 6
 type: feature
-status: todo
+status: in-progress
 labels: [dictionary]
 milestone: M6
 blocked_by: []
