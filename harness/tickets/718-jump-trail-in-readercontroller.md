@@ -3,7 +3,7 @@ id: 718
 title: "Jump trail in ReaderController"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, reader]
 milestone: M7a
 blocked_by: [717]
@@ -22,8 +22,8 @@ Remember where a jump came from: `goBack()`, `canGoBack`, `trailDepth`.
 - docs/modules/reader.md
 
 ## Tasks
-- [ ] Unit tests: push threshold (more than about one screen or a chapter change), pop order, TOC/search/go-to/notes/Vault jumps push, a bookmark on the same screen does not.
-- [ ] Implement in `reader_controller.dart`; additive docs line in `docs/modules/reader.md` (owner approved the additive change).
+- [x] Unit tests: push threshold (more than about one screen or a chapter change), pop order, TOC/search/go-to/notes/Vault jumps push, a bookmark on the same screen does not.
+- [x] Implement in `reader_controller.dart`; additive docs line in `docs/modules/reader.md` (owner approved the additive change).
 
 ## Acceptance
 - Controller tests pass; no existing contract member changed.
