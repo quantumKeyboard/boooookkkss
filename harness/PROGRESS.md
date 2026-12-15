@@ -1485,3 +1485,23 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   one `>` quote.
 - Verified: exporter test, a highlight from the end of chapter 2 into chapter 3 exports chapter 2's tail and chapter 3's
   head (both parts were checked).
+
+## 2026-12-15 · T523 Auto-sync flushes on pause/exit and catches up on start
+- Did (`auto_sync.dart`, `exporter.dart`):
+  - `AnnotationAutoSync.flush()` writes every pending change at once; `dispose` flushes instead of dropping.
+  - `AutoSyncHost` (now stateful) flushes on app hide and pause, and on a desktop exit request before answering
+    `exit`.
+  - `annotationAutoSyncProvider` returns the service, or null when off. 5 s after it starts (`autoSyncCatchUpDelay`:
+    app start, or the switch turned on), it rewrites every annotated book once, to catch up on changes made while
+    auto-sync was off.
+  - `AnnotationExporter` runs one export at a time (`_serial`): manual Export…, Export notes…, auto-sync and the
+    catch-up share the queue, so writes of one file never overlap.
+- Known limit: there is no "changed since" query, and adding a settings key would touch the FINAL data contract. So
+  the catch-up rewrites every annotated book (idempotent; the files are small). A book whose highlights were all
+  deleted while auto-sync was off keeps its old file until its next change.
+- Verified:
+  - Service tests: dispose writes 'a' and 'b' at once and nothing later; flush writes now while later changes still
+    debounce.
+  - Exporter test: three concurrent exports never overlap (max 1 in flight; writes in order).
+  - End to end: a highlight made before auto-sync started appears in the file after the catch-up (≥ 5 s, < 10 s).
+  - 48 annotation tests pass; `verify.sh --changed` OK.
