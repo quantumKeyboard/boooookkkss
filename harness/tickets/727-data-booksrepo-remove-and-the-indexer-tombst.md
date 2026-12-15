@@ -3,7 +3,7 @@ id: 727
 title: "Data: BooksRepo.remove and the indexer tombstone rule"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, data]
 milestone: M7b
 blocked_by: [726]
@@ -23,8 +23,8 @@ modules: [data, library]
 - docs/modules/library.md
 
 ## Tasks
-- [ ] Tests first: tombstoned book hidden from `watchEntries`/`watchShelves`; a rescan with the real fixtures does not resurrect it; `ensureOpened` does; layout cache and chapter lengths rows removed; collection/tag links tombstoned; annotations/sessions kept or tombstoned by the flag.
-- [ ] Additive notes in `docs/modules/data.md` and `docs/modules/library.md` (owner approved).
+- [x] Tests first: tombstoned book hidden from `watchEntries`/`watchShelves`; a rescan with the real fixtures does not resurrect it; `ensureOpened` does; layout cache and chapter lengths rows removed; collection/tag links tombstoned; annotations/sessions kept or tombstoned by the flag.
+- [x] Additive notes in `docs/modules/data.md` and `docs/modules/library.md` (owner approved).
 
 ## Acceptance
 - Rescan never resurrects a removed book.
