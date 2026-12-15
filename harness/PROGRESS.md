@@ -1658,3 +1658,20 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Next session should know: reading a StreamProvider's `.future` with no listener never completes (Riverpod pauses it):
   tests must `container.listen` first (the app always watches). `app/windows/wordnet/wordnet-3.0.db` is a local copy
   of `build/wordnet/wordnet-3.0.db` (git-ignored).
+
+## 2026-12-15 · T607 Lookup popup: popover and sheet with all states
+- Did: `app/lib/features/dictionary/`: `LookupController` (state machine: loading, found, no entry, not installed,
+  downloading, failed; trail + Back for synonym taps; fed by `attachDictionary`/`attachStatus`, so it is plain to test),
+  `LookupContent` (lemma in `vaultWord`, "from “ran”", per-lemma and per-part-of-speech groups, 3 senses each with
+  More (n), gloss, first example, synonym and antonym chips that look up in place, download/progress/retry with the
+  checksum error named, a `saveBar` slot for T609), `LookupPopup` (desktop card or reader sheet in the theme's surface),
+  `showLookup` (popover via a transparent dialog: Escape and a tap outside close; phone: modal sheet) and `PopoverLayout`
+  (below the word, above when no room, clamped, centred without an anchor).
+- Verified: 11 controller tests, 25 popup/layout tests (every state, More, synonym + Back, Save slot only under an entry,
+  no teal in any text, Escape, outside tap, scrim tap), 3 goldens (popover Ink, popover Paper, sheet Ink) viewed; app
+  `verify.sh --changed` OK.
+- Decisions: the sheet/popup contain no teal: the progress bar uses the theme's text colour. "About 10 MB" in the
+  not-installed text (the .gz is 9.5 MB).
+- Next session should know: goldens render with Ahem blocks like the others, and flutter_test draws shadows as a solid
+  halo (not the real look). T608 calls `showLookup(context, word:, theme:, popover: formFactor == desktop, anchor:)`;
+  T609 passes `saveBar`.
