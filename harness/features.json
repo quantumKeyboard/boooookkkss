@@ -504,6 +504,17 @@
         "Windows installer or MSIX builds; signed release APK builds"
       ],
       "passes": false
-    }
+    },
+    {
+  "id": "F-VOC-05",
+  "phase": 6,
+  "title": "Notes view across books",
+  "acceptance": [
+    "the Vault's Notes section lists every highlight, note and bookmark of every book and opens the reader at it",
+    "annotation exports go to Books/ and word notes to Vocabulary/ of the one notes folder",
+    "flat exports from Phase 5 move into Books/ without touching other files"
+  ],
+  "passes": false
+}
   ]
 }
