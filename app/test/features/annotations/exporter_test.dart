@@ -215,4 +215,40 @@ void main() {
       expect(asked, 0);
     });
   });
+
+  test(
+    'exports never overlap: manual and auto-sync share one queue (T523)',
+    () async {
+      final a = await book('q1', 'One');
+      final b = await book('q2', 'Two');
+      await highlight(a, 'one');
+      await highlight(b, 'two');
+      final target = _SlowTarget();
+      await Future.wait([
+        exporter.exportBook(a.id, target),
+        exporter.exportAll(target),
+        exporter.exportBook(b.id, target),
+      ]);
+      expect(target.maxInFlight, 1);
+      expect(target.writes, ['One.md', 'One.md', 'Two.md', 'Two.md']);
+    },
+  );
+}
+
+final class _SlowTarget implements ExportTarget {
+  final writes = <String>[];
+  var _inFlight = 0;
+  var maxInFlight = 0;
+
+  @override
+  String get label => 'slow';
+
+  @override
+  Future<void> write(String fileName, String content) async {
+    _inFlight++;
+    if (_inFlight > maxInFlight) maxInFlight = _inFlight;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    writes.add(fileName);
+    _inFlight--;
+  }
 }

@@ -78,12 +78,31 @@ void main() {
     await sync.dispose();
   });
 
-  test('dispose drops pending changes', () async {
+  test(
+    'dispose writes pending changes instead of dropping them (T523)',
+    () async {
+      start();
+      changes.add('a');
+      changes.add('b');
+      await wait(30);
+      await sync.dispose();
+      expect(writes, ['a', 'b']);
+      await wait(200);
+      expect(writes, ['a', 'b']); // nothing more after the debounce
+    },
+  );
+
+  test('flush writes now; later changes still debounce', () async {
     start();
     changes.add('a');
-    await wait(50);
-    await sync.dispose();
+    await wait(10); // the stream delivers the change
+    await sync.flush();
+    expect(writes, ['a']);
+    changes.add('b');
+    await wait(40);
+    expect(writes, ['a']);
     await wait(200);
-    expect(writes, isEmpty);
+    expect(writes, ['a', 'b']);
+    await sync.dispose();
   });
 }

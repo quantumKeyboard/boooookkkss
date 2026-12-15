@@ -47,8 +47,25 @@ final class AnnotationExporter {
   final FullTextLoader? fullText;
   final DateTime Function() _clock;
 
+  /// One export at a time: manual exports, auto-sync and its catch-up share this queue, so two writes of one file never
+  /// overlap (they would share its temp file).
+  Future<void> _lock = Future.value();
+
+  Future<T> _serial<T>(Future<T> Function() run) {
+    final done = _lock.then((_) => run());
+    _lock = done.then<void>((_) {}, onError: (Object _) {});
+    return done;
+  }
+
   /// Writes [bookId]'s file; returns its name.
-  Future<String> exportBook(String bookId, ExportTarget target) async {
+  Future<String> exportBook(String bookId, ExportTarget target) =>
+      _serial(() => _exportBook(bookId, target));
+
+  /// Writes a file for every book that has annotations; returns how many.
+  Future<int> exportAll(ExportTarget target) =>
+      _serial(() => _exportAll(target));
+
+  Future<String> _exportBook(String bookId, ExportTarget target) async {
     final books = await _books();
     final book = books.books[bookId];
     if (book == null) throw StateError('No book $bookId');
@@ -56,8 +73,7 @@ final class AnnotationExporter {
     return books.names[bookId]!;
   }
 
-  /// Writes a file for every book that has annotations; returns how many.
-  Future<int> exportAll(ExportTarget target) async {
+  Future<int> _exportAll(ExportTarget target) async {
     final books = await _books();
     var written = 0;
     for (final id in books.books.keys) {

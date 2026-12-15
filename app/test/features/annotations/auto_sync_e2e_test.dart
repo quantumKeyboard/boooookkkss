@@ -84,4 +84,58 @@ void main() {
     expect(added, lessThan(const Duration(seconds: 5)));
     expect(added, greaterThanOrEqualTo(const Duration(milliseconds: 900)));
   });
+
+  test('on start with auto-sync on, a book changed while it was off is '
+      'rewritten (catch-up, T523)', () async {
+    final db = AppDatabase.inMemory();
+    final dir = await Directory.systemTemp.createTemp('bk_catchup');
+    addTearDown(() async {
+      await db.close();
+      await dir.delete(recursive: true);
+    });
+    final book = await db.books.ensureOpened(
+      partialHash: 'e',
+      format: BookFormat.epub,
+      localPath: 'C:/e.epub',
+      sizeBytes: 1,
+      title: 'Emma',
+    );
+    // Highlighted while auto-sync was off: no file yet.
+    await db.annotations.add(
+      bookId: book.id,
+      kind: AnnotationKind.highlight,
+      range: TextRange(
+        start: Anchor(bookId: book.id, chapter: 0, offset: 0),
+        end: Anchor(bookId: book.id, chapter: 0, offset: 5),
+        quote: 'while',
+      ),
+    );
+    await db.settings.put(SettingsKeys.annotationsExportFolder, dir.path);
+    await db.settings.put(SettingsKeys.annotationsAutoSync, 'true');
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWith((ref) async => db),
+        exportFolderProvider.overrideWith(
+          (ref) async => DesktopExportFolder(settings: db.settings),
+        ),
+        annotationExporterProvider.overrideWith(
+          (ref) async => AnnotationExporter(
+            db: db,
+            outline: (_) async =>
+                (outline: const <OutlineItem>[], fixedLayout: false),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(annotationAutoSyncProvider, (_, _) {});
+    final file = File('${dir.path}/Emma.md');
+    final watch = Stopwatch()..start();
+    while (!file.existsSync() && watch.elapsed < const Duration(seconds: 10)) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    expect(file.existsSync(), isTrue);
+    expect(file.readAsStringSync(), contains('> while'));
+    expect(watch.elapsed, greaterThanOrEqualTo(autoSyncCatchUpDelay));
+  });
 }

@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:data/data.dart';
+
+import 'dart:ui' show AppExitResponse;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,7 +12,7 @@ import 'annotation_providers.dart';
 
 /// Rewrites a book's Markdown file after its annotations change: one write per book [debounce] after its last change
 /// (several quick edits → one write). Writes run one at a time; a change during a write schedules another. A failure
-/// goes to [onError] and never stops the service.
+/// goes to [onError] and never stops the service. [flush] writes what is pending at once (app pause, exit).
 final class AnnotationAutoSync {
   AnnotationAutoSync({
     required Stream<String> changes,
@@ -30,28 +33,41 @@ final class AnnotationAutoSync {
   var _closed = false;
 
   void _changed(String bookId) {
+    if (_closed) return;
     _timers.remove(bookId)?.cancel();
     _timers[bookId] = Timer(debounce, () {
       _timers.remove(bookId);
-      _queue = _queue.then((_) async {
-        if (_closed) return;
-        try {
-          await write(bookId);
-        } on Object catch (e) {
-          onError?.call(bookId, e);
-        }
-      });
+      _enqueue(bookId);
     });
   }
 
-  /// Stops listening; pending changes are dropped, a running write finishes.
-  Future<void> dispose() async {
-    _closed = true;
+  void _enqueue(String bookId) {
+    _queue = _queue.then((_) async {
+      try {
+        await write(bookId);
+      } on Object catch (e) {
+        onError?.call(bookId, e);
+      }
+    });
+  }
+
+  /// Writes every pending change now instead of after its debounce (the app is going to the background or closing);
+  /// completes when the writes are done.
+  Future<void> flush() {
+    final pending = _timers.keys.toList();
     for (final t in _timers.values) {
       t.cancel();
     }
     _timers.clear();
+    pending.forEach(_enqueue);
+    return _queue;
+  }
+
+  /// Stops listening; pending changes are written first (not dropped).
+  Future<void> dispose() async {
+    _closed = true;
     await _sub.cancel();
+    await flush();
   }
 }
 
@@ -75,12 +91,21 @@ class AutoSyncError extends Notifier<String?> {
   void set(String? message) => state = message;
 }
 
-/// Runs [AnnotationAutoSync] while auto-sync is on and an export folder is set; watched by the app shell.
-final annotationAutoSyncProvider = FutureProvider<void>((ref) async {
-  if (!(ref.watch(autoSyncEnabledProvider).value ?? false)) return;
+/// How long after start (or turning auto-sync on) every annotated book is rewritten: catches up on changes made while
+/// auto-sync was off or on another device, after the first screen has had the engine to itself.
+const autoSyncCatchUpDelay = Duration(seconds: 5);
+
+/// Runs [AnnotationAutoSync] while auto-sync is on and an export folder is set (null otherwise); kept alive by
+/// [AutoSyncHost]. Shortly after it starts it rewrites every annotated book once (catch-up).
+final annotationAutoSyncProvider = FutureProvider<AnnotationAutoSync?>((
+  ref,
+) async {
+  if (!(ref.watch(autoSyncEnabledProvider).value ?? false)) return null;
   final db = await ref.watch(appDatabaseProvider.future);
   final folder = await ref.watch(exportFolderProvider.future);
   final exporter = await ref.watch(annotationExporterProvider.future);
+  void failed(Object e) =>
+      ref.read(autoSyncErrorProvider.notifier).set('Auto-sync failed: $e');
   final sync = AnnotationAutoSync(
     changes: db.annotations.changes,
     write: (bookId) async {
@@ -88,21 +113,62 @@ final annotationAutoSyncProvider = FutureProvider<void>((ref) async {
       if (target == null) return;
       await exporter.exportBook(bookId, target);
     },
-    onError: (bookId, e) =>
-        ref.read(autoSyncErrorProvider.notifier).set('Auto-sync failed: $e'),
+    onError: (bookId, e) => failed(e),
   );
-  ref.onDispose(sync.dispose);
+  final catchUp = Timer(autoSyncCatchUpDelay, () async {
+    try {
+      final target = await folder.current();
+      if (target != null) await exporter.exportAll(target);
+    } on Object catch (e) {
+      failed(e);
+    }
+  });
+  ref.onDispose(() {
+    catchUp.cancel();
+    unawaited(sync.dispose());
+  });
+  return sync;
 });
 
-/// Keeps [annotationAutoSyncProvider] running under every route (the reader is outside the shell). Wraps the app.
-class AutoSyncHost extends ConsumerWidget {
+/// Keeps [annotationAutoSyncProvider] running under every route (the reader is outside the shell), and writes pending
+/// changes at once when the app goes to the background or is closed. Wraps the app.
+class AutoSyncHost extends ConsumerStatefulWidget {
   const AutoSyncHost({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AutoSyncHost> createState() => _AutoSyncHostState();
+}
+
+class _AutoSyncHostState extends ConsumerState<AutoSyncHost> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: _flush,
+      onPause: _flush,
+      onExitRequested: () async {
+        await ref.read(annotationAutoSyncProvider).value?.flush();
+        return AppExitResponse.exit;
+      },
+    );
+  }
+
+  void _flush() =>
+      unawaited(ref.read(annotationAutoSyncProvider).value?.flush());
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     ref.watch(annotationAutoSyncProvider);
-    return child;
+    return widget.child;
   }
 }
