@@ -3,7 +3,7 @@ id: 734
 title: "Auto-scroll in the scroll view"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, reader]
 milestone: M7c
 blocked_by: [733]
@@ -22,8 +22,8 @@ A `Ticker` driving `jumpTo(offset + v*dt)` in `ScrollReaderView`, an additive `R
 - docs/modules/reader.md
 
 ## Tasks
-- [ ] Widget test with `tester.pump(Duration)`: offset advances proportionally, stops at the end, pauses on input.
-- [ ] Additive note in `docs/modules/reader.md`.
+- [x] Widget test with `tester.pump(Duration)`: offset advances proportionally, stops at the end, pauses on input.
+- [x] Additive note in `docs/modules/reader.md`.
 
 ## Acceptance
 - Scrolling advances smoothly and pauses on input.
