@@ -1952,3 +1952,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   two books, Vault + `Vocabulary/` export linking the book, Notes section, `Books/` migration).
 - `CURRENT_PHASE` -> 7. No evaluator review at M6 (M5 and M10 only).
 - Publishing the branch is left to the owner (agent sessions cannot publish it).
+
+## 2026-12-15 19:58 · T701 Domain: ReadingSession and the sessions merge rule
+- Did: `ReadingSession` + `mergeSessions` (`packages/domain/lib/src/session.dart`); union by id, larger `(activeSeconds, endedAt)` wins, tombstone wins, ties broken on the remaining fields so the result never depends on argument order; sorted newest first.
+- Verified: `session_test.dart` (200 random trials: commutative, associative, idempotent); `verify.sh --changed` OK.
+- Decisions: the spec's file name `stats.dart` became several files (`session.dart`, then the tracker etc.): same exports.
+- Next session should know: none.
