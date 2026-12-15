@@ -3,7 +3,7 @@ id: 704
 title: "Domain: reading speed and remaining time"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [domain, stats]
 milestone: M7
 blocked_by: [701]

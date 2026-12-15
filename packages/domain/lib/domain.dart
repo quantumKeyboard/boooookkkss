@@ -9,6 +9,7 @@ export 'src/geometry.dart';
 export 'src/hashing.dart';
 export 'src/library.dart';
 export 'src/reading.dart';
+export 'src/reading_speed.dart';
 export 'src/session.dart';
 export 'src/session_tracker.dart';
 export 'src/text_range.dart';
