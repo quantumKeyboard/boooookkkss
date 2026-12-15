@@ -109,12 +109,12 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
       a space; vocabulary sentences inherit it), highlight palette, annotations spec review.
 
 ## M6 close (2026-12-15): what I need from you
-- [ ] **Make the repository public, or tell me where to host the database.** A phone downloads the WordNet file from the
+- [x] **Make the repository public, or tell me where to host the database.** A phone downloads the WordNet file from the
       GitHub release; while the repo is private that is a 404, so on Android the dictionary cannot be fetched (the Windows
       build ships it inside the app). Everything else was tested against a local server.
-- [ ] **Re-upload the database asset** (replaces the stale first upload): `build/wordnet/wordnet-3.0.db.gz`, sha256
+- [x] **Re-upload the database asset** (replaces the stale first upload): `build/wordnet/wordnet-3.0.db.gz`, sha256
       `7905a1ce0e8b5ed28cf5e4e037cadaa9372b396d979e6be375dd5f9b9875c177`, 9,981,287 bytes, to the release `data-wordnet-3.0`.
       Say "upload it" and I run `gh release upload data-wordnet-3.0 build/wordnet/wordnet-3.0.db.gz --clobber`.
-- [ ] After both: on the phone, open a book, long-press a word, **Look up**, tap **Download**; this is the one step that
+- [x] After both: on the phone, open a book, long-press a word, **Look up**, tap **Download**; this is the one step that
       keeps **F-VOC-01** from being marked passing.
 - [ ] Vocabulary test dependency: `crypto` was added to `app/` dev_dependencies (tests only).

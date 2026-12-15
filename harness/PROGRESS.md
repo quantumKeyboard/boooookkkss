@@ -1934,3 +1934,21 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
      SemanticsHandle was active" (the helper's UI automation turns accessibility on). Run the SAF test with the helper on its
      own: `flutter test integration_test/saf_notes_test.dart -d emulator-5554 --dart-define=BK_SAF_PICK=true`.
 - Features: `passes` is flipped only where every acceptance step is verified (see the M6 acceptance entry).
+
+## 2026-12-15 · M6 accepted
+- Owner tried the vocabulary flow on the laptop and the phone (release APK) and accepted M6 with two changes, both done:
+  1. **Vault Notes: book filter.** Two dropdowns above the chips: **Shelf, collection, tag** (only groups that hold a book
+     with notes; headings Shelves / Collections / Tags) and **Book** (that group's books, else every book with notes).
+     The list shows the chosen book, or the group's books; another group clears the book; it combines with the chips and the
+     search. `buildBookGroups` / `booksWithNotesList` in `notes_logic.dart`; 12 new tests; goldens `notes_phone`,
+     `notes_desktop` updated, `notes_group_menu_phone` added (viewed).
+  2. **Double-click shows only the meaning.** The selection toolbar (colours, Note, Copy, Look up) is hidden while a dictionary
+     popup (popover or sheet) is open; the word stays selected and the toolbar is back for the next selection. Test added.
+- Download verified for F-VOC-01: the public release URL answers 200 with the 9,981,287-byte file, sha256 `7905a1ce…`
+  (checked without credentials); the owner confirmed the phone download and lookup.
+- Release APK fixes (INTERNET permission in the main manifest; lint vital off for JDK 17) are in `6a49e76`.
+- `features.json`: **F-VOC-01..05 `passes: true`** (each acceptance step verified: lookup + lemmatisation on the real
+  database, Android download with checksum on the emulator and the phone, popup + save on Windows and Android, underlines in
+  two books, Vault + `Vocabulary/` export linking the book, Notes section, `Books/` migration).
+- `CURRENT_PHASE` -> 7. No evaluator review at M6 (M5 and M10 only).
+- Publishing the branch is left to the owner (agent sessions cannot publish it).

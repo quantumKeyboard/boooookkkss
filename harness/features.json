@@ -335,7 +335,7 @@
         "lookup returns WordNet definitions and synonyms, with lemmatisation (running \u2192 run)",
         "Android downloads the DB on first use and verifies its checksum"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-VOC-02",
@@ -344,7 +344,7 @@
       "acceptance": [
         "double-click / long-press opens the popup; Save adds a vault card with sentence + book"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-VOC-03",
@@ -353,7 +353,7 @@
       "acceptance": [
         "saved words show a dotted teal underline in every book"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-VOC-04",
@@ -362,7 +362,7 @@
       "acceptance": [
         "vault shows cards; export writes one note per word linking [[Book Title]]"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F-STA-01",
@@ -514,7 +514,7 @@
     "annotation exports go to Books/ and word notes to Vocabulary/ of the one notes folder",
     "flat exports from Phase 5 move into Books/ without touching other files"
   ],
-  "passes": false
+  "passes": true
 }
   ]
 }
