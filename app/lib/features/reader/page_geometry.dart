@@ -64,6 +64,15 @@ final class DocPageGeometry implements PageGeometry {
     final hit = _texts.remove(page);
     final text = hit ?? doc.pageText(page);
     _texts[page] = text;
+    if (hit == null) {
+      // A failure is not kept: a later call asks again.
+      text.then<void>(
+        (_) {},
+        onError: (Object _) {
+          if (identical(_texts[page], text)) _texts.remove(page);
+        },
+      );
+    }
     if (_texts.length > _textCacheSize) _texts.remove(_texts.keys.first);
     return text;
   }

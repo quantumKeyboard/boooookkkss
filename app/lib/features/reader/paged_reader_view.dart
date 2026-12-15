@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart' hide Rect;
@@ -78,6 +79,11 @@ class PagedReaderViewState extends ConsumerState<PagedReaderView>
       _layout = s.layout;
       _pageSizes.clear();
       _tables.clear();
+      // Until the jump below lands, show only a page the new layout has (a smaller font → fewer pages).
+      final page = _page;
+      if (page != null && s.layout != null) {
+        _page = math.min(page, math.max(0, s.layout!.pageCount - 1));
+      }
     }
     if (s.jump.seq != _jumpSeq) {
       _jumpSeq = s.jump.seq;
@@ -85,7 +91,17 @@ class PagedReaderViewState extends ConsumerState<PagedReaderView>
     }
   }
 
+  /// [_resolveJumpUnsafe], ignoring failures from a layout that was replaced meanwhile (LR_E_RANGE): the new layout
+  /// acts on its own.
   Future<void> _resolveJump(ReaderJump jump) async {
+    try {
+      await _resolveJumpUnsafe(jump);
+    } on Object {
+      // stale layout
+    }
+  }
+
+  Future<void> _resolveJumpUnsafe(ReaderJump jump) async {
     final l = layout;
     final at = await l.geometry.locate(jump.anchor);
     await _prepare(at.page);
@@ -112,7 +128,9 @@ class PagedReaderViewState extends ConsumerState<PagedReaderView>
     await _prepare(page);
     final table = _tables[layout.chapterOf(page)];
     if (table == null) return false;
-    return table.pages[page - table.firstPage].height <= 0;
+    final i = page - table.firstPage;
+    if (i < 0 || i >= table.pages.length) return false;
+    return table.pages[i].height <= 0;
   }
 
   @override
@@ -121,7 +139,17 @@ class PagedReaderViewState extends ConsumerState<PagedReaderView>
   @override
   void step({required bool forward}) => page(forward: forward);
 
+  /// [_turnUnsafe], ignoring failures from a layout that was replaced meanwhile (LR_E_RANGE): the new layout
+  /// acts on its own.
   Future<void> _turn(int direction) async {
+    try {
+      await _turnUnsafe(direction);
+    } on Object {
+      // stale layout
+    }
+  }
+
+  Future<void> _turnUnsafe(int direction) async {
     final from = _page;
     if (from == null) return;
     final l = layout;

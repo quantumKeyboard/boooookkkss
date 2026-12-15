@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart' hide Rect;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -210,5 +211,29 @@ class _SelectionHandlesState extends ConsumerState<SelectionHandles> {
       clipBehavior: Clip.none,
       children: [handle(a, true), handle(b, false)],
     );
+  }
+}
+
+/// Counts how often the pages moved, for overlays that follow them (selection handles, toolbar). A tick that arrives
+/// mid-frame (a scroll view correcting its position during layout after a relayout) is delivered after the frame, so
+/// a listener may always call setState.
+final class PagesMoved extends ValueNotifier<int> {
+  PagesMoved() : super(0);
+
+  bool _pending = false;
+
+  void tick() {
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    if (phase != SchedulerPhase.persistentCallbacks &&
+        phase != SchedulerPhase.midFrameMicrotasks) {
+      value++;
+      return;
+    }
+    if (_pending) return;
+    _pending = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _pending = false;
+      value++;
+    });
   }
 }

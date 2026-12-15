@@ -64,10 +64,16 @@ mixin HitHighlights<T extends StatefulWidget> on State<T> {
       if (_loading.add(page)) {
         final key = _layoutKey;
         unawaited(
-          hitBoxes(highlightText, page, hit).then((b) {
-            if (!mounted || hit != _hit || !identical(key, _layoutKey)) return;
-            setState(() => _boxes[page] = b);
-          }),
+          hitBoxes(highlightText, page, hit).then(
+            (b) {
+              if (!mounted || hit != _hit || !identical(key, _layoutKey)) {
+                return;
+              }
+              setState(() => _boxes[page] = b);
+            },
+            // A page of an older layout: the new layout fetches its own.
+            onError: (Object _) => _loading.remove(page),
+          ),
         );
       }
       return tiles;

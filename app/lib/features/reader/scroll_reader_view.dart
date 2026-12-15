@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart' hide Rect;
@@ -102,6 +103,11 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
       _loading.clear();
       _pageSizes.clear();
       _firstPageSize = null;
+      // Until the jump below places the view, build only pages the new layout has (a smaller font → fewer).
+      final anchor = _anchorPage;
+      if (anchor != null && s.layout != null) {
+        _anchorPage = math.min(anchor, math.max(0, s.layout!.pageCount - 1));
+      }
     }
     if (s.jump.seq != _jumpSeq) {
       _jumpSeq = s.jump.seq;
@@ -111,7 +117,17 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
 
   var _placeGen = 0;
 
+  /// [_resolveJumpUnsafe], ignoring failures from a layout that was replaced meanwhile (LR_E_RANGE): the new layout
+  /// acts on its own.
   Future<void> _resolveJump(ReaderJump jump) async {
+    try {
+      await _resolveJumpUnsafe(jump);
+    } on Object {
+      // stale layout
+    }
+  }
+
+  Future<void> _resolveJumpUnsafe(ReaderJump jump) async {
     final l = layout;
     if (!l.reflowable) _firstPageSize ??= await widget.state.doc.pageSize(0);
     final chapter = jump.anchor.chapter.clamp(0, l.chapterStarts.length - 1);
@@ -227,6 +243,8 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
       if (mounted && identical(l, layout)) {
         setState(() => _tables[chapter] = table);
       }
+    } on Object {
+      // Laid out again meanwhile (LR_E_RANGE): a later build asks the new layout.
     } finally {
       _loading.remove(chapter);
     }
@@ -235,7 +253,12 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
   Future<void> _loadPageSize(int page) async {
     if (_pageSizes.containsKey(page)) return;
     final l = layout;
-    final size = await widget.state.doc.pageSize(page);
+    final Size size;
+    try {
+      size = await widget.state.doc.pageSize(page);
+    } on Object {
+      return; // a page of an older layout
+    }
     if (mounted && identical(l, layout)) {
       setState(() => _pageSizes[page] = size);
     }
@@ -261,8 +284,11 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
     final l = layout;
     if (l.reflowable) {
       final table = _tables[l.chapterOf(page)];
-      if (table == null) return l.viewport.height * 0.9;
-      return table.pages[page - table.firstPage].height;
+      final i = page - (table?.firstPage ?? 0);
+      if (table == null || i < 0 || i >= table.pages.length) {
+        return l.viewport.height * 0.9;
+      }
+      return table.pages[i].height;
     }
     final size = _pageSizes[page] ?? _firstPageSize ?? l.viewport;
     return size.height * _scaleOf(page) + fixedPageGap;
@@ -303,10 +329,13 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
     if (!mounted) return;
     final top = topOfViewport();
     final l = layout;
-    final anchor = await l.geometry.anchorAt(
-      top.page,
-      top.y / _scaleOf(top.page),
-    );
+    final Anchor anchor;
+    try {
+      anchor = await l.geometry.anchorAt(top.page, top.y / _scaleOf(top.page));
+    } on Object {
+      // The book was laid out again meanwhile (the page is gone): the next scroll reports.
+      return;
+    }
     if (!mounted || !identical(l, layout)) return;
     ref
         .read(readerControllerProvider(widget.bookId).notifier)
@@ -353,7 +382,9 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
         unawaited(_loadChapter(chapter));
         return SizedBox(height: extent);
       }
-      final e = table.pages[page - table.firstPage];
+      final i = page - table.firstPage;
+      if (i < 0 || i >= table.pages.length) return SizedBox(height: extent);
+      final e = table.pages[i];
       final tiles = PageTiles(
         doc: s.doc,
         layoutKey: l.signature,

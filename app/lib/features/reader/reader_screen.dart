@@ -117,7 +117,7 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
   final _pages = PageRegistry();
 
   /// Ticks when the pages move, so selection handles follow them.
-  final _pagesMoved = ValueNotifier<int>(0);
+  final _pagesMoved = PagesMoved();
 
   ReaderSelection? get _selection =>
       ref.read(readerSelectionProvider(widget.bookId));
@@ -346,7 +346,12 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
   }
 
   Future<void> _refreshBookmark() async {
-    final b = await _bookmarkOnScreen();
+    final Annotation? b;
+    try {
+      b = await _bookmarkOnScreen();
+    } on Object {
+      return; // laid out again meanwhile: the label stays until the chrome shows next
+    }
     if (mounted && b?.id != _hereBookmark?.id) {
       setState(() => _hereBookmark = b);
     }
@@ -494,7 +499,7 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
                         ? const SizedBox.expand()
                         : NotificationListener<ScrollNotification>(
                             onNotification: (_) {
-                              _pagesMoved.value++;
+                              _pagesMoved.tick();
                               return false;
                             },
                             child: SelectionGestures(

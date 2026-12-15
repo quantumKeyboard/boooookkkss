@@ -52,6 +52,12 @@ base class FakeBookDocument implements BookDocument {
   /// empty box, as libreader reports them.
   final String Function(int chapter)? text;
 
+  /// When set, page text fails as libreader's does for a page of an older layout (LR_E_RANGE after a relayout).
+  bool failPageText = false;
+
+  /// When set, page text takes this long (fake time), as the engine's does: other frames happen meanwhile.
+  Duration? pageTextDelay;
+
   /// Pages with no text at all (e.g. a blank page 0).
   final Set<int> emptyPages;
 
@@ -59,7 +65,9 @@ base class FakeBookDocument implements BookDocument {
   final String? title;
   final String? author;
   final int chapters;
-  final int pagesPerChapter;
+
+  /// Settable: a later [layout] then reports the new page count (a smaller font → fewer pages).
+  int pagesPerChapter;
   final int glyphsPerPage;
   final double contentTop;
   final double contentBottom;
@@ -110,6 +118,13 @@ base class FakeBookDocument implements BookDocument {
 
   @override
   Future<PageText> pageText(int page) async {
+    if (pageTextDelay case final delay?) await Future<void>.delayed(delay);
+    if (failPageText) {
+      throw ReaderException(
+        ReaderError.range,
+        'lr_page_text_get: page $page out of range',
+      );
+    }
     final inChapter = page % pagesPerChapter;
     final chapter = page ~/ pagesPerChapter;
     final lineH = (contentBottom - contentTop) / glyphsPerPage;
