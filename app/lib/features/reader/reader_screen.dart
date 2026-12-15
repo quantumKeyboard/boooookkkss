@@ -19,6 +19,8 @@ import '../annotations/selection.dart';
 import '../annotations/selection_toolbar.dart';
 import '../annotations/selection_layer.dart';
 import '../dictionary/lookup_popup.dart';
+import '../dictionary/save_bar.dart';
+import '../dictionary/vocab_saver.dart';
 import '../../shell/form_factor.dart';
 import 'reader_controller.dart';
 import 'reader_header.dart';
@@ -169,12 +171,28 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
           MediaQuery.sizeOf(context).width,
         ) ==
         FormFactor.desktop;
+    final repo = ref.read(appDatabaseProvider).value?.vocab;
+    final theme = widget.state.prefs.theme;
+    final saver = repo == null
+        ? null
+        : VocabSaver(repo: repo, doc: widget.state.doc);
     await showLookup(
       context,
       word: word,
-      theme: widget.state.prefs.theme,
+      theme: theme,
       popover: desktop,
       anchor: anchor,
+      saveBar: saver == null
+          ? null
+          : (context, controller) => LookupSaveBar(
+              controller: controller,
+              theme: theme,
+              saver: saver,
+              bookId: widget.bookId,
+              word: word,
+              start: sel.start,
+              end: sel.end,
+            ),
     );
     if (mounted) _clearSelection();
   }

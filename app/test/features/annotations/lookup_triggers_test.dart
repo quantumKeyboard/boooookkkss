@@ -1,5 +1,6 @@
 import 'package:boooookkkss/features/annotations/selection.dart';
 import 'package:boooookkkss/features/dictionary/dictionary_providers.dart';
+import 'package:boooookkkss/features/dictionary/vocab_providers.dart';
 import 'package:dictionary/dictionary.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/foundation.dart';
@@ -59,6 +60,7 @@ void main() {
   late _Dict dict;
 
   List<Override> overrides() => [
+    bookVocabProvider.overrideWith((ref, id) => Stream.value(const [])),
     dictionaryProvider.overrideWith((ref) async => dict),
     dictionaryStatusProvider.overrideWith(
       (ref) => Stream.value(const Ready('/db', bundled: false)),
