@@ -2087,3 +2087,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `jump_trail_test.dart` (7 cases: chapter jump and back, small hop ignored, long same-chapter hop, reverse order and empty pop, no duplicate, cap, search highlight dropped); `verify.sh --changed` OK.
 - Decisions: the threshold is in characters so it needs no layout and is sync; the callers (TOC, search, go-to, notes, Vault) all go through `goTo`, so they push without changes.
 - Next session should know: a widget test that ends with a pending position save (1 s timer) hangs on teardown in this harness; end such tests with `await h.settle(tester, rounds: 30)`. A hung `flutter_tester` holds `sqlite3.dll` and breaks the next `flutter test` (kill only the stale process).
+
+## 2026-12-16 01:15 · T719 Back-to-where-you-were chip
+- Did: `reader/jump_back_chip.dart` (`JumpBackChip`, reader-theme surface pill with an arrow, no teal/gradient) and its wiring in `ReaderBody`: the chip fades in when a jump adds to the trail, stays 8 s (`jumpBackChipLifetime`), hides when the trail empties or the chrome/sheet is up; tap, **Alt+Left**, the mouse **Back button** (when a trail exists, else previous page) and a **Back** action first in the reader sheet all call `goBack()`.
+- Verified: `jump_back_chip_test.dart` (6 widget tests + 2 goldens `jump_back_chip_ink/paper.png`, viewed); `verify.sh --changed` OK.
+- Decisions: the chip hides while the sheet is visible (its Back action takes over) so it never overlaps; the auto-hide does not drop the trail, so Alt+Left and the sheet still work afterwards. The plan's "hide on scrolling past a screen" was left out (8 s is enough).
+- Next session should know: the trail is per reader session (controller lifetime), not saved.

@@ -3,7 +3,7 @@ id: 719
 title: "Back-to-where-you-were chip"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, reader]
 milestone: M7a
 blocked_by: [718]
@@ -22,8 +22,8 @@ A chip after a jump, plus Alt+Left, the mouse Back button (when a trail exists, 
 - docs/modules/reader.md
 
 ## Tasks
-- [ ] Widget tests: chip appears after a TOC pick, tap returns to the old anchor, Alt+Left, auto-hide after about 8 s (fake clock), reduce-motion.
-- [ ] Goldens `jump_back_chip` in Ink and Paper; view them against the reader spec.
+- [x] Widget tests: chip appears after a TOC pick, tap returns to the old anchor, Alt+Left, auto-hide after about 8 s (fake clock), reduce-motion.
+- [x] Goldens `jump_back_chip` in Ink and Paper; view them against the reader spec.
 
 ## Acceptance
 - Chip visible only after a jump and returns the reader to the old anchor.
