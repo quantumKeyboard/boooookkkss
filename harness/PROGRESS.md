@@ -1868,3 +1868,17 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   be opened → Part N; one queue; real temp folder: a saved word appears and its deletion removes the file within 5 s;
   debounce per lemma and flush writes at once) and 3 footer widget tests. `verify.sh --changed` OK.
 - Not verified here: Android end-to-end (T621).
+
+## 2026-12-15 · T620 Settings: Dictionary row
+- Did: Settings was still a placeholder, so this builds its screen (VISUAL_SPEC §5.10: top bar with back, group heading,
+  `surface` card of radius 16) with the one group the ticket asks for. The **Dictionary** row shows, by status:
+  *Ready, bundled* → "WordNet 3.0 · bundled" (no action); *Ready, downloaded* → "Downloaded · 21 MB" + **Remove** (the size is read
+  in an isolate; `DictionaryStore.remove`, never the bundled copy); *NotInstalled* → "Not on this device" + **Download · 10 MB**
+  (the manifest's size); *Downloading* → "Downloading… 50 %" and a progress bar, no button; *Failed* → the popup's wording
+  (a bad checksum is named) + **Retry**. Under it: "WordNet 3.0, © Princeton University" and a **Licence** link that opens
+  the full licence text in a sheet. The text is bundled as `app/assets/licenses/WORDNET-LICENSE` (a Flutter asset has to be in
+  the app; a test keeps it identical to `packages/dictionary/assets/WORDNET-LICENSE`).
+- Verified: 12 tests (each status, Remove and Download/Retry call the store, a failing install does not throw, the licence
+  link, the file equality, the MB formatting) and 2 goldens (phone not installed, desktop downloaded; viewed).
+  `verify.sh --changed` OK (377 app tests).
+- Decision: "Download · 10 MB" uses the `.gz` size (9.98 MB), the actual download; the downloaded row shows the `.db` size.

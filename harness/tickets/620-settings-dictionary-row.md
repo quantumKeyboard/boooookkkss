@@ -3,7 +3,7 @@ id: 620
 title: "Settings: Dictionary row"
 phase: 6
 type: feature
-status: in-progress
+status: done
 labels: [app, settings, dictionary]
 milestone: M6
 blocked_by: [606]
@@ -21,8 +21,8 @@ The Settings screen shows the dictionary's state and lets the owner download, re
 - docs/design/VISUAL_SPEC.md (settings rows)
 
 ## Tasks
-- [ ] A **Dictionary** row: 'WordNet 3.0 - bundled' (Windows), 'Downloaded - 27 MB' with Remove, or 'Not on this device - Download'; progress and errors inline; the licence line ('WordNet 3.0, (c) Princeton University') shown with a link to the licence text.
-- [ ] Widget tests for each status.
+- [x] A **Dictionary** row: 'WordNet 3.0 - bundled' (Windows), 'Downloaded - 27 MB' with Remove, or 'Not on this device - Download'; progress and errors inline; the licence line ('WordNet 3.0, (c) Princeton University') shown with a link to the licence text.
+- [x] Widget tests for each status.
 
 ## Acceptance
 - Widget tests pass.

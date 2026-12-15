@@ -3,7 +3,7 @@ id: 621
 title: "Phase 6 integration tests on Windows and the emulator"
 phase: 6
 type: feature
-status: todo
+status: in-progress
 labels: [app, test, android]
 milestone: M6
 blocked_by: [609, 610, 613, 614, 617, 619, 620]
