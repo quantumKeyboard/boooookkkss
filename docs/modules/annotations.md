@@ -63,11 +63,16 @@ abstract interface class AnnotationsRepo {
   /// (DESIGN §8.3 rule 4, index annotations_by_chapter).
   Stream<List<Annotation>> watchChapter(String bookId, int chapter);
   Stream<List<Annotation>> watchBook(String bookId);   // by start, then createdAt
+  /// Every live annotation of every book, newest (updatedAt) first. Added in Phase 6 for the Vault's Notes view
+  /// (owner request at M5; docs/modules/dictionary.md).
+  Stream<List<Annotation>> watchAll();
   /// The id of every book whose annotations changed (add, update, delete), for auto-sync.
   Stream<String> get changes;
 }
 ```
-Every write goes through `OpSink` (Phase 8). Settings keys: `annotations.exportFolder` (path or SAF tree URI),
+Every write goes through `OpSink` (Phase 8). Phase 6 moves exports under `Books/` of one notes folder and renames the settings
+keys to `notes.folder` / `notes.autoSync` (old keys read once as a fallback; docs/modules/dictionary.md, "The notes folder").
+Phase 5 settings keys: `annotations.exportFolder` (path or SAF tree URI),
 `annotations.autoSync` (`'true'`/`'false'`).
 
 ## packages/annotations (pure Dart, no IO)

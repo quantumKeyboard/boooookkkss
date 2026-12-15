@@ -91,3 +91,15 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
       without them it is 939 ms. It is the giant-chapter cost (the chapter text is rebuilt on open), the same family
       as T516. Options are in the ticket: persist chapter text per layout; show tiles before the exact locate; or
       accept a longer budget for such books. Your call; it doesn't block M5.
+
+## From M6 (Phase 6 kickoff, 2026-12-15)
+- [ ] **Add the feature entry to `harness/features.json`** (only you may): `F-VOC-05`, phase 6, "Notes view across books",
+      acceptance: "the Vault's Notes section lists every highlight, note and bookmark of every book and opens the reader at
+      it", "annotation exports go to `Books/` and word notes to `Vocabulary/` of the one notes folder", "flat exports from
+      Phase 5 move into `Books/` without touching other files". Tickets 612-614 and 617 already name it. Commit it before
+      the first ticket that flips it (the check `tool/check_features.sh` compares with HEAD).
+- [ ] **Upload the WordNet database** (ticket 603): after T601 builds `build/wordnet/wordnet-3.0.db.gz`, attach it as an
+      asset of a release of github.com/quantumKeyboard/boooookkkss and give the session the URL; it fills `WordNetManifest`.
+      Until then Android tests use a local server and the real download cannot work.
+- [ ] Phase 5 leftovers still open (see "From M5"): T516 MB cap, T525 one-chapter open time, proposal 511 (ZWSP; Thai shows
+      a space; vocabulary sentences inherit it), highlight palette, annotations spec review.

@@ -1,6 +1,9 @@
 # Proposal (owner request at M5 acceptance): an app-wide Notes view over one notes folder
 
-**Status:** OPEN. To be settled at the Phase 6 kickoff, with the owner, before tickets 601+ are written.
+**Status:** APPLIED (decided with the owner at the Phase 6 kickoff, 2026-12-15): Notes is a **section of the Vault** (Words | Notes);
+app annotations only (no scanning of the folder); fixed `Books/` and `Vocabulary/` subfolders; existing flat `<title>.md`
+files are re-exported into `Books/` and then deleted if they carry our `book_id`. Specified in docs/modules/dictionary.md;
+the new feature entry (F-VOC-05) is added to features.json by the owner. Tickets 612, 613, 614, 617.
 **Phase:** 6 (Vocabulary). The Vault screen it builds already holds "Vocab cards + highlights & notes, with export
 actions" (DESIGN §6), and it adds the Obsidian export for vocabulary.
 

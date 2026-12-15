@@ -1,6 +1,6 @@
 # Module: domain
 
-**Status:** FINAL (core + Phase 3 + Phase 4 + Phase 5 types); extended per phase · **Path:** `packages/domain/` · **Depends on:** nothing (pure Dart)
+**Status:** FINAL (core + Phase 3 + Phase 4 + Phase 5 + Phase 6 types); extended per phase · **Path:** `packages/domain/` · **Depends on:** nothing (pure Dart)
 
 ## Responsibility
 Entities, value types, anchors, HLC, merge rules, stats maths, layout signature. No Flutter, no IO, no FFI.
@@ -71,6 +71,9 @@ Nothing here knows paths of files on disk beyond `WatchedRoot.path`; `Book` keep
 ## Phase 5 additions (FINAL)
 `AnnotationKind`, `HighlightColor`, `Annotation`, `rangeWithContext`, `reanchor`, `quoteMatches`: the contract is in
 docs/modules/annotations.md ("domain additions").
+
+## Phase 6 additions (FINAL)
+`VocabCard`, `VocabSnapshot`, `VocabSense`: the contract is in docs/modules/dictionary.md ("domain additions").
 
 ## Later additions (by phase)
 - Phase 7: `ReadingSession`, `ReadingSpeed`, `remainingTime()`.
