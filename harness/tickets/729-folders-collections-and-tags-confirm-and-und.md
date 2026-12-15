@@ -3,7 +3,7 @@ id: 729
 title: "Folders, collections and tags: confirm and undo"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, library]
 milestone: M7b
 blocked_by: [728]
@@ -22,7 +22,7 @@ Confirm for removing a watched folder (optional 'also remove its books'), confir
 - docs/modules/library.md
 
 ## Tasks
-- [ ] Widget tests for each.
+- [x] Widget tests for each.
 
 ## Acceptance
 - No folder, collection or tag is removed without a confirm or Undo.
