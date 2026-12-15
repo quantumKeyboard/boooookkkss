@@ -3,7 +3,7 @@ id: 709
 title: "Book detail: time remaining"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [app, stats, detail]
 milestone: M7
 blocked_by: [704, 707, 708]

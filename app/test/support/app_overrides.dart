@@ -1,3 +1,5 @@
+import 'package:boooookkkss/features/stats/chapter_lengths_scanner.dart';
+import 'package:boooookkkss/features/stats/stats_providers.dart';
 import 'package:boooookkkss/features/annotations/auto_sync.dart';
 import 'package:boooookkkss/features/dictionary/vocab_providers.dart';
 import 'package:boooookkkss/features/library/library_providers.dart';
@@ -31,6 +33,9 @@ List<Override> appTestOverrides({
   autoSyncEnabledProvider.overrideWith((ref) => Stream.value(false)),
   // No database stream in widget tests unless a test brings its own.
   bookVocabProvider.overrideWith((ref, bookId) => Stream.value(bookVocab)),
+  // No sessions and no chapter lengths: the stats providers stay off the database.
+  sessionsProvider.overrideWith((ref) => Stream.value(const [])),
+  chapterLengthsProvider.overrideWith((ref, id) => Stream.value(null)),
   if (stubLibrary) ...[
     // The sidebar and the Library read these; keep them off the database.
     shelfCountsProvider.overrideWith((ref) => Stream.value(const [])),

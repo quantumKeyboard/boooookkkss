@@ -1,3 +1,6 @@
+import '../stats/stats_format.dart';
+import '../stats/stats_providers.dart';
+
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
@@ -140,6 +143,7 @@ class _Detail extends ConsumerWidget {
     final started = percent != null && percent > 0;
     final cloud = entry.presence != BookPresence.local;
     final vocabCount = ref.watch(bookVocabProvider(book.id)).value?.length ?? 0;
+    final remaining = ref.watch(bookRemainingProvider(book.id));
     final pct = ((percent ?? 0) * 100).clamp(0, 100).round();
 
     // The content decides the height (a long title takes two lines); the gradient reaches 28 dp below it, under
@@ -249,7 +253,9 @@ class _Detail extends ConsumerWidget {
           GradientProgressBar(value: (percent ?? 0).toDouble()),
           const SizedBox(height: 12),
           Text(
-            started
+            remaining != null
+                ? remainingCaption(remaining.time, remaining.sessions)
+                : started
                 ? '$pct % read · Reading time appears after your first sessions'
                 : 'Not started',
             style: BkText.bodySmall.copyWith(color: BkColors.textLo),

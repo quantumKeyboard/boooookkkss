@@ -1,6 +1,7 @@
 import 'package:boooookkkss/features/annotations/annotation_providers.dart';
 import 'package:boooookkkss/features/detail/book_detail_screen.dart';
 import 'package:boooookkkss/features/library/library_screen.dart';
+import 'package:boooookkkss/features/stats/stats_providers.dart';
 import 'package:boooookkkss/features/vault/vault_providers.dart';
 import 'package:boooookkkss/features/vault/vault_screen.dart';
 import 'package:boooookkkss/features/reader/reader_controller.dart';
@@ -63,6 +64,35 @@ void main() {
       ),
     );
   }
+
+  testWidgets('time remaining and the sessions it is based on', (tester) async {
+    await pump(
+      tester,
+      tall: true,
+      extra: [
+        bookRemainingProvider.overrideWith(
+          (ref, id) =>
+              (time: const Duration(hours: 3, minutes: 20), sessions: 4),
+        ),
+      ],
+    );
+    expect(
+      find.text('3 h 20 min remaining · based on 4 reading sessions'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Reading time appears'), findsNothing);
+  });
+
+  testWidgets('without an estimate the caption keeps the percentage', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      tall: true,
+      extra: [bookRemainingProvider.overrideWith((ref, id) => null)],
+    );
+    expect(find.textContaining('43 % read'), findsOneWidget);
+  });
 
   testWidgets('shows the book, its progress and the later-phase rows', (
     tester,
