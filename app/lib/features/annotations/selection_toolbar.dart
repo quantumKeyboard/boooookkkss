@@ -27,6 +27,7 @@ class SelectionToolbar extends ConsumerStatefulWidget {
     required this.theme,
     required this.repaint,
     required this.actions,
+    this.hidden = false,
   });
 
   final String bookId;
@@ -34,6 +35,9 @@ class SelectionToolbar extends ConsumerStatefulWidget {
   final ReaderTheme theme;
   final Listenable repaint;
   final ToolbarActions actions;
+
+  /// True while a dictionary popup is open for the selected word: the word's meaning is the only thing on screen then.
+  final bool hidden;
 
   @override
   ConsumerState<SelectionToolbar> createState() => _SelectionToolbarState();
@@ -68,7 +72,7 @@ class _SelectionToolbarState extends ConsumerState<SelectionToolbar> {
   @override
   Widget build(BuildContext context) {
     final sel = ref.watch(readerSelectionProvider(widget.bookId));
-    if (sel == null) return const SizedBox.shrink();
+    if (sel == null || widget.hidden) return const SizedBox.shrink();
     Annotation? existing;
     final id = sel.annotationId;
     if (id != null) {

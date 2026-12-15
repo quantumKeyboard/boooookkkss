@@ -129,12 +129,94 @@ final fixedLayoutBookIdsProvider = Provider.autoDispose<Set<String>>((ref) {
   };
 });
 
-/// The Notes list: [allAnnotationsProvider] through the chip and the search, grouped by book.
+/// The shelf, collection or tag the Notes section is narrowed to ([BookGroup.key]; null: no group).
+final notesGroupProvider = NotifierProvider<NotesGroupNotifier, String?>(
+  NotesGroupNotifier.new,
+);
+
+class NotesGroupNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  /// Choosing another group clears the book chosen under the last one.
+  void set(String? key) {
+    state = key;
+    ref.read(notesBookProvider.notifier).set(null);
+  }
+}
+
+/// The one book the Notes section is narrowed to (null: every book of the group, or of the library).
+final notesBookProvider = NotifierProvider<NotesBookNotifier, String?>(
+  NotesBookNotifier.new,
+);
+
+class NotesBookNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String? bookId) => state = bookId;
+}
+
+/// Ids of the books that have at least one highlight, note or bookmark.
+final _booksWithNotesProvider = Provider.autoDispose<Set<String>>((ref) {
+  return {
+    for (final a
+        in ref.watch(allAnnotationsProvider).value ?? const <Annotation>[])
+      a.bookId,
+  };
+});
+
+/// The shelves, collections and tags the first dropdown offers (those with a book that has notes).
+final notesGroupsProvider = Provider.autoDispose<List<BookGroup>>((ref) {
+  return buildBookGroups(
+    entries: ref.watch(libraryEntriesProvider).value ?? const [],
+    shelves: ref.watch(shelvesProvider),
+    collections: ref.watch(collectionsProvider).value ?? const [],
+    tags: ref.watch(tagsProvider).value ?? const [],
+    booksWithNotes: ref.watch(_booksWithNotesProvider),
+  );
+});
+
+/// The chosen group, or null when none is chosen (or it is gone).
+final notesSelectedGroupProvider = Provider.autoDispose<BookGroup?>((ref) {
+  final key = ref.watch(notesGroupProvider);
+  if (key == null) return null;
+  return ref.watch(notesGroupsProvider).where((g) => g.key == key).firstOrNull;
+});
+
+/// What the second dropdown lists: the chosen group's books, else every book that has notes.
+final notesBookChoicesProvider =
+    Provider.autoDispose<List<({String id, String title})>>((ref) {
+      final group = ref.watch(notesSelectedGroupProvider);
+      if (group != null) return group.books;
+      return booksWithNotesList(
+        ref.watch(libraryEntriesProvider).value ?? const [],
+        ref.watch(_booksWithNotesProvider),
+      );
+    });
+
+/// The book chosen in the second dropdown, or null when none is chosen (or it is not among the choices).
+final notesSelectedBookProvider = Provider.autoDispose<String?>((ref) {
+  final id = ref.watch(notesBookProvider);
+  if (id == null) return null;
+  return ref.watch(notesBookChoicesProvider).any((b) => b.id == id) ? id : null;
+});
+
+/// The books whose notes show: the chosen book, else the chosen group's books, else null (every book).
+final notesBookIdsProvider = Provider.autoDispose<Set<String>?>((ref) {
+  final book = ref.watch(notesSelectedBookProvider);
+  if (book != null) return {book};
+  final group = ref.watch(notesSelectedGroupProvider);
+  return group == null ? null : {for (final b in group.books) b.id};
+});
+
+/// The Notes list: [allAnnotationsProvider] through the book filter, the chip and the search, grouped by book.
 final visibleNotesProvider = Provider.autoDispose<List<NoteItem>>((ref) {
   return buildNoteItems(
     ref.watch(allAnnotationsProvider).value ?? const [],
     filter: ref.watch(notesFilterProvider),
     query: ref.watch(notesQueryProvider),
     titles: ref.watch(bookTitlesProvider),
+    bookIds: ref.watch(notesBookIdsProvider),
   );
 });

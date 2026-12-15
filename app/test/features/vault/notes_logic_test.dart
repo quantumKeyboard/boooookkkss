@@ -1,5 +1,7 @@
 import 'package:boooookkkss/features/annotations/annotations_sheet.dart'
     show AnnotationFilter;
+import 'package:boooookkkss/features/library/library_providers.dart'
+    show ShelfView;
 import 'package:boooookkkss/features/vault/notes_logic.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,6 +100,111 @@ void main() {
       ),
       '#Persuasion(1) p1',
     );
+  });
+
+  test('bookIds keeps only those books', () {
+    expect(
+      shape(buildNoteItems(all, titles: titles, bookIds: {'b2'})),
+      '#Emma(1) e2',
+    );
+    expect(
+      shape(buildNoteItems(all, titles: titles, bookIds: {'b1', 'b2'})),
+      '#Emma(1) e2 #Persuasion(3) p1 pb p2',
+    );
+    expect(buildNoteItems(all, titles: titles, bookIds: <String>{}), isEmpty);
+  });
+
+  group('book groups', () {
+    LibraryEntry entry(
+      String id,
+      String title, {
+      String? root,
+      String? shelf,
+      Set<String> tags = const {},
+      Set<String> collections = const {},
+    }) => LibraryEntry(
+      book: Book(
+        id: id,
+        partialHash: id,
+        format: BookFormat.epub,
+        addedAt: DateTime.utc(2026),
+        title: title,
+        shelfPath: shelf,
+      ),
+      presence: BookPresence.local,
+      rootId: root,
+      tagIds: tags,
+      collectionIds: collections,
+    );
+
+    ShelfView shelfView(String root, String path, String title) => ShelfView(
+      ShelfKey(rootId: root, shelfPath: path, rootName: 'Books'),
+      title,
+      1,
+    );
+
+    final entries = [
+      entry('b1', 'Persuasion', root: 'r', shelf: 'Fiction', tags: {'t1'}),
+      entry('b2', 'emma', root: 'r', shelf: 'Fiction', collections: {'c1'}),
+      entry('b3', 'Dune', root: 'r', shelf: 'SciFi', tags: {'t1'}),
+      entry('b4', 'No notes', root: 'r', shelf: 'Fiction', tags: {'t1'}),
+      entry('b5', 'Opened file'),
+    ];
+    final shelves = [
+      shelfView('r', 'SciFi', 'SciFi'),
+      shelfView('r', 'Fiction', 'Fiction'),
+      shelfView('r', 'Empty', 'Empty'),
+    ];
+    const collections = [
+      Collection(id: 'c1', name: 'Favourites'),
+      Collection(id: 'c2', name: 'Unused'),
+    ];
+    const tags = [Tag(id: 't1', name: 'classic'), Tag(id: 't2', name: 'zzz')];
+
+    String describe(List<BookGroup> gs) => gs
+        .map(
+          (g) =>
+              '${g.key}=${g.title}[${g.books.map((b) => b.title).join(',')}]',
+        )
+        .join(' ');
+
+    test('shelves, collections, tags; only books with notes; by title', () {
+      final groups = buildBookGroups(
+        entries: entries,
+        shelves: shelves,
+        collections: collections,
+        tags: tags,
+        booksWithNotes: {'b1', 'b2', 'b3', 'b5'},
+      );
+      expect(
+        describe(groups),
+        'shelf:r|Fiction=Fiction[emma,Persuasion] '
+        'shelf:r|SciFi=SciFi[Dune] '
+        'collection:c1=Favourites[emma] '
+        'tag:t1=classic[Dune,Persuasion]',
+      );
+    });
+
+    test('a group with no book that has notes is left out', () {
+      final groups = buildBookGroups(
+        entries: entries,
+        shelves: shelves,
+        collections: collections,
+        tags: tags,
+        booksWithNotes: {'b3'},
+      );
+      expect(
+        describe(groups),
+        'shelf:r|SciFi=SciFi[Dune] tag:t1=classic[Dune]',
+      );
+    });
+
+    test('books with notes, by title, including a book in no group', () {
+      expect(
+        booksWithNotesList(entries, {'b5', 'b1', 'b2'}).map((b) => b.title),
+        ['emma', 'Opened file', 'Persuasion'],
+      );
+    });
   });
 
   test('nothing in, nothing out', () {

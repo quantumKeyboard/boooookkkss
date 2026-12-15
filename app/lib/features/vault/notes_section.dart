@@ -26,6 +26,16 @@ class NotesSection extends ConsumerStatefulWidget {
   static Key chipKey(AnnotationFilter filter) =>
       Key('vault.notes.chip.${filter.name}');
 
+  /// The first dropdown (shelf, collection or tag) and the second (book).
+  static const groupKey = Key('vault.notes.group');
+  static const bookKey = Key('vault.notes.book');
+
+  /// A choice in the group dropdown (a [BookGroup.key]).
+  static Key groupItemKey(String key) => Key('vault.notes.group.$key');
+
+  /// A choice in the book dropdown.
+  static Key bookItemKey(String bookId) => Key('vault.notes.book.$bookId');
+
   /// The row of annotation [id].
   static Key rowKey(String id) => Key('vault.notes.row.$id');
 
@@ -144,6 +154,17 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
                   borderSide: BorderSide.none,
                 ),
               ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(gutter, BkSpacing.s12, gutter, 0),
+            child: _BookFilter(
+              groups: ref.watch(notesGroupsProvider),
+              group: ref.watch(notesSelectedGroupProvider),
+              books: ref.watch(notesBookChoicesProvider),
+              bookId: ref.watch(notesSelectedBookProvider),
+              onGroup: ref.read(notesGroupProvider.notifier).set,
+              onBook: ref.read(notesBookProvider.notifier).set,
             ),
           ),
           SizedBox(
@@ -300,4 +321,164 @@ class _EmptyNotes extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The two dropdowns above the chips: a shelf, collection or tag, then a book (of that group when one is chosen).
+/// Choosing nothing in both shows every book's notes.
+class _BookFilter extends StatelessWidget {
+  const _BookFilter({
+    required this.groups,
+    required this.group,
+    required this.books,
+    required this.bookId,
+    required this.onGroup,
+    required this.onBook,
+  });
+
+  final List<BookGroup> groups;
+  final BookGroup? group;
+  final List<({String id, String title})> books;
+  final String? bookId;
+  final ValueChanged<String?> onGroup;
+  final ValueChanged<String?> onBook;
+
+  static const _none = '';
+
+  @override
+  Widget build(BuildContext context) {
+    PopupMenuItem<String> heading(String text) => PopupMenuItem<String>(
+      enabled: false,
+      height: 32,
+      child: Text(
+        text,
+        style: BkText.sectionCaps.copyWith(color: BkColors.textLo),
+      ),
+    );
+    PopupMenuItem<String> choice(Key key, String value, String text, bool on) =>
+        PopupMenuItem<String>(
+          key: key,
+          value: value,
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: BkText.body.copyWith(
+              color: on ? BkColors.teal : BkColors.textHi,
+            ),
+          ),
+        );
+
+    final groupItems = <PopupMenuEntry<String>>[
+      choice(
+        NotesSection.groupItemKey('all'),
+        _none,
+        'All shelves, collections and tags',
+        group == null,
+      ),
+      for (final (kind, label) in const [
+        (BookGroupKind.shelf, 'Shelves'),
+        (BookGroupKind.collection, 'Collections'),
+        (BookGroupKind.tag, 'Tags'),
+      ])
+        if (groups.any((g) => g.kind == kind)) ...[
+          const PopupMenuDivider(),
+          heading(label),
+          for (final g in groups.where((g) => g.kind == kind))
+            choice(
+              NotesSection.groupItemKey(g.key),
+              g.key,
+              g.title,
+              g.key == group?.key,
+            ),
+        ],
+    ];
+    final bookItems = <PopupMenuEntry<String>>[
+      choice(
+        NotesSection.bookItemKey('all'),
+        _none,
+        group == null ? 'All books' : 'All books in ${group!.title}',
+        bookId == null,
+      ),
+      for (final b in books)
+        choice(NotesSection.bookItemKey(b.id), b.id, b.title, b.id == bookId),
+    ];
+    final bookTitle = bookId == null
+        ? null
+        : books.where((b) => b.id == bookId).firstOrNull?.title;
+    return Row(
+      children: [
+        Expanded(
+          flex: 6,
+          child: _Dropdown(
+            key: NotesSection.groupKey,
+            label: group?.title ?? 'Shelf, collection, tag',
+            active: group != null,
+            items: groupItems,
+            onSelected: (v) => onGroup(v.isEmpty ? null : v),
+          ),
+        ),
+        const SizedBox(width: BkSpacing.s8),
+        Expanded(
+          flex: 5,
+          child: _Dropdown(
+            key: NotesSection.bookKey,
+            label: bookTitle ?? 'All books',
+            active: bookTitle != null,
+            items: bookItems,
+            onSelected: (v) => onBook(v.isEmpty ? null : v),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A field that opens a menu on tap: the current choice and a chevron.
+class _Dropdown extends StatelessWidget {
+  const _Dropdown({
+    super.key,
+    required this.label,
+    required this.active,
+    required this.items,
+    required this.onSelected,
+  });
+
+  final String label;
+  final bool active;
+  final List<PopupMenuEntry<String>> items;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<String>(
+      tooltip: label,
+      color: BkColors.surface2,
+      constraints: const BoxConstraints(maxWidth: 360, maxHeight: 420),
+      onSelected: onSelected,
+      itemBuilder: (context) => items,
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: BkSpacing.s12),
+        decoration: BoxDecoration(
+          color: BkColors.surface2,
+          borderRadius: BorderRadius.circular(BkRadii.button),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: BkText.body.copyWith(
+                  color: active ? BkColors.textHi : BkColors.textLo,
+                ),
+              ),
+            ),
+            const Icon(Icons.arrow_drop_down, size: 22, color: BkColors.textLo),
+          ],
+        ),
+      ),
+    );
+  }
 }

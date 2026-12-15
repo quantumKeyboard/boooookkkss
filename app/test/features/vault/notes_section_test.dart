@@ -1,5 +1,7 @@
 import 'package:boooookkkss/features/annotations/annotations_sheet.dart'
     show AnnotationFilter;
+import 'package:boooookkkss/features/library/library_providers.dart'
+    show ShelfView, collectionsProvider, libraryEntriesProvider, tagsProvider;
 import 'package:boooookkkss/features/reader/reader_controller.dart';
 import 'package:boooookkkss/features/reader/reader_screen.dart';
 import 'package:boooookkkss/features/vault/notes_section.dart';
@@ -238,6 +240,197 @@ void main() {
       maxIteration: 400,
     );
     expect(find.byKey(NotesSection.rowKey('n1999')), findsOneWidget);
+  });
+
+  group('book filter', () {
+    final entries = [
+      entry('b1', 'Persuasion', shelf: 'Fiction', tagIds: {'t1'}),
+      entry('b2', 'Emma', shelf: 'Fiction', collectionIds: {'c1'}),
+      entry('b3', 'Dune', shelf: 'SciFi', tagIds: {'t1'}),
+    ];
+    final notes = [
+      ann('p1', 'b1', quote: 'persuasion line', minute: 3),
+      ann('e1', 'b2', quote: 'emma line', minute: 2),
+      ann('d1', 'b3', quote: 'dune line', minute: 1),
+    ];
+    ShelfView shelf(String path) => ShelfView(
+      ShelfKey(rootId: 'r', shelfPath: path, rootName: 'Books'),
+      path,
+      1,
+    );
+
+    Future<void> pumpFilter(WidgetTester tester) async {
+      await pumpLibrary(
+        tester,
+        size: const Size(412, 915),
+        overrides: libraryOverrides(
+          entriesStream: false,
+          shelves: [shelf('Fiction'), shelf('SciFi')],
+          extra: [
+            libraryEntriesProvider.overrideWith((ref) => Stream.value(entries)),
+            collectionsProvider.overrideWith(
+              (ref) => Stream.value(const [
+                Collection(id: 'c1', name: 'Favourites'),
+              ]),
+            ),
+            tagsProvider.overrideWith(
+              (ref) => Stream.value(const [Tag(id: 't1', name: 'classic')]),
+            ),
+            allAnnotationsProvider.overrideWith((ref) => Stream.value(notes)),
+            allVocabProvider.overrideWith((ref) => Stream.value(const [])),
+          ],
+        ),
+        location: '/vault',
+      );
+      await tester.tap(find.byKey(VaultScreen.tabKey(VaultSection.notes)));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> choose(WidgetTester tester, Key dropdown, Key item) async {
+      await tester.tap(find.byKey(dropdown));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(item));
+      await tester.pumpAndSettle();
+    }
+
+    Set<String> shownBooks(WidgetTester tester) => {
+      for (final b in ['b1', 'b2', 'b3'])
+        if (find.byKey(NotesSection.headerKey(b)).evaluate().isNotEmpty) b,
+    };
+
+    testWidgets('both dropdowns are there and every book shows at first', (
+      tester,
+    ) async {
+      await pumpFilter(tester);
+      expect(find.byKey(NotesSection.groupKey), findsOneWidget);
+      expect(find.byKey(NotesSection.bookKey), findsOneWidget);
+      expect(find.text('Shelf, collection, tag'), findsOneWidget);
+      expect(shownBooks(tester), {'b1', 'b2', 'b3'});
+    });
+
+    testWidgets('the group menu lists shelves, collections and tags', (
+      tester,
+    ) async {
+      await pumpFilter(tester);
+      await tester.tap(find.byKey(NotesSection.groupKey));
+      await tester.pumpAndSettle();
+      for (final k in [
+        'shelf:r|Fiction',
+        'shelf:r|SciFi',
+        'collection:c1',
+        'tag:t1',
+      ]) {
+        expect(
+          find.byKey(NotesSection.groupItemKey(k)),
+          findsOneWidget,
+          reason: k,
+        );
+      }
+      expect(find.text('Shelves'), findsOneWidget);
+      expect(find.text('Collections'), findsOneWidget);
+      expect(find.text('Tags'), findsOneWidget);
+    });
+
+    testWidgets('a shelf narrows the notes and the book list to its books', (
+      tester,
+    ) async {
+      await pumpFilter(tester);
+      await choose(
+        tester,
+        NotesSection.groupKey,
+        NotesSection.groupItemKey('shelf:r|Fiction'),
+      );
+      expect(shownBooks(tester), {'b1', 'b2'});
+      await tester.tap(find.byKey(NotesSection.bookKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(NotesSection.bookItemKey('b1')), findsOneWidget);
+      expect(find.byKey(NotesSection.bookItemKey('b2')), findsOneWidget);
+      expect(find.byKey(NotesSection.bookItemKey('b3')), findsNothing);
+      expect(find.text('All books in Fiction'), findsOneWidget);
+    });
+
+    testWidgets('a book shows only its own notes', (tester) async {
+      await pumpFilter(tester);
+      await choose(
+        tester,
+        NotesSection.groupKey,
+        NotesSection.groupItemKey('tag:t1'),
+      );
+      expect(shownBooks(tester), {'b1', 'b3'});
+      await choose(
+        tester,
+        NotesSection.bookKey,
+        NotesSection.bookItemKey('b3'),
+      );
+      expect(shownBooks(tester), {'b3'});
+      expect(find.byKey(NotesSection.rowKey('d1')), findsOneWidget);
+      expect(find.byKey(NotesSection.rowKey('p1')), findsNothing);
+    });
+
+    testWidgets('a book can be chosen without a group', (tester) async {
+      await pumpFilter(tester);
+      await choose(
+        tester,
+        NotesSection.bookKey,
+        NotesSection.bookItemKey('b2'),
+      );
+      expect(shownBooks(tester), {'b2'});
+    });
+
+    testWidgets('a collection works, and another group clears the book', (
+      tester,
+    ) async {
+      await pumpFilter(tester);
+      await choose(
+        tester,
+        NotesSection.bookKey,
+        NotesSection.bookItemKey('b1'),
+      );
+      await choose(
+        tester,
+        NotesSection.groupKey,
+        NotesSection.groupItemKey('collection:c1'),
+      );
+      expect(shownBooks(tester), {'b2'});
+      await choose(
+        tester,
+        NotesSection.groupKey,
+        NotesSection.groupItemKey('all'),
+      );
+      expect(shownBooks(tester), {'b1', 'b2', 'b3'});
+    });
+
+    testWidgets('the filter combines with the chips and the search', (
+      tester,
+    ) async {
+      await pumpFilter(tester);
+      await choose(
+        tester,
+        NotesSection.groupKey,
+        NotesSection.groupItemKey('shelf:r|Fiction'),
+      );
+      await tester.enterText(find.byKey(NotesSection.searchKey), 'emma');
+      await tester.pumpAndSettle();
+      expect(shownBooks(tester), {'b2'});
+    });
+
+    testWidgets('golden: the group menu open, phone', (tester) async {
+      await pumpFilter(tester);
+      await tester.tap(find.byKey(NotesSection.groupKey));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(BoooookkkssApp),
+        matchesGoldenFile('goldens/notes_group_menu_phone.png'),
+      );
+    });
+
+    testWidgets('the dropdowns sit above the chips', (tester) async {
+      await pumpFilter(tester);
+      expect(
+        y(tester, NotesSection.groupKey),
+        lessThan(y(tester, NotesSection.chipKey(AnnotationFilter.all))),
+      );
+    });
   });
 
   group('goldens', () {

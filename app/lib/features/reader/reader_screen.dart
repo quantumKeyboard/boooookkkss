@@ -158,6 +158,8 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
 
   /// Opens the dictionary for the one word in [sel] (a double-click or the toolbar's Look up): a popover next to the
   /// word on desktop, the reader sheet on a phone. The selection goes when the popup closes.
+  var _lookupOpen = false;
+
   Future<void> _lookup(ReaderSelection sel) async {
     final word = _pages.singleWord(sel.start, sel.end);
     if (word == null || !mounted) return;
@@ -176,24 +178,30 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
     final saver = repo == null
         ? null
         : VocabSaver(repo: repo, doc: widget.state.doc);
-    await showLookup(
-      context,
-      word: word,
-      theme: theme,
-      popover: desktop,
-      anchor: anchor,
-      saveBar: saver == null
-          ? null
-          : (context, controller) => LookupSaveBar(
-              controller: controller,
-              theme: theme,
-              saver: saver,
-              bookId: widget.bookId,
-              word: word,
-              start: sel.start,
-              end: sel.end,
-            ),
-    );
+    // The word stays selected, but its toolbar (colours, Note, Copy) is out of the way while the meaning is open.
+    setState(() => _lookupOpen = true);
+    try {
+      await showLookup(
+        context,
+        word: word,
+        theme: theme,
+        popover: desktop,
+        anchor: anchor,
+        saveBar: saver == null
+            ? null
+            : (context, controller) => LookupSaveBar(
+                controller: controller,
+                theme: theme,
+                saver: saver,
+                bookId: widget.bookId,
+                word: word,
+                start: sel.start,
+                end: sel.end,
+              ),
+      );
+    } finally {
+      if (mounted) setState(() => _lookupOpen = false);
+    }
     if (mounted) _clearSelection();
   }
 
@@ -603,6 +611,7 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
                 theme: theme,
                 repaint: _pagesMoved,
                 actions: _toolbarActions,
+                hidden: _lookupOpen,
               ),
             ),
           ),

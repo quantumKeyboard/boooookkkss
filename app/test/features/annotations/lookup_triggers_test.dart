@@ -113,6 +113,9 @@ void main() {
       expect(dict.asked, ['world']);
       // The word stays selected while the popup is open.
       expect((_sel(h)!.start.offset, _sel(h)!.end.offset), (6, 11));
+      // Only the meaning is on screen: no colours / Note / Copy menu beside it.
+      expect(find.byKey(const Key('selection.toolbar')), findsNothing);
+      expect(find.byKey(const Key('toolbar.lookup')), findsNothing);
     });
 
     testWidgets('closing the popup clears the selection', (tester) async {
