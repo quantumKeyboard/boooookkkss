@@ -3,7 +3,7 @@ id: 726
 title: "Delete reading sessions"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [polish, stats]
 milestone: M7b
 blocked_by: [725]

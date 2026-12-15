@@ -110,6 +110,18 @@ void main() {
       expect(await db.sessions.watchAll().first, isEmpty);
     });
 
+    test(
+      'a tombstone survives a later, larger save of the same id (T726)',
+      () async {
+        await db.sessions.save(s('a', book: b1, active: 600));
+        await db.sessions.save(s('a', book: b1, active: 600, deleted: true));
+        // Another device's checkpoint of the same session arrives later and is bigger.
+        await db.sessions.save(s('a', book: b1, active: 900, end: 9000));
+        expect(await db.sessions.watchAll().first, isEmpty);
+        expect(await db.sessions.watchBook(b1).first, isEmpty);
+      },
+    );
+
     test('rows carry the device id they were saved with', () async {
       await db.sessions.save(s('a', book: b1));
       expect((await db.sessions.watchAll().first).single.deviceId, 'd1');

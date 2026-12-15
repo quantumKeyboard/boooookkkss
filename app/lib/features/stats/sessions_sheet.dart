@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../annotations/annotations_sheet.dart' show chromeSheetTheme;
+import '../common/undo_banner.dart';
+import '../reader/reader_providers.dart' show appDatabaseProvider;
 import '../reader/toc_sheet.dart' show showReaderSheet;
+import 'session_delete.dart';
 import 'stats_format.dart';
 import 'stats_providers.dart';
 
@@ -17,6 +22,25 @@ Future<void> showBookSessions(BuildContext context, String bookId) =>
         builder: (context, ref, _) => SessionsSheet(
           theme: chromeSheetTheme,
           sessions: ref.watch(bookSessionsProvider(bookId)).value ?? const [],
+          onDelete: (s) => deleteSessionWithUndo(
+            context,
+            ref,
+            s,
+            ref.read(appDatabaseProvider).requireValue.sessions,
+            snack: false,
+          ),
+          onDeleteAll: () => unawaited(
+            deleteAllSessions(
+              context,
+              ref,
+              ref.read(appDatabaseProvider).requireValue.sessions,
+              bookId,
+            ),
+          ),
+          undoBanner: const UndoBanner(
+            text: BkColors.textHi,
+            dim: BkColors.textLo,
+          ),
         ),
       ),
     );
@@ -45,10 +69,26 @@ String? sessionPages(int charsRead) {
 
 /// The sessions of one book, newest first, with the total on top.
 class SessionsSheet extends StatelessWidget {
-  const SessionsSheet({super.key, required this.theme, required this.sessions});
+  const SessionsSheet({
+    super.key,
+    required this.theme,
+    required this.sessions,
+    this.onDelete,
+    this.onDeleteAll,
+    this.undoBanner,
+  });
 
   final ReaderTheme theme;
   final List<ReadingSession> sessions;
+
+  /// A trash button on every row (T726); the host deletes with an undo window.
+  final ValueChanged<ReadingSession>? onDelete;
+
+  /// "Delete all sessions of this book" under the list; the host asks first.
+  final VoidCallback? onDeleteAll;
+
+  /// An `UndoBanner` for the last delete.
+  final Widget? undoBanner;
 
   @override
   Widget build(BuildContext context) {
@@ -128,12 +168,60 @@ class SessionsSheet extends StatelessWidget {
                                 color: theme.dim,
                               ),
                             ),
+                            if (onDelete != null)
+                              Semantics(
+                                button: true,
+                                label: 'Delete session',
+                                child: GestureDetector(
+                                  key: Key('sessions.delete.${s.id}'),
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => onDelete!(s),
+                                  child: SizedBox(
+                                    width: 44,
+                                    height: 32,
+                                    child: Icon(
+                                      Icons.delete_outline,
+                                      size: 20,
+                                      color: theme.dim,
+                                    ),
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       );
                     },
                   ),
           ),
+          if (undoBanner case final banner?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                BkSpacing.s24,
+                BkSpacing.s8,
+                BkSpacing.s24,
+                0,
+              ),
+              child: banner,
+            ),
+          if (onDeleteAll != null && sessions.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: GestureDetector(
+                key: const Key('sessions.deleteAll'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onDeleteAll,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: BkSpacing.s24,
+                    vertical: BkSpacing.s12,
+                  ),
+                  child: Text(
+                    'Delete all sessions of this book',
+                    style: BkText.label.copyWith(color: theme.dim),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

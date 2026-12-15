@@ -1,6 +1,7 @@
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../common/pending_deletes.dart';
 import '../library/library_providers.dart' show libraryEntriesProvider;
 import '../reader/reader_providers.dart';
 import 'chapter_lengths_scanner.dart';
@@ -9,14 +10,30 @@ import 'session_recorder.dart' show clockProvider;
 /// Every live reading session of every device, newest first.
 final sessionsProvider = StreamProvider<List<ReadingSession>>((ref) async* {
   final db = await ref.watch(appDatabaseProvider.future);
-  yield* db.sessions.watchAll();
+  final hidden = ref.watch(pendingDeletesProvider); // deleted, still undoable
+  yield* db.sessions.watchAll().map(
+    (l) => [
+      for (final s in l)
+        if (!hidden.contains(s.id)) s,
+    ],
+  );
 });
 
 /// The live sessions of one book, newest first.
 final bookSessionsProvider =
     StreamProvider.family<List<ReadingSession>, String>((ref, bookId) async* {
       final db = await ref.watch(appDatabaseProvider.future);
-      yield* db.sessions.watchBook(bookId);
+      final hidden = ref.watch(
+        pendingDeletesProvider,
+      ); // deleted, still undoable
+      yield* db.sessions
+          .watchBook(bookId)
+          .map(
+            (l) => [
+              for (final s in l)
+                if (!hidden.contains(s.id)) s,
+            ],
+          );
     });
 
 /// The reading speed to use for [bookId] (its own sessions, else everyone's); null without enough reading.

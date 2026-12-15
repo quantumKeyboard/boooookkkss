@@ -151,7 +151,7 @@ Every `SessionsRepo.save` with `emitOp` goes through `OpSink`. `deviceId` comes 
 
 ## Rules
 - No FFI or file IO on the UI isolate. Time always comes from `clockProvider` in app code; the tracker never reads the clock.
-- No page numbers anywhere in stored stats. Sessions are append-only in spirit: no UI edits them in Phase 7.
+- No page numbers anywhere in stored stats. Sessions are append-only in spirit: no UI edits them in Phase 7 (added after M7, owner-approved: the only change is that the owner can *delete* a session, one or all of a book's, with a 5 s undo window; it is written as `deleted: true`, which wins every merge, so a delete cannot be undone after the window).
 - Numbers always `statNumber` (Oswald). Teal heatmap levels per VISUAL_SPEC §5.8.
 
 ## Tests
