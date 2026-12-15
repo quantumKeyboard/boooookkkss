@@ -55,6 +55,15 @@ abstract interface class TileCache {
 - `.txt` books are refused (ADR 0011).
 - No FFI or file IO on the UI isolate; no raw colours or fonts (use design_system).
 
+## Additions after M7 (owner-approved, additive)
+- **Jump trail (T718).** `ReaderController.goTo` remembers the position it leaves when the jump is long (another chapter
+  or page, or more than 3,000 characters); `goBack()` returns to it, `canGoBack` says whether it can, and
+  `ReaderState.trailDepth` (up to 20) drives the "Back to where you were" chip. Anchors are layout-independent, so
+  a relayout keeps the trail.
+- **Mouse (T717).** Right click = next page, Shift+right click or the Back button = previous page; a left click
+  toggles the chrome in the middle third only (the side thirds still turn pages for touch and stylus). The rules are
+  the pure functions in `reader/reader_tap.dart`.
+
 ## Tests
 Widget tests with a fake `BookDocument`; unit tests for `PageGeometry` and `TileCache`; the cropped-heights test
 (sum of cropped page heights of P&P chapter 11 = its content height, ADR 0009); `integration_test` on Windows and the

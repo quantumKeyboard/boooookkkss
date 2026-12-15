@@ -69,6 +69,7 @@ final class ReaderState {
     this.layout,
     this.chromeVisible = false,
     this.highlightedHit,
+    this.trailDepth = 0,
   });
 
   final Book book;
@@ -84,6 +85,9 @@ final class ReaderState {
   final bool chromeVisible;
   final SearchHit? highlightedHit;
 
+  /// How many places the reader can jump back to (T718): the positions left by jumps (contents, search, go-to, notes).
+  final int trailDepth;
+
   DocInfo get info => doc.info;
 
   ReaderState copyWith({
@@ -94,6 +98,7 @@ final class ReaderState {
     bool? chromeVisible,
     SearchHit? highlightedHit,
     bool clearHit = false,
+    int? trailDepth,
   }) => ReaderState(
     book: book,
     doc: doc,
@@ -103,6 +108,7 @@ final class ReaderState {
     layout: layout ?? this.layout,
     chromeVisible: chromeVisible ?? this.chromeVisible,
     highlightedHit: clearHit ? null : (highlightedHit ?? this.highlightedHit),
+    trailDepth: trailDepth ?? this.trailDepth,
   );
 }
 
@@ -265,10 +271,42 @@ class ReaderController extends AsyncNotifier<ReaderState> {
     );
   }
 
-  /// Puts [anchor] at the top of the screen.
+  /// The positions jumps left behind, newest last (T718). Anchors are layout-independent, so a relayout keeps them.
+  final List<Anchor> _trail = [];
+
+  /// A jump closer than this (same chapter) is a hop, not worth a way back: about two standard pages.
+  static const trailMinChars = 3000;
+
+  /// The most positions remembered.
+  static const trailLimit = 20;
+
+  /// Whether [goBack] has somewhere to go.
+  bool get canGoBack => _trail.isNotEmpty;
+
+  /// Puts [anchor] at the top of the screen and remembers where the reader was when the jump is a long one (another
+  /// chapter or page, or more than [trailMinChars] characters away).
   void goTo(Anchor anchor, {SearchHit? highlight}) {
     final s = _current;
     if (s == null) return;
+    final from = s.position;
+    if (from != anchor &&
+        (from.chapter != anchor.chapter ||
+            (from.offset - anchor.offset).abs() > trailMinChars) &&
+        (_trail.isEmpty || _trail.last != from)) {
+      _trail.add(from);
+      if (_trail.length > trailLimit) _trail.removeAt(0);
+    }
+    _jump(s, anchor, highlight: highlight);
+  }
+
+  /// Returns to where the last jump came from.
+  void goBack() {
+    final s = _current;
+    if (s == null || _trail.isEmpty) return;
+    _jump(s, _trail.removeLast());
+  }
+
+  void _jump(ReaderState s, Anchor anchor, {SearchHit? highlight}) {
     _position = anchor;
     state = AsyncData(
       s.copyWith(
@@ -276,6 +314,7 @@ class ReaderController extends AsyncNotifier<ReaderState> {
         jump: (anchor: anchor, seq: ++_seq),
         highlightedHit: highlight,
         clearHit: highlight == null,
+        trailDepth: _trail.length,
       ),
     );
   }
