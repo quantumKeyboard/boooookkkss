@@ -1640,3 +1640,21 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   when the set changes (underline repaint churn).
 - Next session should know: `AnnotationsRepo.watchAll` is still T617. The app's `schemaVersion` assertions elsewhere
   (database_test) now expect 3.
+
+## 2026-12-15 · T606 App wiring: dictionary providers, Windows bundling, the real database
+- Did: `app/lib/features/dictionary/dictionary_providers.dart`: `dictionaryStoreProvider` (app support `wordnet/` +
+  the Windows bundled path `<exe dir>/data/wordnet/`), `dictionaryStatusProvider` (subscribes before reading the status,
+  so no change is lost), `dictionaryProvider` (null until a database is ready; reopens only when the ready path changes;
+  progress events do not touch it), `dictionaryInstallProvider`. `app/windows/CMakeLists.txt` installs the git-ignored
+  `app/windows/wordnet/wordnet-3.0.db` and WordNet's licence into `data/wordnet/`, with a warning when the database is
+  absent. `dictionary` added to the app's dependencies. Build command documented in dictionary.md.
+- Verified: 8 provider tests (fake store); `integration_test/dictionary_bundle_test.dart` on Windows against the REAL
+  database in the REAL bundle (status Ready/bundled, running → verb *run*, mice → mouse, lemmas(ran) ∋ run); `verify.sh
+  --changed` OK (app 195 tests); `flutter build windows` OK, the Release bundle holds `data/wordnet/wordnet-3.0.db` and
+  `WORDNET-LICENSE`.
+- Decisions: `Ref`-free helper `_watchStatus` shared by the status and ready-path providers.
+- Not yet: F-VOC-01 stays `passes: false`: step 1 is verified on Windows, step 2 (Android download + checksum) needs the
+  emulator run in T621 and the real URL (OWNER_TODO).
+- Next session should know: reading a StreamProvider's `.future` with no listener never completes (Riverpod pauses it):
+  tests must `container.listen` first (the app always watches). `app/windows/wordnet/wordnet-3.0.db` is a local copy
+  of `build/wordnet/wordnet-3.0.db` (git-ignored).
