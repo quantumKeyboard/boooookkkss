@@ -2100,3 +2100,10 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Decisions: the caption uses the *saved* progress (1 s debounce) so it can lag a second behind the page; the hover state updates from the reader's existing pointer `Listener`, so no overlay blocks taps on the top band. If the mouse leaves the window while over the band the header stays until it moves again.
 - Next session should know: none.
 - Fix on the way: the caption's providers (`bookProgressProvider`, `bookRemainingProvider`) are drift streams; watching them in the reader made `notes_test` hang at teardown (a stream's zero-timer never fires in a widget test's fake clock). They are behind `readerCaptionEnabledProvider` (true in the app; the harness's `pump(captions: false)` default turns it off, `captions: true` in the header tests).
+
+## 2026-12-16 01:37 · T721 Keyboard additions and shortcuts list
+- Did: new keys in the reader: **Home / End** (`goToPercent(0/1)`, so they feed the jump trail), **+ / -** (also `=` and the numpad keys; step the text size along `readerSizeSteps`, reflowable books only), **Ctrl+T** (contents). `reader/reader_shortcuts.dart` is the list (14 entries incl. the mouse ones); Settings gets a **Reading** group (`ReadingSettingsGroup`, a `surface` card listing them).
+- Verified: `reader_shortcuts_test.dart` (End/Home, +/- steps, Ctrl+T opens the TocSheet, the Settings list shows every entry); `verify.sh --changed` OK.
+- Decisions: `+` is matched as `add`, `equal` (the unshifted key on most layouts) or numpad add; two presses in the same frame count once (the second reads the pre-relayout size), a held key repeats a frame apart so it steps normally. The list is a hand-kept const next to the test that presses the keys.
+- Next session should know: none.
+- Goldens: `settings_phone.png` and `settings_desktop.png` regenerated for the new Reading group (viewed).

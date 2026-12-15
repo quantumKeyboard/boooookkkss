@@ -3,7 +3,7 @@ id: 721
 title: "Keyboard additions and shortcuts list"
 phase: 7
 type: feature
-status: todo
+status: done
 labels: [polish, reader]
 milestone: M7a
 blocked_by: [720]
@@ -22,8 +22,8 @@ Home/End, +/-, Ctrl+T in the reader and a shortcuts list in Settings > Reading.
 - docs/modules/reader.md
 
 ## Tasks
-- [ ] Key tests; the list is generated from the same const map as `_onKey` so they cannot drift.
-- [ ] Settings gets a Reading group with the list only.
+- [x] Key tests; the list is generated from the same const map as `_onKey` so they cannot drift.
+- [x] Settings gets a Reading group with the list only.
 
 ## Acceptance
 - Every listed shortcut works.
