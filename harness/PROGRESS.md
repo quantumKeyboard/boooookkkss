@@ -1675,3 +1675,18 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Next session should know: goldens render with Ahem blocks like the others, and flutter_test draws shadows as a solid
   halo (not the real look). T608 calls `showLookup(context, word:, theme:, popover: formFactor == desktop, anchor:)`;
   T609 passes `saveBar`.
+
+## 2026-12-15 · T608 Lookup triggers: double-click and the toolbar's Look up
+- Did: `DoubleClickDetector` (two primary-button mouse presses within 500 ms and 4 dp, from raw pointer events in
+  `SelectionGestures`; no `DoubleTapGestureRecognizer`, so nothing is delayed). The lookup opens when the second press is
+  released without having become a drag, and is scheduled as a microtask so the reader's own tap handler (which clears a
+  selection) has run first. `PageRegistry.singleWord` (word characters only, no gaps, at most 40 letters, read from the
+  pages on screen) drives the toolbar's **Look up**, placed after Copy and before Delete. `ReaderBody._lookup` calls
+  `showLookup` (popover next to the word on desktop by `formFactorFor`, reader sheet on a phone) and clears the
+  selection when the popup closes. `ToolbarActions` gained `lookup`.
+- Verified: 6 detector unit tests, 13 widget tests (desktop popover, phone sheet, paged mode, click-then-drag, too far,
+  too slow, touch double-tap ignored, a single click toggles the chrome on the next frame, Look up shown for one word
+  and for exactly 40 letters, hidden for two words and for 41 letters); `verify.sh --changed` OK.
+- Decisions: the double-click window is 500 ms (Windows' default; Flutter has no platform API for it). Pointer events in
+  tests carry their own clock: `createGesture().down(at, timeStamp: …)`.
+- Next session should know: T609 passes `saveBar` into `showLookup` from `_lookup`, with the sentence from the doc text.
