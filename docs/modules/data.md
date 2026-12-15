@@ -133,6 +133,11 @@ sessions are tombstoned too. A tombstoned book stays out of every list and the i
 `LibraryRepo.upsertIndexed` returns the existing row unchanged and `touchFile` leaves `deleted` alone. Only
 `BooksRepo.ensureOpened` (the owner opening the file again) clears the tombstone.
 
+## History after a removal (addendum, owner-approved after M7, ticket T730)
+Two additive streams so that removing a book from the library never rewrites history: `ProgressRepo.watchAllPercents()`
+(the percent of every progress row, removed books included, feeds "Books finished") and `BooksRepo.watchTitles()`
+(book id → title for every book that has one, removed books included, names the books on the Stats page).
+
 ## Tests
 In-memory drift: each repo's behaviour and its streams; `ensureOpened` is idempotent by hash; schema verification
 (`drift_dev schema dump` + generated `schema_v1` test) so later migrations are checked.

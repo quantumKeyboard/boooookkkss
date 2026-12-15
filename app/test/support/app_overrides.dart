@@ -35,6 +35,8 @@ List<Override> appTestOverrides({
   bookVocabProvider.overrideWith((ref, bookId) => Stream.value(bookVocab)),
   // No sessions and no chapter lengths: the stats providers stay off the database.
   sessionsProvider.overrideWith((ref) => Stream.value(const [])),
+  progressPercentsProvider.overrideWith((ref) => Stream.value(const [])),
+  allBookTitlesProvider.overrideWith((ref) => Stream.value(const {})),
   chapterLengthsProvider.overrideWith((ref, id) => Stream.value(null)),
   if (stubLibrary) ...[
     // The sidebar and the Library read these; keep them off the database.

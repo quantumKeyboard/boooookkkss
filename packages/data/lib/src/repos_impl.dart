@@ -171,6 +171,17 @@ final class DriftBooksRepo implements BooksRepo {
   }
 
   @override
+  Stream<Map<String, String>> watchTitles() => _db
+      .select(_db.books)
+      .watch()
+      .map(
+        (rows) => {
+          for (final r in rows)
+            if (r.title != null) r.id: r.title!,
+        },
+      );
+
+  @override
   Stream<List<Book>> watchRecent({int limit = 12}) {
     final q = _db.select(_db.books)
       ..where((b) => b.lastOpenedAt.isNotNull() & b.deleted.equals(false))
@@ -206,6 +217,12 @@ final class DriftProgressRepo implements ProgressRepo {
       _byBook(bookId)
           .watchSingleOrNull()
           .map((r) => r == null ? null : _progress(r));
+
+  @override
+  Stream<List<double>> watchAllPercents() => _db
+      .select(_db.progress)
+      .watch()
+      .map((rows) => [for (final r in rows) r.percent]);
 
   @override
   Future<void> save(BookProgress progress) async {

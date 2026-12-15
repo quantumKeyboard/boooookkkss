@@ -28,6 +28,8 @@ class StatsScreen extends ConsumerWidget {
     final bottom = MediaQuery.paddingOf(context).bottom;
     final pph = stats.pagesPerHour;
     final titles = <String, String>{
+      // Removed books keep their name in the history (T730).
+      ...?ref.watch(allBookTitlesProvider).value,
       for (final e
           in ref.watch(libraryEntriesProvider).value ?? const <LibraryEntry>[])
         e.book.id: e.book.title ?? 'Untitled',

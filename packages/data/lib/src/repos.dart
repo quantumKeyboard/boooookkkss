@@ -26,6 +26,10 @@ abstract interface class BooksRepo {
 
   /// Opened books, most recently opened first.
   Stream<List<Book>> watchRecent({int limit = 12});
+
+  /// Book id → title for every book that has one, removed (tombstoned) books included, so history such as the Stats
+  /// page can still name a book the owner removed from the library (T730).
+  Stream<Map<String, String>> watchTitles();
 }
 
 /// One reading position per book.
@@ -33,6 +37,10 @@ abstract interface class ProgressRepo {
   Future<BookProgress?> get(String bookId);
   Stream<BookProgress?> watch(String bookId);
   Future<void> save(BookProgress progress);
+
+  /// The percent read of every book that has a progress row, removed books included, so "Books finished" does not
+  /// shrink when a finished book leaves the library (T730).
+  Stream<List<double>> watchAllPercents();
 }
 
 /// Key → string settings (JSON where structured).

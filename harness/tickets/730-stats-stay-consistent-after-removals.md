@@ -3,7 +3,7 @@ id: 730
 title: "Stats stay consistent after removals"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [polish, stats]
 milestone: M7b
 blocked_by: [729]

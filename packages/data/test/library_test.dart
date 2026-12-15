@@ -359,6 +359,21 @@ void main() {
       expect(await db.chapterLengths.get(id), isNull);
     });
 
+    test('history survives: percents and titles still include it', () async {
+      final id = await seed();
+      await db.progress.save(
+        BookProgress(
+          anchor: Anchor(bookId: id, chapter: 2, offset: 0),
+          percent: 1,
+          updatedAt: DateTime.utc(2026, 2),
+        ),
+      );
+      await db.books.remove(id);
+      expect(await db.library.watchEntries().first, isEmpty);
+      expect(await db.progress.watchAllPercents().first, [1.0]);
+      expect(await db.books.watchTitles().first, {id: 'Emma'});
+    });
+
     test('removing an unknown id is a no-op', () async {
       await db.books.remove('nope');
     });
