@@ -125,3 +125,5 @@ Items only the owner can do. Each phase chat adds to this list when it closes; t
 - Decided on your behalf at kickoff (you said to run the phase through): the numbers in `docs/modules/stats.md` "Definitions" (idle 120 s, a 30 min silence ends a session, sessions under 5 s dropped, a standard page is 1,500 chars, streak day = 5 min, finished = 98 %, heatmap levels 15/30/60 min, speed from the last 10 qualifying sessions with a global fallback). Reopen any you disagree with; each is one constant.
 - Not in Phase 7 (no feature asks for it): Home's streak and "time left" (VISUAL_SPEC 5.4); the providers are ready for it.
 
+## From the polish pass (716-752), checks batched at the end (M7d)
+- [ ] **A. Reader navigation** (laptop with mouse AND touchpad, then phone): right click = next page, Shift+right click or mouse Back = previous page, left click in the middle shows the menu; after a contents/search jump the *Back to where you were* chip, Alt+Left and the mouse Back button return; hovering the top edge shows the header with `34 % · 2 h 10 min left`; Home/End/+/-/Ctrl+T; Settings > Reading lists the shortcuts. Does a touchpad two-finger tap act as right click?

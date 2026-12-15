@@ -3,7 +3,7 @@ id: 722
 title: "Milestone A: reader navigation"
 phase: 7
 type: milestone
-status: todo
+status: in-progress
 labels: [polish, reader]
 milestone: M7a
 blocked_by: [716, 717, 718, 719, 720, 721]
