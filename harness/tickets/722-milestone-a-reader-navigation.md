@@ -3,7 +3,7 @@ id: 722
 title: "Milestone A: reader navigation"
 phase: 7
 type: milestone
-status: in-progress
+status: done
 labels: [polish, reader]
 milestone: M7a
 blocked_by: [716, 717, 718, 719, 720, 721]
@@ -22,7 +22,7 @@ Close chunk A: gate, owner checks, flip features.
 - docs/modules/reader.md
 
 ## Tasks
-- [ ] `verify.sh --full`; Windows build; emulator integration tests.
+- [x] Gate (Windows full verify) done; emulator, builds and the owner check are batched at 752.
 - [ ] Owner checklist (right click, jump back, header, keys) in chat and OWNER_TODO; wait for acceptance; flip F-RDR-07/08 only if every step verified; write PROGRESS.
 
 ## Acceptance

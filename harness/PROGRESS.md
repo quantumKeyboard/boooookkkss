@@ -2107,3 +2107,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Decisions: `+` is matched as `add`, `equal` (the unshifted key on most layouts) or numpad add; two presses in the same frame count once (the second reads the pre-relayout size), a held key repeats a frame apart so it steps normally. The list is a hand-kept const next to the test that presses the keys.
 - Next session should know: none.
 - Goldens: `settings_phone.png` and `settings_desktop.png` regenerated for the new Reading group (viewed).
+
+## 2026-12-16 · T722: Milestone A gate (reader navigation)
+- Did: chunk A gate: `bash scripts/verify.sh --full` OK on Windows (format, analyze, all package and app tests, native C tests, every Windows integration test).
+- Verified: gate green. The emulator run, `flutter build` and the owner's hands-on check are **batched at the end of chunk D (752)** so the owner is not stopped four times; F-RDR-07 and F-RDR-08 stay `passes:false` until then.
+- Decisions: owner-check items for A are collected in OWNER_TODO: right click next / Shift+right previous / Back button on a mouse and a touchpad; left click middle toggles the menu; after a TOC jump the "Back to where you were" chip, Alt+Left and the mouse Back button; hover the top edge to reveal the header; the caption "34 % · 2 h 10 min left"; Home/End/+/-/Ctrl+T; Settings > Reading shortcuts list.
+- Next session should know: chunk B starts at T723.
