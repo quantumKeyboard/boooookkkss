@@ -2127,3 +2127,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Decisions: trash buttons, not swipe, on the annotation lists (a swipe-away of a row that a provider then filters is fragile); after a bookmark removal the reader sheet's label updates when the chrome is shown next.
 - Next session should know: T725 does the same for vocabulary (`allVocabProvider`, the Words swipe and the detail sheet).
 - Existing tests updated for the deferred delete: `bookmark_test` (two) and `toolbar_test` now check the item is hidden at once and pump past the 5 s window before checking the database.
+
+## 2026-12-16 02:06 · T725 Vocab delete with undo
+- Did: vocabulary delete with Undo. `vault/vocab_delete.dart` (`deleteVocabWithUndo`); the Words swipe and the detail sheet's Remove use it (snackbar `"Moot" removed · Undo`, lifted 172 dp on a phone; the detail sheet closes first); `allVocabProvider` and the Words list drop ids in `pendingDeletesProvider` (the old local `_swiped` set is gone); the tombstone is written after the 5 s window. The lookup popup's Save/Remove toggle stays immediate (saving again is its undo).
+- Verified: `vault_screen_test` (Remove in detail and swipe now check "hidden, still in the database inside the window, gone after it"; new: Undo after a swipe brings the card back and writes nothing); the full vault and dictionary suites (133 tests); `verify.sh --changed` OK. The exporter's rule that drops a word's note when its last card goes is unchanged and still covered by `vocab_exporter` tests.
+- Decisions: none.
+- Next session should know: none.

@@ -3,7 +3,7 @@ id: 725
 title: "Vocab delete with undo"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, vault]
 milestone: M7b
 blocked_by: [724]
@@ -21,7 +21,7 @@ Swipe and detail-sheet Remove get Undo and the deferred commit.
 - Plan D2
 
 ## Tasks
-- [ ] Extend `app/test/features/vault` tests; confirm the existing exporter rule still deletes the word note when the last card goes.
+- [x] Extend `app/test/features/vault` tests; confirm the existing exporter rule still deletes the word note when the last card goes.
 
 ## Acceptance
 - Vocab removal is undoable.
