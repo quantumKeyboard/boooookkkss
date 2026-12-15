@@ -3,7 +3,7 @@ id: 612
 title: "Notes folder: subfolders, Books/, settings carry over"
 phase: 6
 type: feature
-status: todo
+status: done
 labels: [app, annotations]
 milestone: M6
 blocked_by: []
@@ -24,10 +24,10 @@ The export folder becomes the notes folder: annotation exports go to `Books/`, a
 - app/lib/features/annotations/auto_sync.dart
 
 ## Tasks
-- [ ] `SettingsKeys.notesFolder`, `notesAutoSync`, `notesLayoutVersion`; a one-time copy from the Phase 5 keys when the new ones are missing (never overwrites).
-- [ ] `ExportTarget` gains `subfolder(name)`, `list()`, `read(name)`, `delete(name)`; `DirectoryExportTarget` implements them (worker isolate; the atomic temp-and-rename write stays); a fake in-memory target for tests.
-- [ ] The Phase 5 exporter, auto-sync and sheet footer use the notes keys and write through `subfolder('Books')`; the footer text shows the folder. Existing Phase 5 tests are updated, not weakened.
-- [ ] Tests: settings fallback (old key only, both keys, neither); exports land in `Books/`; the temp file never remains; auto-sync still writes within 1-2 s of a change (the T513 test).
+- [x] `SettingsKeys.notesFolder`, `notesAutoSync`, `notesLayoutVersion`; a one-time copy from the Phase 5 keys when the new ones are missing (never overwrites).
+- [x] `ExportTarget` gains `subfolder(name)`, `list()`, `read(name)`, `delete(name)`; `DirectoryExportTarget` implements them (worker isolate; the atomic temp-and-rename write stays); a fake in-memory target for tests.
+- [x] The Phase 5 exporter, auto-sync and sheet footer use the notes keys and write through `subfolder('Books')`; the footer text shows the folder. Existing Phase 5 tests are updated, not weakened.
+- [x] Tests: settings fallback (old key only, both keys, neither); exports land in `Books/`; the temp file never remains; auto-sync still writes within 1-2 s of a change (the T513 test).
 
 ## Acceptance
 - Annotation export and auto-sync work as before, inside `<folder>/Books/`.

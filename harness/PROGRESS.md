@@ -1738,3 +1738,19 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Decisions: the profile test asserts the 32 ms ceiling and that underlines really were drawn (more than half the
   samples), so it cannot pass on an empty set. `BK_VOCABPERF_COUNT=0` gives the no-words baseline.
 - Next session should know: the dictionary hop (isolate round trip against the real database) is T622's measurement.
+
+## 2026-12-15 · T612 Notes folder: subfolders, Books/, settings carry over
+- Did: `SettingsKeys.notesFolder`, `notesAutoSync`, `notesLayoutVersion` (the Phase 5 keys stay, read-only fallback);
+  `NotesSettings` (`features/notes/`): the first read copies a missing new key from its old name, never overwrites, and a
+  carried-over "false" stays "false". `ExportTarget` gained `subfolder`, `list`, `read`, `delete`; `DirectoryExportTarget`
+  implements them on worker isolates (list ignores folders and `.tmp`; the temp-and-rename write is unchanged);
+  `SafExportTarget` carries a `path` below the tree and sends `mkdir`, `list`, `readFile`, `deleteFile` over the channel (the
+  native side is T613). `AnnotationExporter` writes through `subfolder('Books')`; the footer and auto-sync use
+  `notesSettingsProvider`; the footer shows the folder. `test/support/memory_export_target.dart` is the in-memory fake.
+- Verified: 15 new tests (settings: old only, both, neither, off carried as off, new writes, watch; directory target:
+  subfolder, list, read, delete, no temp file left; SAF: calls and paths); the Phase 5 exporter, auto-sync (T513/T523),
+  footer, SAF and library tests were moved to the new keys and `Books/` with the same assertions; `verify.sh --changed` OK.
+- Decisions: the exporter is handed the notes folder and resolves `Books/` itself, so every caller (sheet, footer,
+  auto-sync, catch-up) lands in `Books/` the same way. On Android, exports fail with a missing-method error until T613 adds
+  the native calls.
+- Next session should know: T614 uses `layoutVersion` and `list/read/delete`; T619 will use `subfolder('Vocabulary')`.
