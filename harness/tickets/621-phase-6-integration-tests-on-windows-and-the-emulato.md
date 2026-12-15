@@ -3,7 +3,7 @@ id: 621
 title: "Phase 6 integration tests on Windows and the emulator"
 phase: 6
 type: feature
-status: in-progress
+status: done
 labels: [app, test, android]
 milestone: M6
 blocked_by: [609, 610, 613, 614, 617, 619, 620]
@@ -21,9 +21,9 @@ End-to-end tests prove the vocabulary flow and the notes folder on both platform
 - prompts.md 'Closing a phase' (emulator)
 
 ## Tasks
-- [ ] Windows: open a fixture book, double-click a word, popup (fixture database), Save, the word is underlined (also its inflection, also in a second book), the Vault shows the card, Open in book, export, `Vocabulary/<word>.md` links the book note, remove, file gone.
-- [ ] Android emulator: the database is absent, the popup offers Download, a local test server (a bad copy first, so a checksum error shows) then the good file, lookup works, save, underline, export through SAF into `Vocabulary/`, the Notes section lists an annotation and opens the reader. Desktop-only steps skip on Android as in M4/M5.
-- [ ] Notes folder: a pre-existing flat file migrates into `Books/` on both platforms.
+- [x] Windows: open a fixture book, double-click a word, popup (fixture database), Save, the word is underlined (also its inflection, also in a second book), the Vault shows the card, Open in book, export, `Vocabulary/<word>.md` links the book note, remove, file gone.
+- [x] Android emulator: the database is absent, the popup offers Download, a local test server (a bad copy first, so a checksum error shows) then the good file, lookup works, save, underline, export through SAF into `Vocabulary/`, the Notes section lists an annotation and opens the reader. Desktop-only steps skip on Android as in M4/M5.
+- [x] Notes folder: a pre-existing flat file migrates into `Books/` on both platforms.
 
 ## Acceptance
 - Both integration runs are green.

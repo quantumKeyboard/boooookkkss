@@ -119,12 +119,17 @@ class TocSheet extends StatelessWidget {
 }
 
 /// Shows [child] as a modal reader sheet: at most 640 wide and 80 % of the screen tall.
+///
+/// A sheet opened from a screen inside the shell passes [aboveShell] so it covers the pill and the tab bar; on the
+/// shell's own navigator they would be drawn over its lower edge and take the taps meant for its buttons.
 Future<T?> showReaderSheet<T>(
   BuildContext context,
   ReaderTheme theme,
-  Widget child,
-) => showModalBottomSheet<T>(
+  Widget child, {
+  bool aboveShell = false,
+}) => showModalBottomSheet<T>(
   context: context,
+  useRootNavigator: aboveShell,
   isScrollControlled: true,
   // The sheet paints its own rounded surface.
   backgroundColor: theme.surface.withValues(alpha: 0),

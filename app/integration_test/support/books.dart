@@ -49,12 +49,13 @@ bool isGenerated(String path) => path.contains('generated.');
     ? (word: generatedEpubWord, tocAtLeast: generatedEpubChapters.length)
     : (word: 'Netherfield', tocAtLeast: 60);
 
-Uint8List generatedEpub() {
+/// The generated EPUB; [extra] is added as a sentence at the start of the first paragraph of every chapter.
+Uint8List generatedEpub({String extra = ''}) {
   String chapter(int i) {
     final title = generatedEpubChapters[i];
     final paragraphs = [
       for (var p = 0; p < 40; p++)
-        '<p>Paragraph ${p + 1} of chapter ${i + 1}. The keeper climbed the stairs of the $generatedEpubWord '
+        '<p>Paragraph ${p + 1} of chapter ${i + 1}. ${p == 0 ? extra : ''} The keeper climbed the stairs of the $generatedEpubWord '
             'as the evening came in from the sea, counting the steps and the gulls and the boats that were '
             'late, and wrote in the log what the wind had done that day and what it might do tomorrow.</p>',
     ];

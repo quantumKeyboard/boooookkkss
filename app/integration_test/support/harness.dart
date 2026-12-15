@@ -59,11 +59,20 @@ Future<void> settle(WidgetTester tester, {int frames = 30}) async {
 
 /// The reader on screen: its container, book id and controller.
 final class OpenReader {
-  OpenReader(WidgetTester tester)
-    : container = ProviderScope.containerOf(
-        tester.element(find.byType(ReaderScreen)),
-      ),
-      bookId = tester.widget<ReaderScreen>(find.byType(ReaderScreen)).bookId;
+  /// The reader on screen; with [bookId], the one of that book (another reader can still be leaving).
+  OpenReader(WidgetTester tester, {String? bookId})
+    : this._(
+        tester,
+        bookId == null
+            ? find.byType(ReaderScreen)
+            : find.byWidgetPredicate(
+                (w) => w is ReaderScreen && w.bookId == bookId,
+              ),
+      );
+
+  OpenReader._(WidgetTester tester, Finder finder)
+    : container = ProviderScope.containerOf(tester.element(finder)),
+      bookId = tester.widget<ReaderScreen>(finder).bookId;
 
   final ProviderContainer container;
   final String bookId;

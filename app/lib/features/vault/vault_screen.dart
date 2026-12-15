@@ -111,6 +111,7 @@ class _WordsSectionState extends ConsumerState<WordsSection> {
       context,
       chromeSheetTheme,
       _DetailHost(card: card, bookTitle: titles[card.bookId]),
+      aboveShell: true,
     );
   }
 
