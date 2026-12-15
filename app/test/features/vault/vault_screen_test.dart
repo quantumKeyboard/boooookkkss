@@ -1,3 +1,6 @@
+import 'package:boooookkkss/features/annotations/annotation_providers.dart';
+import 'package:boooookkkss/features/annotations/export_target.dart';
+import 'package:boooookkkss/features/annotations/exporter.dart';
 import 'package:boooookkkss/features/reader/reader_providers.dart';
 import 'package:boooookkkss/features/vault/vault_providers.dart';
 import 'package:boooookkkss/features/vault/vault_screen.dart';
@@ -10,6 +13,7 @@ import 'package:material_ui/material_ui.dart' show ButtonStyleButton;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/memory_export_target.dart';
 import '../library/library_harness.dart';
 
 VocabCard card(
@@ -88,12 +92,15 @@ void main() {
   setUp(() => db = AppDatabase.inMemory());
   tearDown(() => db.close());
 
-  List<Override> overrides(List<VocabCard> list) => libraryOverrides(
+  List<Override> overrides(
+    List<VocabCard> list, {
+    List<Annotation> annotations = const [],
+  }) => libraryOverrides(
     entries: library,
     extra: [
       appDatabaseProvider.overrideWith((ref) async => db),
       allVocabProvider.overrideWith((ref) => Stream.value(list)),
-      allAnnotationsProvider.overrideWith((ref) => Stream.value(const [])),
+      allAnnotationsProvider.overrideWith((ref) => Stream.value(annotations)),
     ],
   );
 
@@ -323,6 +330,106 @@ void main() {
     expect(find.byKey(VaultScreen.cardKey('a')), findsOneWidget);
   });
 
+  group('export footer', () {
+    // The export runs in an isolate and on the database: let real time pass between frames.
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    late MemoryExportTarget target;
+    List<Override> exportOverrides() => [
+      exportFolderProvider.overrideWith((ref) async => _Folder(target)),
+      annotationExporterProvider.overrideWith(
+        (ref) async => AnnotationExporter(
+          db: db,
+          outline: (_) async =>
+              (outline: const <OutlineItem>[], fixedLayout: false),
+        ),
+      ),
+    ];
+
+    setUp(() => target = MemoryExportTarget('notes'));
+
+    testWidgets('Words: Export all words writes one note per word', (
+      tester,
+    ) async {
+      final saved = (await tester.runAsync(
+        () => db.vocab.add(
+          word: 'Moot',
+          lemma: 'moot',
+          sentence: 'A moot point.',
+        ),
+      ))!;
+      await pumpLibrary(
+        tester,
+        size: const Size(412, 915),
+        overrides: [
+          ...overrides([saved]),
+          ...exportOverrides(),
+        ],
+        location: '/vault',
+      );
+      expect(find.byKey(const Key('vault.words.footer')), findsOneWidget);
+      expect(find.text('Export all words…'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('export.run')));
+      await settle(tester);
+      expect(find.textContaining('Exported 1 word'), findsOneWidget);
+      expect(
+        target.folder('Vocabulary')!.files['moot.md'],
+        contains('> A **moot** point.'),
+      );
+    });
+
+    testWidgets('Notes: Export all notes… runs and reports', (tester) async {
+      await pumpLibrary(
+        tester,
+        size: const Size(412, 915),
+        overrides: [
+          ...overrides(
+            [card('a', 'Moot')],
+            annotations: [
+              Annotation(
+                id: 'h',
+                bookId: 'b1',
+                kind: AnnotationKind.highlight,
+                range: TextRange(
+                  start: const Anchor(bookId: 'b1', chapter: 0, offset: 0),
+                  end: const Anchor(bookId: 'b1', chapter: 0, offset: 2),
+                  quote: 'ab',
+                ),
+                color: HighlightColor.yellow,
+                createdAt: DateTime.utc(2026),
+                updatedAt: DateTime.utc(2026),
+              ),
+            ],
+          ),
+          ...exportOverrides(),
+        ],
+        location: '/vault',
+      );
+      await tester.tap(find.byKey(VaultScreen.tabKey(VaultSection.notes)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('vault.notes.footer')), findsOneWidget);
+      expect(find.text('Export all notes…'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('export.run')));
+      await settle(tester);
+      expect(
+        find.text('No highlights or notes to export yet.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('no footer while there is nothing saved', (tester) async {
+      await pump(tester, const []);
+      expect(find.byKey(const Key('vault.words.footer')), findsNothing);
+    });
+  });
+
   group('goldens', () {
     const desktop = Size(1440, 900);
     const phone = Size(412, 915);
@@ -362,6 +469,18 @@ void main() {
       await shot(tester, 'vault_empty_desktop');
     });
   });
+}
+
+class _Folder implements ExportFolder {
+  _Folder(this.target);
+
+  final ExportTarget target;
+
+  @override
+  Future<ExportTarget?> current() async => target;
+
+  @override
+  Future<ExportTarget?> pick() async => target;
 }
 
 class _Filter extends VaultBookFilterNotifier {

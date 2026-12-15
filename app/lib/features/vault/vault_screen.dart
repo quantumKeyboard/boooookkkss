@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../shell/form_factor.dart';
 import '../../shell/screen_top_bar.dart';
 import '../annotations/annotations_sheet.dart' show chromeSheetTheme;
+import '../annotations/export_footer.dart';
 import '../library/organise.dart' show LibraryChip;
 import '../reader/toc_sheet.dart' show showReaderSheet;
 import '../reader/reader_providers.dart';
@@ -148,9 +149,17 @@ class _WordsSectionState extends ConsumerState<WordsSection> {
     } else {
       body = ListView.separated(
         padding: EdgeInsets.fromLTRB(gutter, 0, gutter, bottom + 24),
-        itemCount: cards.length,
+        itemCount: cards.length + 1,
         separatorBuilder: (_, _) => const SizedBox(height: BkSpacing.s12),
         itemBuilder: (context, i) {
+          if (i == cards.length) {
+            // At the end of the list, so the floating bars never cover it.
+            return const ExportFooter(
+              key: Key('vault.words.footer'),
+              theme: chromeSheetTheme,
+              scope: ExportScope.words,
+            );
+          }
           final c = cards[i];
           return Dismissible(
             key: ValueKey('dismiss.${c.id}'),

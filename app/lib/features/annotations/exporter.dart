@@ -54,19 +54,23 @@ final class AnnotationExporter {
   /// overlap (they would share its temp file).
   Future<void> _lock = Future.value();
 
-  Future<T> _serial<T>(Future<T> Function() run) {
+  /// Runs [run] after every export queued before it (the vocabulary exporter shares this queue).
+  Future<T> serial<T>(Future<T> Function() run) {
     final done = _lock.then((_) => run());
     _lock = done.then<void>((_) {}, onError: (Object _) {});
     return done;
   }
 
+  /// The name of every book's note in `Books/` (book id → file name, with `.md`): the names `[[links]]` point at.
+  Future<Map<String, String>> bookNoteNames() async => (await _books()).names;
+
   /// Writes [bookId]'s file; returns its name.
   Future<String> exportBook(String bookId, ExportTarget target) =>
-      _serial(() => _exportBook(bookId, target));
+      serial(() => _exportBook(bookId, target));
 
   /// Writes a file for every book that has annotations; returns how many.
   Future<int> exportAll(ExportTarget target) =>
-      _serial(() => _exportAll(target));
+      serial(() => _exportAll(target));
 
   Future<String> _exportBook(String bookId, ExportTarget notes) async {
     final books = await _books();

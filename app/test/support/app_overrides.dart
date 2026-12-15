@@ -28,6 +28,7 @@ List<Override> appTestOverrides({
   libraryStartupProvider.overrideWith((ref) async {}),
   annotationAutoSyncProvider.overrideWith((ref) async => null),
   notesMigrationProvider.overrideWith((ref) async => null),
+  autoSyncEnabledProvider.overrideWith((ref) => Stream.value(false)),
   // No database stream in widget tests unless a test brings its own.
   bookVocabProvider.overrideWith((ref, bookId) => Stream.value(bookVocab)),
   if (stubLibrary) ...[

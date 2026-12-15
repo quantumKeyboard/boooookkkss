@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../annotations/annotations_sheet.dart'
     show AnnotationFilter, chromeSheetTheme;
+import '../annotations/export_footer.dart';
 import '../annotations/location.dart';
 import '../library/organise.dart' show LibraryChip;
 import '../reader/reader_controller.dart';
@@ -88,24 +89,35 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
     } else {
       body = ListView.builder(
         padding: EdgeInsets.fromLTRB(gutter, 0, gutter, bottom + 24),
-        itemCount: items.length,
-        itemBuilder: (context, i) => switch (items[i]) {
-          NoteHeader(:final bookId, :final title, :final count) => Padding(
-            key: NotesSection.headerKey(bookId),
-            padding: EdgeInsets.zero,
-            child: SectionCaps.section(title, count: '$count'),
-          ),
-          NoteRow(:final annotation) => _NoteTile(
-            key: NotesSection.rowKey(annotation.id),
-            annotation: annotation,
-            location: locationLabel(
-              const [],
-              annotation.range.start,
-              fixedLayout: fixed.contains(annotation.bookId),
-            ),
-            onTap: () => _open(annotation),
-          ),
-        },
+        itemCount: items.length + 1,
+        itemBuilder: (context, i) => i == items.length
+            // At the end of the list, so the floating bars never cover it.
+            ? const Padding(
+                padding: EdgeInsets.only(top: BkSpacing.s16),
+                child: ExportFooter(
+                  key: Key('vault.notes.footer'),
+                  theme: chromeSheetTheme,
+                  scope: ExportScope.books,
+                ),
+              )
+            : switch (items[i]) {
+                NoteHeader(:final bookId, :final title, :final count) =>
+                  Padding(
+                    key: NotesSection.headerKey(bookId),
+                    padding: EdgeInsets.zero,
+                    child: SectionCaps.section(title, count: '$count'),
+                  ),
+                NoteRow(:final annotation) => _NoteTile(
+                  key: NotesSection.rowKey(annotation.id),
+                  annotation: annotation,
+                  location: locationLabel(
+                    const [],
+                    annotation.range.start,
+                    fixedLayout: fixed.contains(annotation.bookId),
+                  ),
+                  onTap: () => _open(annotation),
+                ),
+              },
       );
     }
 

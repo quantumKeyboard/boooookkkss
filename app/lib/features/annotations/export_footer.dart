@@ -6,15 +6,38 @@ import 'package:material_ui/material_ui.dart';
 
 import 'annotation_providers.dart';
 import 'auto_sync.dart';
+import '../notes/vocab_exporter.dart';
 import 'export_target.dart';
 
-/// The Notes & highlights sheet's export row: **Export…** writes this book's Markdown file into the export folder (asked
+/// What a footer's **Export** writes.
+enum ExportScope {
+  /// One book's annotations (the Notes sheet).
+  book,
+
+  /// Every saved word (the Vault's Words section).
+  words,
+
+  /// Every book that has annotations (the Vault's Notes section).
+  books,
+}
+
+/// The Notes & highlights sheet's export row (also the Vault's, for every word or every book): **Export…** writes this book's Markdown file into the export folder (asked
 /// for the first time), **Change folder** picks another. The outcome shows once under it; failures are never thrown.
 class ExportFooter extends ConsumerStatefulWidget {
-  const ExportFooter({super.key, required this.bookId, required this.theme});
+  const ExportFooter({
+    super.key,
+    this.bookId,
+    required this.theme,
+    this.scope = ExportScope.book,
+  }) : assert(
+         scope != ExportScope.book || bookId != null,
+         'a book footer needs the book',
+       );
 
-  final String bookId;
+  /// The book it exports ([ExportScope.book] only).
+  final String? bookId;
   final ReaderTheme theme;
+  final ExportScope scope;
 
   @override
   ConsumerState<ExportFooter> createState() => _ExportFooterState();
@@ -43,15 +66,40 @@ class _ExportFooterState extends ConsumerState<ExportFooter> {
           : (_target ?? await folder.pick());
       if (target == null) return;
       if (mounted) setState(() => _target = target);
-      final exporter = await ref.read(annotationExporterProvider.future);
-      final name = await exporter.exportBook(widget.bookId, target);
-      if (mounted) setState(() => _status = 'Exported $name');
+      final message = await _write(target);
+      if (mounted) setState(() => _status = message);
     } on Object catch (e) {
       if (mounted) setState(() => _status = 'Export failed: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  Future<String> _write(ExportTarget target) async {
+    switch (widget.scope) {
+      case ExportScope.book:
+        final exporter = await ref.read(annotationExporterProvider.future);
+        return 'Exported ${await exporter.exportBook(widget.bookId!, target)}';
+      case ExportScope.words:
+        final n = await (await ref.read(vocabExporterProvider.future))
+            .exportAll(target);
+        return n == 0
+            ? 'No saved words to export yet.'
+            : 'Exported $n ${n == 1 ? 'word' : 'words'} to ${target.label}';
+      case ExportScope.books:
+        final n = await (await ref.read(annotationExporterProvider.future))
+            .exportAll(target);
+        return n == 0
+            ? 'No highlights or notes to export yet.'
+            : 'Exported $n ${n == 1 ? 'book' : 'books'} to ${target.label}';
+    }
+  }
+
+  String get _exportLabel => switch (widget.scope) {
+    ExportScope.book => 'Export…',
+    ExportScope.words => 'Export all words…',
+    ExportScope.books => 'Export all notes…',
+  };
 
   /// Turning auto-sync on needs a folder (asked for when none) and writes this book once at once.
   Future<void> _setAutoSync(bool on) async {
@@ -89,7 +137,7 @@ class _ExportFooterState extends ConsumerState<ExportFooter> {
           children: [
             _Link(
               key: const Key('export.run'),
-              text: _busy ? 'Exporting…' : 'Export…',
+              text: _busy ? 'Exporting…' : _exportLabel,
               style: label,
               onTap: _export,
             ),
@@ -115,7 +163,7 @@ class _ExportFooterState extends ConsumerState<ExportFooter> {
         Semantics(
           toggled: autoSync,
           label: 'Auto-sync',
-          hint: 'Rewrite the file after every change',
+          hint: 'Rewrite the notes after every change',
           excludeSemantics: true,
           child: GestureDetector(
             key: const Key('export.autoSync'),
@@ -127,7 +175,7 @@ class _ExportFooterState extends ConsumerState<ExportFooter> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Auto-sync: rewrite the file after every change',
+                      'Auto-sync: rewrite the notes after every change',
                       style: dim,
                     ),
                   ),

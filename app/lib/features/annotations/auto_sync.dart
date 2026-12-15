@@ -6,10 +6,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../notes/notes_migration.dart';
+import '../notes/vocab_exporter.dart';
 import '../reader/reader_providers.dart';
 import 'annotation_providers.dart';
 
-/// Rewrites a book's Markdown file after its annotations change: one write per book [debounce] after its last change
+/// Rewrites a book's Markdown file after its annotations change (used for words too, keyed by lemma): one write per book [debounce] after its last change
 /// (several quick edits → one write). Writes run one at a time; a change during a write schedules another. A failure
 /// goes to [onError] and never stops the service. [flush] writes what is pending at once (app pause, exit).
 final class AnnotationAutoSync {
@@ -70,6 +71,20 @@ final class AnnotationAutoSync {
   }
 }
 
+/// The two writers behind the one auto-sync switch: books (by book id) and words (by lemma).
+final class NotesAutoSync {
+  NotesAutoSync({required this.books, required this.words});
+
+  final AnnotationAutoSync books;
+  final AnnotationAutoSync words;
+
+  /// Writes everything pending now; completes when the writes are done.
+  Future<void> flush() => Future.wait([books.flush(), words.flush()]);
+
+  /// Stops listening; pending changes are written first.
+  Future<void> dispose() => Future.wait([books.dispose(), words.dispose()]);
+}
+
 /// Whether auto-sync is on (`notes.autoSync` = "true").
 final autoSyncEnabledProvider = StreamProvider<bool>((ref) async* {
   final settings = await ref.watch(notesSettingsProvider.future);
@@ -94,28 +109,41 @@ const autoSyncCatchUpDelay = Duration(seconds: 5);
 
 /// Runs [AnnotationAutoSync] while auto-sync is on and an export folder is set (null otherwise); kept alive by
 /// [AutoSyncHost]. Shortly after it starts it rewrites every annotated book once (catch-up).
-final annotationAutoSyncProvider = FutureProvider<AnnotationAutoSync?>((
-  ref,
-) async {
+final annotationAutoSyncProvider = FutureProvider<NotesAutoSync?>((ref) async {
   if (!(ref.watch(autoSyncEnabledProvider).value ?? false)) return null;
   final db = await ref.watch(appDatabaseProvider.future);
   final folder = await ref.watch(exportFolderProvider.future);
   final exporter = await ref.watch(annotationExporterProvider.future);
+  final vocab = await ref.watch(vocabExporterProvider.future);
   void failed(Object e) =>
       ref.read(autoSyncErrorProvider.notifier).set('Auto-sync failed: $e');
-  final sync = AnnotationAutoSync(
-    changes: db.annotations.changes,
-    write: (bookId) async {
-      final target = await folder.current();
-      if (target == null) return;
-      await exporter.exportBook(bookId, target);
-    },
-    onError: (bookId, e) => failed(e),
+  final sync = NotesAutoSync(
+    books: AnnotationAutoSync(
+      changes: db.annotations.changes,
+      write: (bookId) async {
+        final target = await folder.current();
+        if (target == null) return;
+        await exporter.exportBook(bookId, target);
+      },
+      onError: (bookId, e) => failed(e),
+    ),
+    words: AnnotationAutoSync(
+      changes: db.vocab.changes,
+      write: (lemma) async {
+        final target = await folder.current();
+        if (target == null) return;
+        await vocab.exportWord(lemma, target);
+      },
+      onError: (lemma, e) => failed(e),
+    ),
   );
   final catchUp = Timer(autoSyncCatchUpDelay, () async {
     try {
       final target = await folder.current();
-      if (target != null) await exporter.exportAll(target);
+      if (target != null) {
+        await exporter.exportAll(target);
+        await vocab.exportAll(target);
+      }
     } on Object catch (e) {
       failed(e);
     }
