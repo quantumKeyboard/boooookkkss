@@ -1690,3 +1690,17 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Decisions: the double-click window is 500 ms (Windows' default; Flutter has no platform API for it). Pointer events in
   tests carry their own clock: `createGesture().down(at, timeStamp: …)`.
 - Next session should know: T609 passes `saveBar` into `showLookup` from `_lookup`, with the sentence from the doc text.
+
+## 2026-12-15 · T609 Save to Vault from the popup
+- Did: `VocabSaver` (range with context via `captureRange`, the sentence from ±600 units with `sentenceAround`, the snapshot
+  of the first 3 senses and at most 8 synonyms each, lemma from the entry or the lower-cased word; `trimBookWord` cuts
+  punctuation off the word and moves the anchors with it), `LookupSaveBar` (Save to Vault, or Saved + Remove when a card of
+  this lemma starts at this anchor; hidden while a synonym is shown, because Save belongs to the word in the book),
+  `bookVocabProvider`, and `ReaderBody._lookup` passes the bar to `showLookup`.
+- Verified: 11 tests: card has sentence, book, range, prefix and snapshot; a form is filed under its lemma; Remove
+  tombstones and Save returns; a word not in WordNet saves without a snapshot; Saved shows on a second lookup; the saver
+  twice at one place makes one card and another place another; no bar on a synonym; `verify.sh --changed` OK (256 tests).
+- Decisions: the dedupe is the repo's (T605), the saver just calls `add`.
+- Next session should know: a Drift stream cancelled mid-test makes `db.close` at tear-down hang under fake async. The
+  trigger tests stub `bookVocabProvider` for that reason; keep it in mind for any widget test that opens and closes a
+  popup over a real in-memory database. A hung `flutter_tester` also locks `build/native_assets/windows/sqlite3.dll`.
