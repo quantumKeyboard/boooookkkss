@@ -282,6 +282,8 @@ void main() {
 
   test('card ids are UUIDv7 and sort by time', () async {
     final a = await db.vocab.add(word: 'a', lemma: 'a');
+    // UUIDv7 orders by millisecond; within one the random bits decide.
+    await Future<void>.delayed(const Duration(milliseconds: 3));
     final b = await db.vocab.add(word: 'b', lemma: 'b');
     expect(a.id[14], '7');
     expect(a.id.compareTo(b.id), lessThan(0));

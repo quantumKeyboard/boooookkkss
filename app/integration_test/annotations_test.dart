@@ -222,31 +222,60 @@ void main() {
 
     await tester.tap(find.byKey(const Key('sheet.annotations')));
     await settle(tester, frames: 15);
+    await pumpUntil(
+      tester,
+      () => find.byKey(Key('ann.row.${highlight.id}')).evaluate().isNotEmpty,
+      what: 'the highlight row',
+    );
+    await tester.ensureVisible(find.byKey(Key('ann.row.${highlight.id}')));
+    await settle(tester, frames: 5);
     await tester.tap(find.byKey(Key('ann.row.${highlight.id}')));
     await settle(tester);
     expect(reader.state.position, highlight.range.start);
 
     await openSheet();
     await tester.tap(find.byKey(const Key('sheet.annotations')));
-    await settle(tester, frames: 15);
-    await tester.tap(find.byKey(Key('ann.row.${bookmark.id}')));
-    await settle(tester);
-    expect(reader.state.position, bookmark.range.start);
-    expect(
-      find.byKey(
-        ValueKey('bookmark-mark-${await pageOf(bookmark.range.start)}'),
-      ),
-      findsOneWidget,
+    await pumpUntil(
+      tester,
+      () => find.byKey(Key('ann.row.${bookmark.id}')).evaluate().isNotEmpty,
+      what: 'the bookmark row',
     );
+    await tester.ensureVisible(find.byKey(Key('ann.row.${bookmark.id}')));
+    await settle(tester, frames: 5);
+    await tester.tap(find.byKey(Key('ann.row.${bookmark.id}')));
+    await pumpUntil(
+      tester,
+      () => reader.state.position == bookmark.range.start,
+      what: 'the reader at the bookmark',
+    );
+    expect(reader.state.position, bookmark.range.start);
+    final markKey = ValueKey(
+      'bookmark-mark-${await pageOf(bookmark.range.start)}',
+    );
+    await pumpUntil(
+      tester,
+      () => find.byKey(markKey).evaluate().length == 1,
+      what: 'the bookmark mark on its page',
+    );
+    expect(find.byKey(markKey), findsOneWidget);
 
     // ---- export
     await openSheet();
     await tester.tap(find.byKey(const Key('sheet.annotations')));
-    await settle(tester, frames: 15);
+    await pumpUntil(
+      tester,
+      () => find.byKey(const Key('export.run')).evaluate().isNotEmpty,
+      what: 'the export row',
+    );
+    await tester.ensureVisible(find.byKey(const Key('export.run')));
+    await settle(tester, frames: 5);
     await tester.tap(find.byKey(const Key('export.run')));
     File? exported;
     await pumpUntil(tester, () {
-      final files = exportDir.listSync().whereType<File>().where(
+      // Since Phase 6 the books' notes go to <folder>/Books/.
+      final books = Directory('${exportDir.path}/Books');
+      if (!books.existsSync()) return false;
+      final files = books.listSync().whereType<File>().where(
         (f) => f.path.endsWith('.md'),
       );
       exported = files.isEmpty ? null : files.single;
@@ -267,7 +296,7 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('export.autoSync')));
     await tester.tap(find.byKey(const Key('export.autoSync')));
     await settle(tester, frames: 20);
-    expect(await db.settings.get('annotations.autoSync'), 'true');
+    expect(await db.settings.get('notes.autoSync'), 'true');
     final watch = Stopwatch()..start();
     await db.annotations.update(
       (await stored())
