@@ -1976,3 +1976,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `reading_speed_test.dart` (9 cases); `verify.sh --changed` OK.
 - Decisions: none beyond the spec.
 - Next session should know: the "based on N sessions" number is `ReadingSpeed.sessions`.
+
+## 2026-12-15 20:06 · T705 Domain: day keys, streak, heatmap and the stats summary
+- Did: `DayKey`, `computeStats` -> `StatsSummary` (streaks, week, books finished at >= 98 %, pages per hour over 30 days, 53-week heatmap with levels 0-4, time per book top 8), `heatmapLevel`, constants `standardPageChars`, `streakMinSeconds`, `finishedPercent` in `stats.dart`.
+- Verified: `stats_test.dart` (18 cases: month/year ends, a missed day, today under the threshold, Monday week start incl. Sunday/Monday `now`, level edges 14:59/15:00, two devices on a day, deleted ignored, empty); `verify.sh --changed` OK.
+- Decisions: the day of a session is `startedAt.toLocal()`; day arithmetic runs on UTC dates (DST-safe); the heatmap ends today (no future days).
+- Next session should know: the test machine's zone has no DST; the logic does not depend on it, but only a DST zone would exercise the local conversion.
