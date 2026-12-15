@@ -3,7 +3,7 @@ id: 737
 title: "Auto-scroll, sessions and frame budget"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [polish, reader]
 milestone: M7c
 blocked_by: [736]
