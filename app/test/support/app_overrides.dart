@@ -23,6 +23,7 @@ List<Override> appTestOverrides({
 }) => [
   libraryStartupProvider.overrideWith((ref) async {}),
   annotationAutoSyncProvider.overrideWith((ref) async => null),
+  notesMigrationProvider.overrideWith((ref) async => null),
   if (stubLibrary) ...[
     // The sidebar and the Library read these; keep them off the database.
     shelfCountsProvider.overrideWith((ref) => Stream.value(const [])),

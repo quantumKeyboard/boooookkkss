@@ -29,9 +29,21 @@ final class NotesSettings {
     return v == null || v.isEmpty ? null : v;
   }
 
+  /// Remembers the folder. A different folder starts the move into `Books/` over (it may hold Phase 5's flat files).
   Future<void> setFolder(String folder) async {
     await ensureMigrated();
+    if (await settings.get(SettingsKeys.notesFolder) != folder) {
+      await settings.put(SettingsKeys.notesLayoutVersion, '1');
+    }
     await settings.put(SettingsKeys.notesFolder, folder);
+  }
+
+  /// Emits the folder now and whenever it changes (null when none is set).
+  Stream<String?> watchFolder() async* {
+    await ensureMigrated();
+    yield* settings
+        .watch(SettingsKeys.notesFolder)
+        .map((v) => v == null || v.isEmpty ? null : v);
   }
 
   Future<bool> autoSync() async {

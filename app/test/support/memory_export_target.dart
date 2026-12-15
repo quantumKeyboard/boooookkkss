@@ -1,7 +1,7 @@
 import 'package:boooookkkss/features/annotations/export_target.dart';
 
 /// An [ExportTarget] held in memory: a folder with files and subfolders, for tests.
-final class MemoryExportTarget implements ExportTarget {
+class MemoryExportTarget implements ExportTarget {
   MemoryExportTarget([this.name = 'memory']);
 
   final String name;

@@ -5,6 +5,7 @@ import 'dart:ui' show AppExitResponse;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../notes/notes_migration.dart';
 import '../reader/reader_providers.dart';
 import 'annotation_providers.dart';
 
@@ -126,6 +127,47 @@ final annotationAutoSyncProvider = FutureProvider<AnnotationAutoSync?>((
   return sync;
 });
 
+/// The notes folder setting, as it changes.
+final notesFolderProvider = StreamProvider<String?>((ref) async* {
+  final settings = await ref.watch(notesSettingsProvider.future);
+  yield* settings.watchFolder();
+});
+
+/// How long after start the move of Phase 5's flat exports into `Books/` waits (the same courtesy as the catch-up).
+final notesMigrationDelayProvider = Provider<Duration>(
+  (ref) => autoSyncCatchUpDelay,
+);
+
+/// Moves Phase 5's flat exports into `Books/` the first time a notes folder is used with the new layout (at start, or
+/// when another folder is picked). A failure is shown once in the Notes sheet; the next start tries again.
+final notesMigrationProvider = FutureProvider<MigrationResult?>((ref) async {
+  if (ref.watch(notesFolderProvider).value == null) return null;
+  final delay = ref.watch(notesMigrationDelayProvider);
+  var cancelled = false;
+  ref.onDispose(() => cancelled = true);
+  await Future<void>.delayed(delay);
+  if (cancelled) return null;
+  final db = await ref.watch(appDatabaseProvider.future);
+  final settings = await ref.watch(notesSettingsProvider.future);
+  final folder = await ref.watch(exportFolderProvider.future);
+  final exporter = await ref.watch(annotationExporterProvider.future);
+  final target = await folder.current();
+  if (target == null || cancelled) return null;
+  final result = await NotesMigration(
+    db: db,
+    exporter: exporter,
+    settings: settings,
+  ).run(target);
+  if (result.failures.isNotEmpty) {
+    ref
+        .read(autoSyncErrorProvider.notifier)
+        .set(
+          'Moving the old exports into Books/ failed: ${result.failures.first}',
+        );
+  }
+  return result;
+});
+
 /// Keeps [annotationAutoSyncProvider] running under every route (the reader is outside the shell), and writes pending
 /// changes at once when the app goes to the background or is closed. Wraps the app.
 class AutoSyncHost extends ConsumerStatefulWidget {
@@ -165,6 +207,7 @@ class _AutoSyncHostState extends ConsumerState<AutoSyncHost> {
   @override
   Widget build(BuildContext context) {
     ref.watch(annotationAutoSyncProvider);
+    ref.watch(notesMigrationProvider);
     return widget.child;
   }
 }
