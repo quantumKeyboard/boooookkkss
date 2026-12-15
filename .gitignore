@@ -20,3 +20,8 @@ __pycache__/
 
 # Obsidian vault settings (owner-local)
 .obsidian/
+
+# WordNet database (built by tool/build_wordnet_db.dart, never committed)
+build/wordnet/
+app/windows/wordnet/*.db
+app/windows/wordnet/*.db.gz

@@ -1,0 +1,4 @@
+  1 This software and database is being provided to you, the LICENSEE, by  
+  2 Princeton University under the following license (sample, trimmed for tests).  
+00000100 00 r 01 well 0 001 ! 00000200 r 0101 | in a good or proper or satisfactory manner or to a suitable extent; "the child behaves well"  
+00000200 00 r 01 badly 0 001 ! 00000100 r 0101 | in a poor or unfavorable or inauspicious manner; "he performed badly on the exam"  

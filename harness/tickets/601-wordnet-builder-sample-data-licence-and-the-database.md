@@ -3,7 +3,7 @@ id: 601
 title: "WordNet builder: sample data, licence and the database schema"
 phase: 6
 type: feature
-status: todo
+status: in-progress
 labels: [dictionary, tooling]
 milestone: M6
 blocked_by: []

@@ -1,0 +1,18 @@
+  1 This software and database is being provided to you, the LICENSEE, by  
+  2 Princeton University under the following license (sample, trimmed for tests).  
+box n 1 0 1 0 00000800  
+computer_mouse n 1 0 1 0 00000500  
+good n 1 0 1 0 00001100  
+goose n 1 0 1 0 00001300  
+ice_cream n 1 0 1 0 00001000  
+icecream n 1 0 1 0 00001000  
+lord's_day n 1 0 1 0 00001200  
+mouse n 2 0 2 0 00000400 00000500  
+party n 2 0 2 0 00000700 00000600  
+run n 2 0 2 0 00000100 00000200  
+running n 1 0 1 0 00000300  
+social_affair n 1 0 1 0 00000700  
+social_gathering n 1 0 1 0 00000700  
+study n 1 0 1 0 00000900  
+sunday n 1 0 1 0 00001200  
+tally n 1 0 1 0 00000200  

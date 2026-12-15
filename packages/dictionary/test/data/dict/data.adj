@@ -1,0 +1,7 @@
+  1 This software and database is being provided to you, the LICENSEE, by  
+  2 Princeton University under the following license (sample, trimmed for tests).  
+00000100 00 a 01 good 0 001 ! 00000200 a 0101 | having desirable or positive qualities especially those suitable for a thing specified; "good news from the hospital"; "a good report card"  
+00000200 00 a 01 bad 0 001 ! 00000100 a 0101 | having undesirable or negative qualities; "a bad idea"; "a bad little boy"  
+00000300 00 a 01 happy 0 002 ! 00000400 a 0101 & 00000500 s 0000 | enjoying or showing or marked by joy or pleasure; "a happy smile"; "spent many happy years in that city"  
+00000400 00 a 01 unhappy 0 001 ! 00000300 a 0101 | experiencing or marked by or causing sadness or sorrow or discontent; "unhappy over a love affair"  
+00000500 00 s 01 glad 0 001 & 00000300 a 0000 | showing or causing joy and pleasure; especially made happy; "glad you are here"  

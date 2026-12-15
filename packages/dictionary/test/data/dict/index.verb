@@ -1,0 +1,8 @@
+  1 This software and database is being provided to you, the LICENSEE, by  
+  2 Princeton University under the following license (sample, trimmed for tests).  
+be v 1 0 1 0 00000500  
+box v 1 0 1 0 00000400  
+operate v 1 0 1 0 00000200  
+run v 2 0 2 0 00000100 00000200  
+study v 1 0 1 0 00000300  
+take v 1 0 1 0 00000300  

@@ -1,0 +1,7 @@
+  1 This software and database is being provided to you, the LICENSEE, by  
+  2 Princeton University under the following license (sample, trimmed for tests).  
+00000100 00 v 01 run 0 000 01 + 02 00 | move fast by using one's feet, with one foot off the ground at any given time; "Don't run--you'll be out of breath"; "The children ran to the store"  
+00000200 00 v 02 run 1 operate 0 000 | direct or control; projects, businesses, etc.; "She is running a relief operation in the Sudan"  
+00000300 00 v 02 study 0 take 5 000 | be a student of a certain subject; "She is reading for the bar exam"  
+00000400 00 v 01 box 0 000 | hit with the fist; "I'll box your ears!"  
+00000500 00 v 01 be 0 000 | have the quality of being; (copula, used with an adjective or a predicate noun); "John is rich"; "This is not a good answer"  

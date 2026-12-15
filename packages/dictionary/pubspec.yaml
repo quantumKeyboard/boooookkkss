@@ -6,6 +6,10 @@ resolution: workspace
 environment:
   sdk: ^3.14.3
 
+dependencies:
+  crypto: ^3.0.8
+  sqlite3: ^3.9.3
+
 dev_dependencies:
   lints: ^6.0.0
   test: ^1.25.0

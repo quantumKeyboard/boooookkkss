@@ -1,0 +1,15 @@
+  1 This software and database is being provided to you, the LICENSEE, by  
+  2 Princeton University under the following license (sample, trimmed for tests).  
+00000100 00 n 01 run 0 000 | the act of running; traveling on foot at a fast pace; "he broke into a run"; "his daily run keeps him fit"  
+00000200 00 n 02 run 1 tally 0 000 | a score in baseball made by a runner touching all four bases safely; "the Yankees scored 3 runs in the bottom of the 9th"  
+00000300 00 n 01 running 0 000 | the act of running as a form of exercise  
+00000400 00 n 01 mouse 0 000 | any of numerous small rodents typically resembling diminutive rats having pointed snouts and small ears on elongated bodies with slender usually hairless tails  
+00000500 00 n 02 mouse 1 computer_mouse 0 000 | a hand-operated electronic device that controls the coordinates of a cursor on your computer screen as you move it around on a pad; on the bottom of the device is a ball that rolls on the surface of the pad; "a mouse takes much more room than a trackball"  
+00000600 00 n 01 party 0 000 | an organization to gain political power; "in 1992 Perot threatened to start a third party"  
+00000700 00 n 03 party 1 social_gathering 0 social_affair 0 000 | a group of people gathered together for pleasure; "she gave a party for her sister"  
+00000800 00 n 01 box 0 000 | a (usually rectangular) container; may have a lid; "he rummaged through a box of spare parts"  
+00000900 00 n 01 study 0 000 | applying the mind to learning and understanding a subject (especially by reading); "mastering a second language requires a lot of work"  
+00001000 00 n 02 ice_cream 0 icecream 0 000 | a dessert made by freezing a mixture of cream and sugar and flavorings  
+00001100 00 n 01 good 0 000 | benefit; "for your own good"; "what's the good of worrying?"  
+00001200 00 n 02 Sunday 0 Lord's_Day 0 000 | the first day of the week; observed as a day of rest and worship by most Christians  
+00001300 00 n 01 goose 0 000 | any of numerous large wild or domesticated web-footed birds  
