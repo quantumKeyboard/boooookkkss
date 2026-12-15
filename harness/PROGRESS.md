@@ -1724,3 +1724,17 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   test of "Saved on a second lookup" now taps the underlined word instead of double-clicking.
 - Next session should know: `savedFormsProvider` must stay `autoDispose`. A non-autoDispose Drift stream left in a test
   container makes `db.close` hang (fake-async microtasks never run), which looked like a hang in `notes_test`.
+
+## 2026-12-15 · T611 Underline budget: no cost to scroll
+- Did: `test/features/dictionary/vocab_underlines_perf_test.dart` (300-word page of 2,209 glyphs, 50 saved forms, the
+  dictionary answering at once) and `integration_test/vocab_perf_test.dart` (profile only, Windows: P&P, the 100 commonest
+  words of its first 46 pages saved, real bundled dictionary, 30 s scroll at 1000 px/s).
+- Measured:
+  - Unit, JIT test VM, median: cold (new resolver, words + match + lemma batch + rematch) **0.36 ms**; cached lemmas
+    **0.17 ms**; rematch only **0.05 ms**. Budget 5 ms.
+  - Profile, Windows (`flutter drive --profile -d windows`): **5,128 frames in 30 s; build p99 0.5 ms; worst frame 4 ms**;
+    underlines drawn in 289 of 289 samples (about 2,170 dots a sample); dictionary open. T521's worst was 8 ms or less
+    with highlights.
+- Decisions: the profile test asserts the 32 ms ceiling and that underlines really were drawn (more than half the
+  samples), so it cannot pass on an empty set. `BK_VOCABPERF_COUNT=0` gives the no-words baseline.
+- Next session should know: the dictionary hop (isolate round trip against the real database) is T622's measurement.
