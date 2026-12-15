@@ -6,6 +6,9 @@ import 'package:domain/domain.dart' as d;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../dictionary/underline_painter.dart';
+import '../dictionary/vocab_providers.dart';
+import '../dictionary/vocab_underlines.dart';
 import '../reader/page_text_cache.dart';
 import 'annotation_providers.dart';
 import 'annotation_verifier.dart';
@@ -109,9 +112,19 @@ class _AnnotatedPageState extends ConsumerState<AnnotatedPage>
   PageTextCache? _source;
   int? _page;
   var _annotations = const <d.Annotation>[];
+  var _underlines = const <VocabUnderline>[];
+
+  /// What [_underlines] was computed from, by identity.
+  d.PageText? _ulText;
+  Set<String>? _ulSaved;
+  LemmaResolver? _ulResolver;
+  List<PageWord>? _ulWords;
 
   @override
   int get page => widget.page;
+
+  @override
+  List<VocabUnderline> get underlines => _underlines;
 
   @override
   d.PageText? get text => _text;
@@ -202,6 +215,37 @@ class _AnnotatedPageState extends ConsumerState<AnnotatedPage>
         text.glyphs.any((g) => g.chapter >= end.chapter);
   }
 
+  /// Brings [_underlines] up to date for [text]: the exact forms at once, the lemma matches when the dictionary has
+  /// answered (one batch, then this runs again).
+  void _matchUnderlines(d.PageText text, Set<String> saved, LemmaResolver? r) {
+    if (identical(_ulText, text) &&
+        identical(_ulSaved, saved) &&
+        identical(_ulResolver, r)) {
+      return;
+    }
+    if (!identical(_ulText, text)) _ulWords = pageWords(text);
+    _ulText = text;
+    _ulSaved = saved;
+    _ulResolver = r;
+    final m = matchSaved(text, _ulWords!, saved, r);
+    _underlines = m.underlines;
+    if (r != null && m.pending.isNotEmpty) {
+      unawaited(
+        r.resolve(m.pending).then((_) {
+          if (!mounted ||
+              !identical(_ulText, text) ||
+              !identical(_ulSaved, saved) ||
+              !identical(_ulResolver, r)) {
+            return;
+          }
+          setState(() {
+            _underlines = matchSaved(text, _ulWords!, saved, r).underlines;
+          });
+        }),
+      );
+    }
+  }
+
   void _load() {
     if (identical(_source, widget.text) && _page == widget.page) return;
     _source = widget.text;
@@ -244,10 +288,20 @@ class _AnnotatedPageState extends ConsumerState<AnnotatedPage>
     final bookmarks = annotations.where(
       (a) => a.kind == d.AnnotationKind.bookmark,
     );
-    if (annotations.isEmpty && selected == null) return widget.child;
+    final saved = ref.watch(savedFormsProvider).value ?? const <String>{};
+    final resolver = saved.isEmpty ? null : ref.watch(lemmaResolverProvider);
+    if (annotations.isEmpty && selected == null && saved.isEmpty) {
+      _underlines = const [];
+      return widget.child;
+    }
     _load();
     final text = _text;
     if (text == null) return widget.child;
+    if (saved.isEmpty) {
+      _underlines = const [];
+    } else {
+      _matchUnderlines(text, saved, resolver);
+    }
     final marked = bookmarks.any((b) => _onPage(text, b.range.start));
     final theme = widget.theme;
     final painted = <PaintedRange>[
@@ -267,7 +321,10 @@ class _AnnotatedPageState extends ConsumerState<AnnotatedPage>
     final selectedRects = selected == null
         ? const <ui.Rect>[]
         : lineRects(glyphBoxesIn(text, selected.start, selected.end));
-    if (painted.isEmpty && selectedRects.isEmpty && !marked) {
+    if (painted.isEmpty &&
+        selectedRects.isEmpty &&
+        !marked &&
+        _underlines.isEmpty) {
       return widget.child;
     }
     return Stack(
@@ -285,6 +342,20 @@ class _AnnotatedPageState extends ConsumerState<AnnotatedPage>
                 painter: OrnamentIconPainter(
                   OrnamentIcon.bookmark,
                   color: theme.dim,
+                ),
+              ),
+            ),
+          ),
+        if (_underlines.isNotEmpty)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                key: ValueKey('vocab-${widget.page}'),
+                painter: UnderlinePainter(
+                  underlines: _underlines,
+                  cropTop: widget.cropTop,
+                  scale: widget.scale,
+                  color: theme.accent,
                 ),
               ),
             ),

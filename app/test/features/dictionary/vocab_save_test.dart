@@ -223,17 +223,19 @@ void main() {
       expect(card.sentence, 'Zzyzx is odd.');
     });
 
-    testWidgets('an already saved word shows Saved when looked up again', (
-      tester,
-    ) async {
+    testWidgets('a saved word is underlined: a tap opens its popup with Saved '
+        'and Remove', (tester) async {
       final h = await open(tester);
       await lookup(tester, h, 'world');
       await tester.tap(find.byKey(const Key('lookup.save')));
       await h.settle(tester, rounds: 6);
       await tester.tapAt(const Offset(390, 790)); // close
       await h.settle(tester, rounds: 4);
-      await lookup(tester, h, 'world');
+      // Saved words are underlined (T610): one tap on the word opens the popup.
+      await tester.tapAt(_glyph(_text.indexOf('world') + 1));
+      await h.settle(tester, rounds: 4);
       expect(find.byKey(const Key('lookup.saved')), findsOneWidget);
+      expect(find.byKey(const Key('lookup.remove')), findsOneWidget);
       expect(find.byKey(const Key('lookup.save')), findsNothing);
     });
 

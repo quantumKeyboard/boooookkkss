@@ -534,6 +534,18 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
                             );
                         return;
                       }
+                      final word = _pages.underlineAtGlobal(
+                        d.globalPosition,
+                        widget.bookId,
+                      );
+                      if (word != null) {
+                        unawaited(
+                          _lookup(
+                            ReaderSelection(start: word.start, end: word.end),
+                          ),
+                        );
+                        return;
+                      }
                       final third = size.width / 3;
                       final x = d.localPosition.dx;
                       if (x > third && x < 2 * third) {

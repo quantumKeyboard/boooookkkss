@@ -1,3 +1,5 @@
+import '../dictionary/vocab_underlines.dart' show VocabUnderline;
+
 import 'dart:ui' as ui;
 
 import 'package:domain/domain.dart';
@@ -201,6 +203,9 @@ abstract interface class RegisteredPage {
 
   /// The annotations drawn on it.
   List<Annotation> get annotations;
+
+  /// The saved words underlined on it.
+  List<VocabUnderline> get underlines;
 }
 
 /// The pages currently built by the reading view, for mapping pointers to text and text to the screen.
@@ -259,6 +264,27 @@ final class PageRegistry {
     final text = p?.text;
     if (p == null || text == null) return null;
     return wordAt(text, p.toPage(global), bookId);
+  }
+
+  /// The underlined saved word under [global], if any, as its range.
+  ({Anchor start, Anchor end})? underlineAtGlobal(
+    ui.Offset global,
+    String bookId,
+  ) {
+    final p = pageAt(global);
+    if (p == null || !(p.globalRect?.contains(global) ?? false)) return null;
+    final at = p.toPage(global);
+    for (final u in p.underlines) {
+      for (final r in u.rects) {
+        if (r.inflate(1).contains(at)) {
+          return (
+            start: Anchor(bookId: bookId, chapter: u.chapter, offset: u.start),
+            end: Anchor(bookId: bookId, chapter: u.chapter, offset: u.end),
+          );
+        }
+      }
+    }
+    return null;
   }
 
   /// The highlight or note drawn under [global], if any.
