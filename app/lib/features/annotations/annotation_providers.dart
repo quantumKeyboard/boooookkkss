@@ -2,6 +2,7 @@ import 'package:domain/domain.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../common/pending_deletes.dart';
 import '../notes/notes_settings.dart';
 import '../reader/reader_providers.dart';
 import 'export_target.dart';
@@ -15,14 +16,34 @@ final chapterAnnotationsProvider = StreamProvider.autoDispose
       key,
     ) async* {
       final db = await ref.watch(appDatabaseProvider.future);
-      yield* db.annotations.watchChapter(key.bookId, key.chapter);
+      final hidden = ref.watch(
+        pendingDeletesProvider,
+      ); // deleted, still undoable
+      yield* db.annotations
+          .watchChapter(key.bookId, key.chapter)
+          .map(
+            (l) => [
+              for (final a in l)
+                if (!hidden.contains(a.id)) a,
+            ],
+          );
     });
 
 /// Every annotation of a book, in reading order.
 final bookAnnotationsProvider = StreamProvider.autoDispose
     .family<List<Annotation>, String>((ref, bookId) async* {
       final db = await ref.watch(appDatabaseProvider.future);
-      yield* db.annotations.watchBook(bookId);
+      final hidden = ref.watch(
+        pendingDeletesProvider,
+      ); // deleted, still undoable
+      yield* db.annotations
+          .watchBook(bookId)
+          .map(
+            (l) => [
+              for (final a in l)
+                if (!hidden.contains(a.id)) a,
+            ],
+          );
     });
 
 /// Loads books' outlines for location labels outside the reader: opens each book once (off the UI isolate, in the

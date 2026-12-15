@@ -97,7 +97,9 @@ final class AnnotationExporter {
     return written;
   }
 
-  /// Writes the file; false (and nothing written) when the book has no annotations and [always] is false.
+  /// Writes the file; false (and nothing written) when the book has no annotations, [always] is false and no file of
+  /// that name exists yet. A file that exists is rewritten even when the book has none left (T724: deleting the last
+  /// annotation must not leave the deleted quotes in the owner's notes folder).
   Future<bool> _write(
     ExportBook book,
     String fileName,
@@ -105,7 +107,9 @@ final class AnnotationExporter {
     bool always = true,
   }) async {
     var annotations = await db.annotations.watchBook(book.id).first;
-    if (annotations.isEmpty && !always) return false;
+    if (annotations.isEmpty && !always && await target.read(fileName) == null) {
+      return false;
+    }
     annotations = await _withFullText(book.id, annotations);
     final (:outline, :fixedLayout) = await this.outline(book.id);
     final now = _clock();

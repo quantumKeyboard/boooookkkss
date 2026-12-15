@@ -3,12 +3,15 @@ import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../annotations/annotation_delete.dart';
 import '../annotations/annotations_sheet.dart'
     show AnnotationFilter, chromeSheetTheme;
 import '../annotations/export_footer.dart';
 import '../annotations/location.dart';
 import '../library/organise.dart' show LibraryChip;
+import '../../shell/form_factor.dart';
 import '../reader/reader_controller.dart';
+import '../reader/reader_providers.dart' show appDatabaseProvider;
 import '../reader/reader_screen.dart' show openReader;
 import 'notes_logic.dart';
 import 'vault_providers.dart';
@@ -126,6 +129,16 @@ class _NotesSectionState extends ConsumerState<NotesSection> {
                     fixedLayout: fixed.contains(annotation.bookId),
                   ),
                   onTap: () => _open(annotation),
+                  onDelete: () => deleteAnnotationWithUndo(
+                    context,
+                    ref,
+                    annotation,
+                    ref.read(appDatabaseProvider).requireValue.annotations,
+                    bottomInset:
+                        ref.read(formFactorProvider) == FormFactor.phone
+                        ? 172
+                        : 0,
+                  ),
                 ),
               },
       );
@@ -225,11 +238,13 @@ class _NoteTile extends StatelessWidget {
     required this.annotation,
     required this.location,
     required this.onTap,
+    required this.onDelete,
   });
 
   final Annotation annotation;
   final String location;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -291,6 +306,24 @@ class _NoteTile extends StatelessWidget {
                     style: BkText.label.copyWith(color: BkColors.textLo),
                   ),
                 ],
+              ),
+            ),
+            Semantics(
+              button: true,
+              label: 'Delete',
+              child: GestureDetector(
+                key: Key('vault.notes.delete.${a.id}'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onDelete,
+                child: const SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Icon(
+                    Icons.delete_outline,
+                    size: 20,
+                    color: BkColors.textLo,
+                  ),
+                ),
               ),
             ),
           ],

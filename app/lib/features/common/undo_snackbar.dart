@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'pending_deletes.dart';
 
 /// Deletes [id] with an undo (T723): hides it at once, shows "[message]  Undo" for the undo window and writes
-/// [commit] when the window ends. [bottomInset] lifts the bar above a floating tab bar or pill.
+/// [commit] when the window ends. [bottomInset] lifts the bar above a floating tab bar or pill. A sheet passes
+/// `snack: false` and shows an [UndoBanner] inside itself (a snackbar would be behind the sheet's scrim).
 void deleteWithUndo(
   BuildContext context,
   WidgetRef ref, {
@@ -13,9 +14,12 @@ void deleteWithUndo(
   required String message,
   required DeleteCommit commit,
   double bottomInset = 0,
+  bool snack = true,
 }) {
   final pending = ref.read(pendingDeletesProvider.notifier);
   pending.schedule(id, commit);
+  ref.read(lastDeletedProvider.notifier).set(id, message);
+  if (!snack) return;
   final messenger = ScaffoldMessenger.maybeOf(context);
   messenger
     ?..hideCurrentSnackBar()

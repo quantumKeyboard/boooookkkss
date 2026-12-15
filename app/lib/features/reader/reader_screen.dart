@@ -35,6 +35,9 @@ import '../stats/stats_format.dart';
 import '../stats/stats_providers.dart';
 import 'reader_controller.dart';
 import 'jump_back_chip.dart';
+import '../common/pending_deletes.dart';
+import '../common/undo_banner.dart';
+import '../annotations/annotation_delete.dart';
 import 'reader_header.dart';
 import 'reader_sheet.dart';
 import 'search_sheet.dart';
@@ -165,7 +168,9 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
     lookup: (sel) => unawaited(_lookup(sel)),
     delete: (existing) async {
       _clearSelection();
-      await _annotationActions?.delete(existing);
+      final db = ref.read(appDatabaseProvider).value;
+      if (db == null) return;
+      deleteAnnotationWithUndo(context, ref, existing, db.annotations);
     },
   );
 
@@ -370,6 +375,24 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
           outline: outline,
           fixedLayout: !state.info.reflowable,
           onSelected: (a) => Navigator.of(context).pop(a),
+          onDelete: (a) => deleteAnnotationWithUndo(
+            context,
+            ref,
+            a,
+            ref.read(appDatabaseProvider).requireValue.annotations,
+            snack: false,
+          ),
+          onDeleteAll: () => unawaited(
+            deleteAllAnnotations(
+              context,
+              ref.read(appDatabaseProvider).requireValue.annotations,
+              widget.bookId,
+            ),
+          ),
+          undoBanner: UndoBanner(
+            text: state.prefs.theme.text,
+            dim: state.prefs.theme.dim,
+          ),
           footer: ExportFooter(bookId: widget.bookId, theme: state.prefs.theme),
         ),
       ),
@@ -429,6 +452,7 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
         .first;
     for (final b in marks) {
       if (b.kind != AnnotationKind.bookmark) continue;
+      if (ref.read(pendingDeletesProvider).contains(b.id)) continue;
       if ((await layout.geometry.locate(b.range.start)).page == here.page) {
         return b;
       }
@@ -454,7 +478,8 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
     if (actions == null) return;
     final existing = await _bookmarkOnScreen();
     if (existing != null) {
-      await actions.delete(existing);
+      if (!mounted) return;
+      deleteAnnotationWithUndo(context, ref, existing, actions.repo);
     } else {
       final pos = ref.read(readerControllerProvider(widget.bookId)).value;
       if (pos == null) return;

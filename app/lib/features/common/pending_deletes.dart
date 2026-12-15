@@ -11,6 +11,20 @@ final undoWindowProvider = Provider<Duration>(
   (ref) => const Duration(seconds: 5),
 );
 
+/// The delete the user most recently made and may still undo (its [message] is shown in the undo banner of sheets,
+/// where a snackbar would sit behind the scrim).
+final lastDeletedProvider =
+    NotifierProvider<LastDeleted, ({String id, String message})?>(
+      LastDeleted.new,
+    );
+
+class LastDeleted extends Notifier<({String id, String message})?> {
+  @override
+  ({String id, String message})? build() => null;
+
+  void set(String id, String message) => state = (id: id, message: message);
+}
+
 /// The ids hidden by a delete that can still be undone (T723). Lists and painters filter on it so an item vanishes at
 /// once; the database is written only when the undo window ends, the screen is left or the app goes to the
 /// background. Nothing reaches the op log during the window, so Undo needs no "restore" and no tombstone is ever

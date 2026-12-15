@@ -3,7 +3,7 @@ id: 724
 title: "Delete highlights, notes and bookmarks with undo"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [polish, annotations]
 milestone: M7b
 blocked_by: [723]

@@ -48,6 +48,9 @@ class AnnotationsSheet extends StatefulWidget {
     this.orphaned = const {},
     this.initialFilter = AnnotationFilter.all,
     this.footer,
+    this.onDelete,
+    this.onDeleteAll,
+    this.undoBanner,
   });
 
   final ReaderTheme theme;
@@ -60,6 +63,15 @@ class AnnotationsSheet extends StatefulWidget {
   final Set<String> orphaned;
   final AnnotationFilter initialFilter;
   final Widget? footer;
+
+  /// Shows a trash button on every row (T724); the host deletes with an undo window.
+  final ValueChanged<Annotation>? onDelete;
+
+  /// Shows "Delete all" under the list; the host asks first.
+  final VoidCallback? onDeleteAll;
+
+  /// An `UndoBanner` for the last delete, shown under the list while its window is open.
+  final Widget? undoBanner;
 
   @override
   State<AnnotationsSheet> createState() => _AnnotationsSheetState();
@@ -131,9 +143,41 @@ class _AnnotationsSheetState extends State<AnnotationsSheet> {
                       ),
                       orphaned: widget.orphaned.contains(shown[i].id),
                       onTap: () => widget.onSelected(shown[i]),
+                      onDelete: widget.onDelete == null
+                          ? null
+                          : () => widget.onDelete!(shown[i]),
                     ),
                   ),
           ),
+          if (widget.undoBanner case final banner?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                BkSpacing.s24,
+                BkSpacing.s8,
+                BkSpacing.s24,
+                0,
+              ),
+              child: banner,
+            ),
+          if (widget.onDeleteAll != null && widget.annotations.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: GestureDetector(
+                key: const Key('ann.deleteAll'),
+                behavior: HitTestBehavior.opaque,
+                onTap: widget.onDeleteAll,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: BkSpacing.s24,
+                    vertical: BkSpacing.s12,
+                  ),
+                  child: Text(
+                    'Delete all highlights, notes and bookmarks',
+                    style: BkText.label.copyWith(color: theme.dim),
+                  ),
+                ),
+              ),
+            ),
           if (widget.footer case final footer?) ...[
             const SizedBox(height: BkSpacing.s8),
             Padding(
@@ -194,6 +238,7 @@ class _Row extends StatelessWidget {
     required this.location,
     required this.orphaned,
     required this.onTap,
+    this.onDelete,
   });
 
   final Annotation annotation;
@@ -201,6 +246,7 @@ class _Row extends StatelessWidget {
   final String location;
   final bool orphaned;
   final VoidCallback onTap;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -256,6 +302,26 @@ class _Row extends StatelessWidget {
                   ],
                 ),
               ),
+              if (onDelete != null)
+                Semantics(
+                  button: true,
+                  label: 'Delete',
+                  child: GestureDetector(
+                    key: Key('ann.delete.${a.id}'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onDelete,
+                    child: SizedBox(
+                      width: 44,
+                      child: Center(
+                        child: Icon(
+                          Icons.delete_outline,
+                          size: 20,
+                          color: theme.dim,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

@@ -99,6 +99,24 @@ void main() {
     },
   );
 
+  test('export all rewrites the file of a book whose last annotation was '
+      'deleted, and still skips books that never had one', () async {
+    final emma = await book('e', 'Emma');
+    await book('b', 'Nothing here');
+    await highlight(emma, 'to be deleted');
+    expect(await exporter.exportAll(DirectoryExportTarget(dir.path)), 1);
+    final file = File('${dir.path}/Books/Emma.md');
+    expect(await file.readAsString(), contains('> to be deleted'));
+
+    final live = await db.annotations.watchBook(emma.id).first;
+    await db.annotations.delete(live.single.id);
+    expect(await exporter.exportAll(DirectoryExportTarget(dir.path)), 1);
+    final md = await file.readAsString();
+    expect(md, isNot(contains('to be deleted')));
+    expect(md, contains('notes: 0'));
+    expect(books().listSync(), hasLength(1), reason: 'no file for the other');
+  });
+
   test('export all: only books with annotations; a later book with the same '
       'title gets the author', () async {
     final a = await book('a', 'Emma', author: 'Jane Austen');

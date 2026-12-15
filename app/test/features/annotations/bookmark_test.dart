@@ -47,8 +47,11 @@ void main() {
 
     await tester.tap(find.byKey(const Key('sheet.bookmark')));
     await h.settle(tester, rounds: 8);
-    expect(await _stored(tester, h), isEmpty);
+    // Hidden at once, written when the undo window ends (T723/T724).
     expect(find.byKey(const ValueKey('bookmark-mark-5')), findsNothing);
+    await tester.pump(const Duration(seconds: 6));
+    await h.settle(tester, rounds: 8);
+    expect(await _stored(tester, h), isEmpty);
     expect(find.text('Bookmark'), findsOneWidget);
   });
 
@@ -68,6 +71,9 @@ void main() {
     expect((await _stored(tester, h)).single.kind, AnnotationKind.bookmark);
     expect(find.byKey(const ValueKey('bookmark-mark-0')), findsOneWidget);
     await ctrlD();
+    expect(find.byKey(const ValueKey('bookmark-mark-0')), findsNothing);
+    await tester.pump(const Duration(seconds: 6)); // the undo window
+    await h.settle(tester, rounds: 8);
     expect(await _stored(tester, h), isEmpty);
   });
 }

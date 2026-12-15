@@ -90,6 +90,8 @@ void main() {
     await h.settle(tester, rounds: 3);
     await tester.tap(find.byKey(const Key('toolbar.delete')));
     await h.settle(tester, rounds: 8);
+    await tester.pump(const Duration(seconds: 6)); // the undo window ends
+    await h.settle(tester, rounds: 8);
     expect(await _stored(tester, h), isEmpty);
     expect(painterOn(tester, 0), isNull);
   });

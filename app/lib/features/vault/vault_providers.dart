@@ -1,6 +1,7 @@
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../common/pending_deletes.dart';
 import '../library/library_providers.dart';
 import '../reader/reader_providers.dart';
 import '../annotations/annotations_sheet.dart' show AnnotationFilter;
@@ -86,7 +87,13 @@ final allAnnotationsProvider = StreamProvider.autoDispose<List<Annotation>>((
   ref,
 ) async* {
   final db = await ref.watch(appDatabaseProvider.future);
-  yield* db.annotations.watchAll();
+  final hidden = ref.watch(pendingDeletesProvider); // deleted, still undoable
+  yield* db.annotations.watchAll().map(
+    (l) => [
+      for (final a in l)
+        if (!hidden.contains(a.id)) a,
+    ],
+  );
 });
 
 /// The Notes section's chip.
