@@ -3,7 +3,7 @@ id: 731
 title: "Integration tests for delete and undo"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, app]
 milestone: M7b
 blocked_by: [730]
@@ -21,7 +21,7 @@ Windows and emulator: remove a book and undo; remove and rescan; delete a highli
 - Plan D4
 
 ## Tasks
-- [ ] Write `integration_test/delete_test.dart`; run on both targets.
+- [x] Write `integration_test/delete_test.dart`; run on both targets.
 
 ## Acceptance
 - Passes on Windows and the emulator.
