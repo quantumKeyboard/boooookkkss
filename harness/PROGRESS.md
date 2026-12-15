@@ -2012,3 +2012,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `sessions_sheet_test.dart` (helpers, rows/total/order, empty, golden viewed), detail test opens the sheet; detail goldens regenerated for the extra row and viewed; `verify.sh --changed` OK.
 - Decisions: pages = chars read / 1,500, one decimal under 10; a session with no measured characters shows time only.
 - Next session should know: sessions of other devices appear automatically once Phase 8 merges them into `sessions`.
+
+## 2026-12-15 20:36 · T711 design_system: HeatmapGrid and TimeBars
+- Did: `HeatmapGrid` (one `CustomPaint`: 12x12 cells, radius 3, 3 gap, 7 rows Monday-first, month names above, five spec colours, scrolls sideways from the latest week, hover/tap shows the cell's tooltip under the grid; plain `HeatmapCell(date, level, tooltip)` so design_system needs no domain) and `TimeBars` (label + value over a `GradientProgressBar`, empty text); exported; gallery section in the example app.
+- Verified: `heatmap_grid_test.dart`, `time_bars_test.dart` (colours, size, tooltip, empty, partial week, text scale 1.3, goldens `heatmap_grid.png` and `time_bars.png` viewed against VISUAL_SPEC 5.8); `verify.sh --changed` OK.
+- Decisions: the spec file `docs/modules/design_system.md` (FINAL) was not edited: the two components are documented in `docs/modules/stats.md`; per-cell semantics would be 371 nodes, so the grid has one summary label (`semanticLabel`) instead.
+- Next session should know: the "every component has a golden" test only checks names listed in design_system.md, so the new goldens are not enforced by it.

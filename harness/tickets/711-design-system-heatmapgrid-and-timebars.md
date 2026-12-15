@@ -3,7 +3,7 @@ id: 711
 title: "design_system: HeatmapGrid and TimeBars"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [design-system, stats]
 milestone: M7
 blocked_by: []
@@ -21,9 +21,9 @@ The two drawn parts of the Stats page, as reusable components with goldens.
 - packages/design_system/lib/src/components/stat_tile.dart, gradient_progress_bar.dart
 
 ## Tasks
-- [ ] `HeatmapGrid({required List<HeatmapCell> weeks...})` taking plain values (date label, level 0-4, tooltip text) so design_system does not depend on domain: 12x12 cells, radius 3, 3 gap, 7 rows, month labels `label` `textLo`, five level colours per spec, horizontal scroll to the latest week, per-cell `Semantics`/tooltip.
-- [ ] `TimeBars` (rows of label, brand-gradient bar on a `line` track, value text), empty state text.
-- [ ] Widget tests and goldens (levels, a year, empty); gallery entries in the example app; exported from the package.
+- [x] `HeatmapGrid({required List<HeatmapCell> weeks...})` taking plain values (date label, level 0-4, tooltip text) so design_system does not depend on domain: 12x12 cells, radius 3, 3 gap, 7 rows, month labels `label` `textLo`, five level colours per spec, horizontal scroll to the latest week, per-cell `Semantics`/tooltip.
+- [x] `TimeBars` (rows of label, brand-gradient bar on a `line` track, value text), empty state text.
+- [x] Widget tests and goldens (levels, a year, empty); gallery entries in the example app; exported from the package.
 
 ## Acceptance
 - Goldens approved by viewing them against the spec.
