@@ -3,7 +3,7 @@ id: 723
 title: "Undo window, snackbar and confirm sheet"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, app]
 milestone: M7b
 blocked_by: [722]
@@ -21,8 +21,8 @@ App-level infrastructure: `PendingDeletes` (deferred commit, 5 s), undo snackbar
 - Plan D0 and principles
 
 ## Tasks
-- [ ] Unit tests: timer commits once, Undo cancels, commit on dispose/pause, independent timers per id.
-- [ ] Widget tests and goldens for the confirm sheet (phone, desktop) and snackbar placement above the tab bar.
+- [x] Unit tests: timer commits once, Undo cancels, commit on dispose/pause, independent timers per id.
+- [x] Widget tests and goldens for the confirm sheet (phone, desktop) and snackbar placement above the tab bar.
 
 ## Acceptance
 - A deleted item vanishes at once, returns on Undo and is written only after the window.
