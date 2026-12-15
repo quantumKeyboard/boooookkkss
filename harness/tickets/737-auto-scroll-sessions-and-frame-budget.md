@@ -3,7 +3,7 @@ id: 737
 title: "Auto-scroll, sessions and frame budget"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, reader]
 milestone: M7c
 blocked_by: [736]
@@ -23,7 +23,7 @@ Auto-scroll counts as reading, bounded by the 10-minute stop; recorder test of t
 - docs/modules/stats.md
 
 ## Tasks
-- [ ] Recorder test with a fake clock; extend `scroll_perf_test.dart` or add `autoscroll_perf_test.dart`; budget worst frame 32 ms and tile cache under its cap.
+- [x] Recorder test with a fake clock; extend `scroll_perf_test.dart` or add `autoscroll_perf_test.dart`; budget worst frame 32 ms and tile cache under its cap.
 
 ## Acceptance
 - Budgets met; numbers in PROGRESS.
