@@ -3,7 +3,7 @@ id: 716
 title: "Reader tap rules as a pure function"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [polish, reader]
 milestone: M7a
 blocked_by: []

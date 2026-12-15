@@ -31,6 +31,7 @@ import 'search_sheet.dart';
 import 'toc_sheet.dart';
 import 'reader_providers.dart';
 import 'reader_style.dart';
+import 'reader_tap.dart';
 import 'paged_reader_view.dart';
 import 'scroll_reader_view.dart';
 import 'supported_formats.dart';
@@ -540,50 +541,56 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
                       behavior: HitTestBehavior.translucent,
                       onTapUp: (d) {
                         final sel = _selection;
-                        if (sel != null &&
-                            HardwareKeyboard.instance.isShiftPressed) {
-                          _extendSelection(sel, d.globalPosition);
-                          return;
-                        }
-                        if (sel != null) {
-                          _clearSelection();
-                          return;
-                        }
-                        final tapped = _pages.annotationAtGlobal(
-                          d.globalPosition,
-                        );
-                        if (tapped != null) {
-                          ref
-                              .read(
-                                readerSelectionProvider(widget.bookId).notifier,
+                        final tapped = sel == null
+                            ? _pages.annotationAtGlobal(d.globalPosition)
+                            : null;
+                        final word = sel == null && tapped == null
+                            ? _pages.underlineAtGlobal(
+                                d.globalPosition,
+                                widget.bookId,
                               )
-                              .set(
+                            : null;
+                        switch (readerTapAction(
+                          kind: d.kind,
+                          x: d.localPosition.dx,
+                          width: size.width,
+                          hasSelection: sel != null,
+                          shiftHeld: HardwareKeyboard.instance.isShiftPressed,
+                          onAnnotation: tapped != null,
+                          onVocabWord: word != null,
+                        )) {
+                          case ReaderTapAction.extendSelection:
+                            _extendSelection(sel!, d.globalPosition);
+                          case ReaderTapAction.clearSelection:
+                            _clearSelection();
+                          case ReaderTapAction.openAnnotation:
+                            ref
+                                .read(
+                                  readerSelectionProvider(widget.bookId)
+                                      .notifier,
+                                )
+                                .set(
+                                  ReaderSelection(
+                                    start: tapped!.range.start,
+                                    end: tapped.range.end,
+                                    annotationId: tapped.id,
+                                  ),
+                                );
+                          case ReaderTapAction.lookupWord:
+                            unawaited(
+                              _lookup(
                                 ReaderSelection(
-                                  start: tapped.range.start,
-                                  end: tapped.range.end,
-                                  annotationId: tapped.id,
+                                  start: word!.start,
+                                  end: word.end,
                                 ),
-                              );
-                          return;
-                        }
-                        final word = _pages.underlineAtGlobal(
-                          d.globalPosition,
-                          widget.bookId,
-                        );
-                        if (word != null) {
-                          unawaited(
-                            _lookup(
-                              ReaderSelection(start: word.start, end: word.end),
-                            ),
-                          );
-                          return;
-                        }
-                        final third = size.width / 3;
-                        final x = d.localPosition.dx;
-                        if (x > third && x < 2 * third) {
-                          _controller.toggleChrome();
-                        } else {
-                          _navigation?.page(forward: x >= 2 * third);
+                              ),
+                            );
+                          case ReaderTapAction.toggleChrome:
+                            _controller.toggleChrome();
+                          case ReaderTapAction.previousPage:
+                            _navigation?.page(forward: false);
+                          case ReaderTapAction.nextPage:
+                            _navigation?.page(forward: true);
                         }
                       },
                       child: state.layout == null
