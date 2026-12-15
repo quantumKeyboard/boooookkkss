@@ -3,7 +3,7 @@ id: 735
 title: "Auto-scroll HUD, sheet action and shortcuts"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, reader]
 milestone: M7c
 blocked_by: [734]
@@ -22,7 +22,7 @@ HUD pill (- speed + stop), reader-sheet action, Ctrl+Space, Up/Down for speed, E
 - docs/modules/reader.md
 
 ## Tasks
-- [ ] Widget tests; HUD goldens in Ink and Paper (no teal, no gradient).
+- [x] Widget tests; HUD goldens in Ink and Paper (no teal, no gradient).
 
 ## Acceptance
 - Start, speed and stop work by touch and keys.
