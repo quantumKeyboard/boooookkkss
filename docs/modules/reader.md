@@ -69,3 +69,12 @@ Widget tests with a fake `BookDocument`; unit tests for `PageGeometry` and `Tile
 (sum of cropped page heights of P&P chapter 11 = its content height, ADR 0009); `integration_test` on Windows and the
 Android emulator (open, page text, search, reopen-by-path, position restore); timings of open-to-first-page and first
 tile on both.
+
+## Auto-scroll (addendum, owner-approved after M7, tickets T733-T740)
+App-internal and additive; nothing in the engine or the package API changes. `AutoScrollState` (`reader/auto_scroll.dart`)
+is a pure value: seven speed steps (0.25 to 3x of one line per two seconds, scaled by font size and line height),
+pause on pointer, wheel or key input and resume 1.5 s after the last one, hold while the chrome, a sheet or a selection
+is open, stop at the end of the book and after 10 minutes without real input. `autoScrollProvider(bookId)` owns it with a
+clock; `ReaderNavigation` gains `canAutoScroll` (the scroll view can; the paged view cannot yet), and the scroll view
+drives it with a `Ticker` calling `jumpTo(offset + v * dt)`. Auto-scroll's own movement is not input; it counts as
+reading time only until the 10-minute stop.

@@ -3,7 +3,7 @@ id: 734
 title: "Auto-scroll in the scroll view"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [polish, reader]
 milestone: M7c
 blocked_by: [733]

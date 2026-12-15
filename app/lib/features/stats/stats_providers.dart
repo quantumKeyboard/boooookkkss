@@ -8,8 +8,8 @@ import 'session_recorder.dart' show clockProvider;
 
 /// Every live reading session of every device, newest first.
 final sessionsProvider = StreamProvider<List<ReadingSession>>((ref) async* {
-  final db = await ref.watch(appDatabaseProvider.future);
   final hidden = ref.watch(pendingDeletesProvider); // deleted, still undoable
+  final db = await ref.watch(appDatabaseProvider.future);
   yield* db.sessions.watchAll().map(
     (l) => [
       for (final s in l)
@@ -21,10 +21,10 @@ final sessionsProvider = StreamProvider<List<ReadingSession>>((ref) async* {
 /// The live sessions of one book, newest first.
 final bookSessionsProvider =
     StreamProvider.family<List<ReadingSession>, String>((ref, bookId) async* {
-      final db = await ref.watch(appDatabaseProvider.future);
       final hidden = ref.watch(
         pendingDeletesProvider,
       ); // deleted, still undoable
+      final db = await ref.watch(appDatabaseProvider.future);
       yield* db.sessions
           .watchBook(bookId)
           .map(

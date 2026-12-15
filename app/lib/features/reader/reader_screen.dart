@@ -38,6 +38,7 @@ import 'jump_back_chip.dart';
 import '../common/pending_deletes.dart';
 import '../common/undo_banner.dart';
 import '../annotations/annotation_delete.dart';
+import 'auto_scroll_controller.dart';
 import 'reader_header.dart';
 import 'reader_sheet.dart';
 import 'search_sheet.dart';
@@ -118,6 +119,9 @@ abstract interface class ReaderNavigation {
 
   /// Forward or back by a small step (arrow keys).
   void step({required bool forward});
+
+  /// Whether this view can scroll by itself (auto-scroll, T734). The scroll view can; the paged view cannot yet.
+  bool get canAutoScroll;
 }
 
 /// The open book: the reading view under the header band, the chrome, and the reader's keys.
@@ -533,6 +537,11 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
     }
   }
 
+  AutoScrollController get _autoScroll =>
+      ref.read(autoScrollProvider(widget.bookId).notifier);
+
+  var _autoHeld = false;
+
   /// Any pointer or key event in the reader is input for the session timer.
   void _recordInput() {
     if (!ref.read(sessionRecordingEnabledProvider)) return;
@@ -544,6 +553,7 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
       return KeyEventResult.ignored;
     }
     _recordInput();
+    _autoScroll.nudge();
     final key = event.logicalKey;
     final ctrl = HardwareKeyboard.instance.isControlPressed;
     final selection = _selection;
@@ -646,19 +656,37 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
         ? ref.watch(sessionRecorderProvider(widget.bookId)).value
         : null;
     recorder?.position(state.position);
+    // Keeps auto-scroll alive with the reader; the view runs it (T734). It holds while the chrome, a sheet or a
+    // selection is open.
+    ref.watch(autoScrollProvider(widget.bookId).select((s) => s.running));
+    final autoHeld = state.chromeVisible || _selection != null;
+    if (autoHeld != _autoHeld) {
+      _autoHeld = autoHeld;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _autoScroll.setHeld(autoHeld);
+      });
+    }
     final theme = state.prefs.theme;
     final fade = motionDuration(context, BkMotion.fast);
     final sheetVisible = state.chromeVisible && !_sheetHidden;
     final chipVisible = _chipShown && state.trailDepth > 0 && !sheetVisible;
     return Listener(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: (_) => _recordInput(),
+      onPointerDown: (_) {
+        _recordInput();
+        _autoScroll.pointerDown();
+      },
+      onPointerUp: (_) => _autoScroll.pointerUp(),
+      onPointerCancel: (_) => _autoScroll.pointerUp(),
       onPointerMove: (_) => _recordInput(),
       onPointerHover: (e) {
         _recordInput();
         _hoverHeaderCheck(e);
       },
-      onPointerSignal: (_) => _recordInput(),
+      onPointerSignal: (_) {
+        _recordInput();
+        _autoScroll.nudge();
+      },
       child: Focus(
         autofocus: true,
         onKeyEvent: _onKey,

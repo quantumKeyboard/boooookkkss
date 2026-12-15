@@ -51,8 +51,8 @@ final bookOpenerProvider = FutureProvider<BookOpener>((ref) async {
 
 /// Books opened on this device, most recent first.
 final recentBooksProvider = StreamProvider<List<Book>>((ref) async* {
-  final db = await ref.watch(appDatabaseProvider.future);
   final hidden = ref.watch(pendingDeletesProvider); // removed, still undoable
+  final db = await ref.watch(appDatabaseProvider.future);
   yield* db.books.watchRecent().map(
     (l) => [
       for (final b in l)

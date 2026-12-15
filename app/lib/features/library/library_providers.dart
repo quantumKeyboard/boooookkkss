@@ -46,8 +46,8 @@ final watchedRootsProvider = StreamProvider<List<WatchedRoot>>((ref) async* {
 
 /// Every book with its progress, presence and tag/collection ids.
 final libraryEntriesProvider = StreamProvider<List<LibraryEntry>>((ref) async* {
-  final db = await ref.watch(appDatabaseProvider.future);
   final hidden = ref.watch(pendingDeletesProvider); // removed, still undoable
+  final db = await ref.watch(appDatabaseProvider.future);
   yield* db.library.watchEntries().map(
     (l) => [
       for (final e in l)
@@ -62,8 +62,8 @@ final shelfCountsProvider = StreamProvider<List<ShelfCount>>((ref) async* {
 });
 
 final collectionsProvider = StreamProvider<List<Collection>>((ref) async* {
-  final db = await ref.watch(appDatabaseProvider.future);
   final hidden = ref.watch(pendingDeletesProvider); // deleted, still undoable
+  final db = await ref.watch(appDatabaseProvider.future);
   yield* db.collections.watchAll().map(
     (l) => [
       for (final c in l)
@@ -73,8 +73,8 @@ final collectionsProvider = StreamProvider<List<Collection>>((ref) async* {
 });
 
 final tagsProvider = StreamProvider<List<Tag>>((ref) async* {
-  final db = await ref.watch(appDatabaseProvider.future);
   final hidden = ref.watch(pendingDeletesProvider); // deleted, still undoable
+  final db = await ref.watch(appDatabaseProvider.future);
   yield* db.tags.watchAll().map(
     (l) => [
       for (final t in l)

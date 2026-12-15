@@ -15,10 +15,10 @@ final chapterAnnotationsProvider = StreamProvider.autoDispose
       ref,
       key,
     ) async* {
-      final db = await ref.watch(appDatabaseProvider.future);
       final hidden = ref.watch(
         pendingDeletesProvider,
       ); // deleted, still undoable
+      final db = await ref.watch(appDatabaseProvider.future);
       yield* db.annotations
           .watchChapter(key.bookId, key.chapter)
           .map(
@@ -32,10 +32,10 @@ final chapterAnnotationsProvider = StreamProvider.autoDispose
 /// Every annotation of a book, in reading order.
 final bookAnnotationsProvider = StreamProvider.autoDispose
     .family<List<Annotation>, String>((ref, bookId) async* {
-      final db = await ref.watch(appDatabaseProvider.future);
       final hidden = ref.watch(
         pendingDeletesProvider,
       ); // deleted, still undoable
+      final db = await ref.watch(appDatabaseProvider.future);
       yield* db.annotations
           .watchBook(bookId)
           .map(

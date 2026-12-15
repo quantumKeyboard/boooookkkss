@@ -5,11 +5,14 @@ import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart' hide Rect;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../annotations/annotated_page.dart';
 import '../annotations/selection.dart';
+import 'auto_scroll.dart';
+import 'auto_scroll_controller.dart';
 import 'hit_highlight.dart';
 import 'page_text_cache.dart';
 import 'page_tiles.dart';
@@ -43,7 +46,7 @@ class ScrollReaderView extends ConsumerStatefulWidget {
 
 @visibleForTesting
 class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
-    with HitHighlights<ScrollReaderView>
+    with HitHighlights<ScrollReaderView>, SingleTickerProviderStateMixin
     implements ReaderNavigation {
   @override
   PageTextCache get highlightText => layout.text;
@@ -71,6 +74,57 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
   void initState() {
     super.initState();
     _sync();
+    ref.listenManual(autoScrollProvider(widget.bookId), (_, next) {
+      // The ticker runs only while auto-scroll does (T734).
+      if (next.running && !_auto.isActive) {
+        _autoLast = Duration.zero;
+        _autoReported = Duration.zero;
+        _auto.start();
+      } else if (!next.running && _auto.isActive) {
+        _auto.stop();
+      }
+    }, fireImmediately: true);
+  }
+
+  /// Drives auto-scroll: `jumpTo(offset + v * dt)` every frame while it runs.
+  late final Ticker _auto = createTicker(_autoFrame);
+  var _autoLast = Duration.zero;
+  var _autoReported = Duration.zero;
+
+  /// How often the position is reported while auto-scroll moves (the scroll debounce never fires while it does).
+  static const _autoReportEvery = Duration(milliseconds: 500);
+
+  void _autoFrame(Duration elapsed) {
+    final dt =
+        (elapsed - _autoLast).inMicroseconds / Duration.microsecondsPerSecond;
+    _autoLast = elapsed;
+    final control = ref.read(autoScrollProvider(widget.bookId).notifier);
+    control.tick();
+    final state = ref.read(autoScrollProvider(widget.bookId));
+    final scroll = _scroll;
+    if (!state.running || scroll == null || !scroll.hasClients) return;
+    final speed = state.velocity(control.now);
+    if (speed == 0 || dt <= 0) return;
+    final prefs = widget.state.prefs;
+    final reflowable = layout.reflowable;
+    final px = autoScrollPixelsPerSecond(
+      multiplier: speed,
+      fontSizePx: reflowable ? prefs.sizePt : 20,
+      lineHeight: reflowable ? prefs.lineHeight : 1.6,
+    );
+    final p = scroll.position;
+    final target = p.pixels + px * dt;
+    if (target >= p.maxScrollExtent) {
+      scroll.jumpTo(p.maxScrollExtent);
+      control.reachedEnd();
+      unawaited(_reportTop());
+      return;
+    }
+    scroll.jumpTo(target);
+    if (elapsed - _autoReported >= _autoReportEvery) {
+      _autoReported = elapsed;
+      unawaited(_reportTop());
+    }
   }
 
   @override
@@ -347,6 +401,9 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
       _scrollBy((layout.viewport.height - 48) * (forward ? 1 : -1));
 
   @override
+  bool get canAutoScroll => true;
+
+  @override
   void step({required bool forward}) =>
       _scrollBy(layout.viewport.height * 0.1 * (forward ? 1 : -1));
 
@@ -364,6 +421,7 @@ class ScrollReaderViewState extends ConsumerState<ScrollReaderView>
 
   @override
   void dispose() {
+    _auto.dispose();
     _report?.cancel();
     _scroll?.dispose();
     super.dispose();

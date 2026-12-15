@@ -52,8 +52,8 @@ class VaultBookFilterNotifier extends Notifier<String?> {
 final allVocabProvider = StreamProvider.autoDispose<List<VocabCard>>((
   ref,
 ) async* {
-  final db = await ref.watch(appDatabaseProvider.future);
   final hidden = ref.watch(pendingDeletesProvider); // deleted, still undoable
+  final db = await ref.watch(appDatabaseProvider.future);
   yield* db.vocab.watchAll().map(
     (l) => [
       for (final c in l)
@@ -92,8 +92,8 @@ final visibleVocabProvider = Provider.autoDispose<List<VocabCard>>((ref) {
 final allAnnotationsProvider = StreamProvider.autoDispose<List<Annotation>>((
   ref,
 ) async* {
-  final db = await ref.watch(appDatabaseProvider.future);
   final hidden = ref.watch(pendingDeletesProvider); // deleted, still undoable
+  final db = await ref.watch(appDatabaseProvider.future);
   yield* db.annotations.watchAll().map(
     (l) => [
       for (final a in l)

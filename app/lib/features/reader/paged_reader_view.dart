@@ -137,6 +137,9 @@ class PagedReaderViewState extends ConsumerState<PagedReaderView>
   void page({required bool forward}) => unawaited(_turn(forward ? 1 : -1));
 
   @override
+  bool get canAutoScroll => false;
+
+  @override
   void step({required bool forward}) => page(forward: forward);
 
   /// [_turnUnsafe], ignoring failures from a layout that was replaced meanwhile (LR_E_RANGE): the new layout
