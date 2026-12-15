@@ -1626,3 +1626,17 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   (counted inside the 400).
 - Next session should know: T609 (save) calls `sentenceAround` on `chapterTextRange` ±600; T610 uses `wordSpans` on the
   glyph text of a page (digits and emoji are not words).
+
+## 2026-12-15 · T605 Domain VocabCard and data schema v3: VocabRepo
+- Did: domain `VocabCard`, `VocabSnapshot`, `VocabSense` (JSON round trip; `tryParse` never throws). data: schema v3
+  (`vocab` gains `lemma`, `chapter`, `startOffset`, `endOffset`, `prefix`, `suffix`; the migration backfills
+  `lemma = lower(word)`), dumped schema v3 + regenerated `test/drift/app/generated`, `VocabRepo` / `DriftVocabRepo`
+  (dedupe, tombstone delete, `watchAll`/`watchBook`/`watchLemma`, `watchSavedForms` with distinct, `changes`),
+  `AppDatabase.vocab`, op sink writes.
+- Verified: domain 107 tests (4 new groups), data 44 tests (11 vocab tests, schema v3 creation test, a v2→v3 migration
+  test that keeps a vocab row and fills its lemma); `verify.sh --changed` OK.
+- Decisions: a stored range is single-chapter and its quote is the word (the table has no separate quote column); the
+  dedupe key is (lemma, book, chapter, start) with an anchor, else (lemma, book, sentence); `watchSavedForms` emits only
+  when the set changes (underline repaint churn).
+- Next session should know: `AnnotationsRepo.watchAll` is still T617. The app's `schemaVersion` assertions elsewhere
+  (database_test) now expect 3.
