@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:data/data.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'annotation_providers.dart';
 import 'auto_sync.dart';
 import 'export_target.dart';
-import '../reader/reader_providers.dart';
 
 /// The Notes & highlights sheet's export row: **Export…** writes this book's Markdown file into the export folder (asked
 /// for the first time), **Change folder** picks another. The outcome shows once under it; failures are never thrown.
@@ -57,17 +55,14 @@ class _ExportFooterState extends ConsumerState<ExportFooter> {
 
   /// Turning auto-sync on needs a folder (asked for when none) and writes this book once at once.
   Future<void> _setAutoSync(bool on) async {
-    final db = await ref.read(appDatabaseProvider.future);
+    final settings = await ref.read(notesSettingsProvider.future);
     if (on && _target == null) {
       final folder = await ref.read(exportFolderProvider.future);
       final target = await folder.pick();
       if (target == null) return;
       if (mounted) setState(() => _target = target);
     }
-    await db.settings.put(
-      SettingsKeys.annotationsAutoSync,
-      on ? 'true' : 'false',
-    );
+    await settings.setAutoSync(on);
     if (on) await _export();
   }
 

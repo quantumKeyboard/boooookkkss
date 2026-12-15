@@ -16,6 +16,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/memory_export_target.dart';
 import 'library_harness.dart';
 
 final class _Actions extends LibraryActions {
@@ -283,7 +284,7 @@ void main() {
         ),
       ),
     );
-    final target = _MemoryTarget();
+    final target = MemoryExportTarget();
     await pumpLibrary(
       tester,
       size: phoneSize,
@@ -304,15 +305,20 @@ void main() {
     await tester.tap(find.byKey(LibraryScreen.menuKey));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Export notes…'));
-    for (var i = 0; i < 20 && target.files.isEmpty; i++) {
+    for (
+      var i = 0;
+      i < 20 && target.folder('Books')?.files.isEmpty != false;
+      i++
+    ) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
       await tester.pump();
     }
     await tester.pump();
-    expect(target.files.keys, ['Emma.md']);
-    expect(target.files['Emma.md'], contains('> abc'));
+    final books = target.folder('Books')!;
+    expect(books.files.keys, ['Emma.md']);
+    expect(books.files['Emma.md'], contains('> abc'));
     expect(find.text('Exported 1 book to memory'), findsOneWidget);
   });
 
@@ -378,17 +384,6 @@ void main() {
     await scroll.up();
     await tester.pumpAndSettle();
   });
-}
-
-final class _MemoryTarget implements ExportTarget {
-  final files = <String, String>{};
-
-  @override
-  String get label => 'memory';
-
-  @override
-  Future<void> write(String fileName, String content) async =>
-      files[fileName] = content;
 }
 
 final class _Folder implements ExportFolder {

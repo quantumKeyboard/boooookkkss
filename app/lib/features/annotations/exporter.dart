@@ -28,7 +28,10 @@ bool needsFullText(Annotation a) {
   return r.end.offset - r.start.offset > (r.quote?.length ?? 0);
 }
 
-/// Renders a book's annotations as Markdown and writes them to an [ExportTarget]. One file per book; its name is
+/// The folder of the notes folder that holds the books' annotation files.
+const booksFolder = 'Books';
+
+/// Renders a book's annotations as Markdown and writes them to an [ExportTarget]'s `Books/` folder. One file per book; its name is
 /// stable: books are named in the order they joined the library, so a later book with the same title gets the
 /// " - author" (or id) suffix, never an earlier one.
 final class AnnotationExporter {
@@ -65,16 +68,21 @@ final class AnnotationExporter {
   Future<int> exportAll(ExportTarget target) =>
       _serial(() => _exportAll(target));
 
-  Future<String> _exportBook(String bookId, ExportTarget target) async {
+  Future<String> _exportBook(String bookId, ExportTarget notes) async {
     final books = await _books();
     final book = books.books[bookId];
     if (book == null) throw StateError('No book $bookId');
-    await _write(book, books.names[bookId]!, target);
+    await _write(
+      book,
+      books.names[bookId]!,
+      await notes.subfolder(booksFolder),
+    );
     return books.names[bookId]!;
   }
 
-  Future<int> _exportAll(ExportTarget target) async {
+  Future<int> _exportAll(ExportTarget notes) async {
     final books = await _books();
+    final target = await notes.subfolder(booksFolder);
     var written = 0;
     for (final id in books.books.keys) {
       final book = books.books[id]!;

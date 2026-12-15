@@ -202,10 +202,20 @@ final class NoOpSink implements OpSink {
 
 /// Settings keys used by the reader.
 abstract final class SettingsKeys {
-  /// Where Markdown exports go: a folder path (desktop) or a SAF tree URI (Android).
+  /// The notes folder, where every Markdown export goes (`Books/`, `Vocabulary/`): a folder path (desktop) or a SAF
+  /// tree URI (Android).
+  static const notesFolder = 'notes.folder';
+
+  /// `'true'` when the notes folder is kept in sync with every change.
+  static const notesAutoSync = 'notes.autoSync';
+
+  /// `'2'` once the flat Phase 5 exports in the notes folder have been moved into `Books/`.
+  static const notesLayoutVersion = 'notes.layoutVersion';
+
+  /// Phase 5's name of [notesFolder]. Read once as a fallback and copied; never written after Phase 6.
   static const annotationsExportFolder = 'annotations.exportFolder';
 
-  /// `'true'` when the export folder is kept in sync with every change.
+  /// Phase 5's name of [notesAutoSync] (same rule).
   static const annotationsAutoSync = 'annotations.autoSync';
 
   /// The last used [ReaderPrefs], given to books not opened yet.

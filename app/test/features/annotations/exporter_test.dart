@@ -12,6 +12,9 @@ import '../reader/fakes.dart';
 void main() {
   late AppDatabase db;
   late Directory dir;
+
+  /// Where the annotation files land: `<notes folder>/Books`.
+  Directory books() => Directory('${dir.path}/Books');
   late AnnotationExporter exporter;
 
   setUp(() async {
@@ -69,7 +72,7 @@ void main() {
         DirectoryExportTarget(dir.path),
       );
       expect(name, 'Emma.md');
-      final md = await File('${dir.path}/Emma.md').readAsString();
+      final md = await File('${dir.path}/Books/Emma.md').readAsString();
       expect(md, startsWith('---\ntitle: "Emma"\nauthor: "Jane Austen"\n'));
       expect(md, contains('book_id: "${emma.id}"'));
       expect(
@@ -77,16 +80,22 @@ void main() {
         contains('### Chapter One\n\n> handsome, clever, and rich\n\nHmm.\n'),
       );
       expect(md, contains('notes: 1'));
-      expect(dir.listSync().map((f) => f.uri.pathSegments.last), ['Emma.md']);
+      expect(books().listSync().map((f) => f.uri.pathSegments.last), [
+        'Emma.md',
+      ]);
+      expect(
+        dir.listSync().map((f) => f.path.split(Platform.pathSeparator).last),
+        ['Books'],
+      );
 
       // A second export replaces the file.
       await highlight(emma, 'second');
       await exporter.exportBook(emma.id, DirectoryExportTarget(dir.path));
       expect(
-        await File('${dir.path}/Emma.md').readAsString(),
+        await File('${dir.path}/Books/Emma.md').readAsString(),
         contains('> second'),
       );
-      expect(dir.listSync(), hasLength(1));
+      expect(books().listSync(), hasLength(1));
     },
   );
 
@@ -99,10 +108,13 @@ void main() {
     await highlight(c, 'two');
     final n = await exporter.exportAll(DirectoryExportTarget(dir.path));
     expect(n, 2);
-    final names = dir.listSync().map((f) => f.uri.pathSegments.last).toSet();
+    final names = books()
+        .listSync()
+        .map((f) => f.uri.pathSegments.last)
+        .toSet();
     expect(names, {'Emma.md', 'Emma - Someone Else.md'});
     expect(
-      await File('${dir.path}/Emma - Someone Else.md').readAsString(),
+      await File('${dir.path}/Books/Emma - Someone Else.md').readAsString(),
       contains('> two'),
     );
   });
@@ -170,7 +182,7 @@ void main() {
       final a = await add(b, 1, 100, 1, 3100);
       expect(a.range.quote!.length, maxQuoteLength);
       await withText().exportBook(b.id, DirectoryExportTarget(dir.path));
-      final md = await File('${dir.path}/Long.md').readAsString();
+      final md = await File('${dir.path}/Books/Long.md').readAsString();
       final full = chapter(1).substring(100, 3100);
       expect(md, contains('> $full'));
       expect(md, isNot(contains('…')));
@@ -181,7 +193,7 @@ void main() {
       final b = await book('x', 'Cross');
       await add(b, 2, 3980, 3, 25);
       await withText().exportBook(b.id, DirectoryExportTarget(dir.path));
-      final md = await File('${dir.path}/Cross.md').readAsString();
+      final md = await File('${dir.path}/Books/Cross.md').readAsString();
       expect(md, contains('> ${chapter(2).substring(3980).trim()}\n>\n'));
       expect(md, contains('> ${chapter(3).substring(0, 25).trim()}\n'));
     });
@@ -193,7 +205,7 @@ void main() {
         final a = await add(b, 1, 0, 1, 2000);
         await withText(fail: true)
             .exportBook(b.id, DirectoryExportTarget(dir.path));
-        final md = await File('${dir.path}/Fallback.md').readAsString();
+        final md = await File('${dir.path}/Books/Fallback.md').readAsString();
         expect(md, contains('> ${a.range.quote!.trim()}…'));
       },
     );
@@ -235,20 +247,47 @@ void main() {
   );
 }
 
+/// The notes folder whose `Books/` is slow and counts concurrent writes.
 final class _SlowTarget implements ExportTarget {
   final writes = <String>[];
   var _inFlight = 0;
   var maxInFlight = 0;
+  late final _books = _SlowBooks(this);
 
   @override
   String get label => 'slow';
 
   @override
+  Future<ExportTarget> subfolder(String name) async {
+    expect(name, 'Books');
+    return _books;
+  }
+
+  @override
+  Future<void> write(String fileName, String content) =>
+      throw StateError('annotation files belong in Books/');
+
+  @override
+  Future<List<String>> list() async => const [];
+
+  @override
+  Future<String?> read(String name) async => null;
+
+  @override
+  Future<void> delete(String name) async {}
+}
+
+final class _SlowBooks extends _SlowTarget {
+  _SlowBooks(this.root);
+
+  final _SlowTarget root;
+
+  @override
   Future<void> write(String fileName, String content) async {
-    _inFlight++;
-    if (_inFlight > maxInFlight) maxInFlight = _inFlight;
+    root._inFlight++;
+    if (root._inFlight > root.maxInFlight) root.maxInFlight = root._inFlight;
     await Future<void>.delayed(const Duration(milliseconds: 20));
-    writes.add(fileName);
-    _inFlight--;
+    root.writes.add(fileName);
+    root._inFlight--;
   }
 }

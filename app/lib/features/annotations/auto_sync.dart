@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:data/data.dart';
-
 import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/widgets.dart';
@@ -71,12 +69,10 @@ final class AnnotationAutoSync {
   }
 }
 
-/// Whether auto-sync is on (`annotations.autoSync` = "true").
+/// Whether auto-sync is on (`notes.autoSync` = "true").
 final autoSyncEnabledProvider = StreamProvider<bool>((ref) async* {
-  final db = await ref.watch(appDatabaseProvider.future);
-  yield* db.settings
-      .watch(SettingsKeys.annotationsAutoSync)
-      .map((v) => v == 'true');
+  final settings = await ref.watch(notesSettingsProvider.future);
+  yield* settings.watchAutoSync();
 });
 
 /// The last auto-sync failure, shown once in the Notes sheet (which clears it).

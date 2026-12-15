@@ -26,8 +26,8 @@ void main() {
       sizeBytes: 1,
       title: 'Persuasion',
     );
-    await db.settings.put(SettingsKeys.annotationsExportFolder, dir.path);
-    await db.settings.put(SettingsKeys.annotationsAutoSync, 'true');
+    await db.settings.put(SettingsKeys.notesFolder, dir.path);
+    await db.settings.put(SettingsKeys.notesAutoSync, 'true');
     final container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWith((ref) async => db),
@@ -52,7 +52,7 @@ void main() {
     }
     await container.read(annotationAutoSyncProvider.future);
 
-    final file = File('${dir.path}/Persuasion.md');
+    final file = File('${dir.path}/Books/Persuasion.md');
     Future<Duration> until(bool Function(String text) ok) async {
       final watch = Stopwatch()..start();
       while (watch.elapsed < const Duration(seconds: 5)) {
@@ -110,8 +110,8 @@ void main() {
         quote: 'while',
       ),
     );
-    await db.settings.put(SettingsKeys.annotationsExportFolder, dir.path);
-    await db.settings.put(SettingsKeys.annotationsAutoSync, 'true');
+    await db.settings.put(SettingsKeys.notesFolder, dir.path);
+    await db.settings.put(SettingsKeys.notesAutoSync, 'true');
     final container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWith((ref) async => db),
@@ -129,7 +129,7 @@ void main() {
     );
     addTearDown(container.dispose);
     container.listen(annotationAutoSyncProvider, (_, _) {});
-    final file = File('${dir.path}/Emma.md');
+    final file = File('${dir.path}/Books/Emma.md');
     final watch = Stopwatch()..start();
     while (!file.existsSync() && watch.elapsed < const Duration(seconds: 10)) {
       await Future<void>.delayed(const Duration(milliseconds: 100));

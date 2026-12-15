@@ -40,12 +40,12 @@ void main() {
     expect(calls.first.method, 'pickTree');
     expect(calls.first.arguments, {'write': true});
     expect(target.label, 'Documents/Vault');
-    expect(await db.settings.get(SettingsKeys.annotationsExportFolder), tree);
+    expect(await db.settings.get(SettingsKeys.notesFolder), tree);
     expect((await folder.current())!.label, 'Documents/Vault');
   });
 
   test('a revoked grant means no folder', () async {
-    await db.settings.put(SettingsKeys.annotationsExportFolder, tree);
+    await db.settings.put(SettingsKeys.notesFolder, tree);
     granted = false;
     expect(await SafExportFolder(settings: db.settings).current(), isNull);
     expect(calls.single.method, 'hasWriteGrant');

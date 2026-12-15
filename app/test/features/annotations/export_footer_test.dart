@@ -71,7 +71,7 @@ void main() {
     final name = '${FakeBookDocument().title}.md';
     expect(find.text('Exported $name'), findsOneWidget);
     expect(find.text(dir.path), findsOneWidget);
-    final file = File('${dir.path}/$name');
+    final file = File('${dir.path}/Books/$name');
     expect(
       await tester.runAsync(file.readAsString),
       contains('> exported words'),
@@ -117,7 +117,7 @@ void main() {
       await h.settle(tester, rounds: 20);
       expect(
         await tester.runAsync(
-          () => h.db.settings.get(SettingsKeys.annotationsAutoSync),
+          () => h.db.settings.get(SettingsKeys.notesAutoSync),
         ),
         'true',
       );

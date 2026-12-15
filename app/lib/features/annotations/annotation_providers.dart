@@ -2,6 +2,7 @@ import 'package:domain/domain.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../notes/notes_settings.dart';
 import '../reader/reader_providers.dart';
 import 'export_target.dart';
 import 'annotation_actions.dart' show readFullTexts;
@@ -75,7 +76,13 @@ final bookOutlineProvider = FutureProvider.autoDispose
       return load(bookId);
     });
 
-/// The export folder: a folder on disk (Windows), a SAF tree (Android).
+/// The notes folder's settings (with the one-time copy from Phase 5's keys).
+final notesSettingsProvider = FutureProvider<NotesSettings>((ref) async {
+  final db = await ref.watch(appDatabaseProvider.future);
+  return NotesSettings(db.settings);
+});
+
+/// The notes folder: a folder on disk (Windows), a SAF tree (Android).
 final exportFolderProvider = FutureProvider<ExportFolder>((ref) async {
   final db = await ref.watch(appDatabaseProvider.future);
   return defaultTargetPlatform == TargetPlatform.android
