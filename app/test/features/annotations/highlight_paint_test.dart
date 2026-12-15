@@ -121,6 +121,35 @@ void main() {
     expect(painterOn(tester, 4)!.painted[a.id], hasLength(2));
   });
 
+  testWidgets('a note crossing pages gets its marker on the last page only', (
+    tester,
+  ) async {
+    final doc = FakeBookDocument(contentTop: 10, contentBottom: 510);
+    final h = ReaderHarness(doc);
+    await h.pump(tester, size: const Size(400, 800));
+    h.controller.goTo(Anchor(bookId: h.bookId, chapter: 1, offset: 80));
+    await h.settle(tester, rounds: 8);
+    // Chapter 1 offsets 90..110: page 4 holds 90–99, page 5 holds 100–109.
+    final note = await addHighlight(
+      tester,
+      h,
+      chapter: 1,
+      start: 90,
+      end: 110,
+      kind: AnnotationKind.note,
+    );
+    final on4 = painterOn(
+      tester,
+      4,
+    )!.ranges.singleWhere((r) => r.id == note.id);
+    final on5 = painterOn(
+      tester,
+      5,
+    )!.ranges.singleWhere((r) => r.id == note.id);
+    expect(on4.marker, isNull);
+    expect(on5.marker, isNotNull);
+  });
+
   testWidgets('fixed layout (PDF) pages are painted at their scale', (
     tester,
   ) async {

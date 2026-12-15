@@ -188,6 +188,20 @@ class _AnnotatedPageState extends ConsumerState<AnnotatedPage>
     return first != null && at.offset >= first && at.offset <= last!;
   }
 
+  /// Whether this page holds the last code unit of [a]'s range (separators are glyphs too, so that unit is always on
+  /// some page). Selections never end at a chapter's offset 0 (the end is one past the last selected glyph); for such
+  /// a range the marker goes where the next chapter begins on the same page (fixed layout), else nowhere.
+  bool _holdsLastUnit(d.PageText text, d.Annotation a) {
+    final end = a.range.end;
+    if (end.offset > 0) {
+      return text.glyphs.any(
+        (g) => g.chapter == end.chapter && g.offset == end.offset - 1,
+      );
+    }
+    return text.glyphs.any((g) => a.covers(g.chapter, g.offset)) &&
+        text.glyphs.any((g) => g.chapter >= end.chapter);
+  }
+
   void _load() {
     if (identical(_source, widget.text) && _page == widget.page) return;
     _source = widget.text;
@@ -244,7 +258,8 @@ class _AnnotatedPageState extends ConsumerState<AnnotatedPage>
             id: a.id,
             rects: rects,
             fill: ReaderHighlights.fill(theme, a.color.name),
-            marker: a.kind == d.AnnotationKind.note
+            // After the note's last glyph only: on the page that holds it.
+            marker: a.kind == d.AnnotationKind.note && _holdsLastUnit(text, a)
                 ? ReaderHighlights.swatch(theme, a.color.name)
                 : null,
           ),
