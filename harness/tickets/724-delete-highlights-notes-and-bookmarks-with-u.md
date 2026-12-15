@@ -3,7 +3,7 @@ id: 724
 title: "Delete highlights, notes and bookmarks with undo"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, annotations]
 milestone: M7b
 blocked_by: [723]
@@ -22,8 +22,8 @@ Undo on the toolbar delete; delete in the reader Notes sheet (swipe/trash); Vaul
 - docs/modules/annotations.md
 
 ## Tasks
-- [ ] Widget tests: swipe, trash button, Undo, painted highlight vanishes at once and returns on Undo.
-- [ ] Exporter test for the last-annotation-deleted case (`Books/<title>.md`).
+- [x] Widget tests: swipe, trash button, Undo, painted highlight vanishes at once and returns on Undo.
+- [x] Exporter test for the last-annotation-deleted case (`Books/<title>.md`).
 
 ## Acceptance
 - Every annotation list can delete with Undo.
