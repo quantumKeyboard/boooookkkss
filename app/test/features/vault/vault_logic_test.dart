@@ -112,6 +112,10 @@ void main() {
       expect(shape(sentenceParts('Anything', '')), ['Anything']);
     });
 
+    test('a word of a script without spaces is bold inside its sentence', () {
+      expect(shape(sentenceParts('彼は言葉を選んだ。', '言葉')), ['彼は', '[言葉]', 'を選んだ。']);
+    });
+
     test('punctuation next to the word does not count as part of it', () {
       expect(shape(sentenceParts('"Run!" she said.', 'run')), [
         '"',

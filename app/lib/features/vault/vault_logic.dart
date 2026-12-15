@@ -67,12 +67,15 @@ List<SentencePart> sentenceParts(String sentence, String word) {
   if (word.isEmpty) return [(text: sentence, bold: false)];
   final lower = sentence.toLowerCase();
   final w = word.toLowerCase();
+  // Han, Hiragana and Katakana have no word boundaries to check.
+  final spaced = !_unspaced.hasMatch(word);
   var from = 0;
   while (true) {
     final at = lower.indexOf(w, from);
     if (at < 0) return [(text: sentence, bold: false)];
     final end = at + w.length;
-    if (!_letterAt(sentence, at - 1) && !_letterAt(sentence, end)) {
+    if (!spaced ||
+        (!_letterAt(sentence, at - 1) && !_letterAt(sentence, end))) {
       return [
         if (at > 0) (text: sentence.substring(0, at), bold: false),
         (text: sentence.substring(at, end), bold: true),
@@ -82,6 +85,10 @@ List<SentencePart> sentenceParts(String sentence, String word) {
     from = at + 1;
   }
 }
+
+final _unspaced = RegExp(
+  r'[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]',
+);
 
 final _letter = RegExp(r'[\p{L}\p{N}]', unicode: true);
 

@@ -1,5 +1,7 @@
 import 'package:domain/domain.dart';
 
+part 'vocab_markdown.dart';
+
 /// What an export knows about a book.
 final class ExportBook {
   const ExportBook({
