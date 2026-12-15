@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:boooookkkss/features/dictionary/dictionary_providers.dart';
+import 'package:boooookkkss/features/dictionary/lookup_controller.dart';
 import 'package:boooookkkss/features/dictionary/lookup_popup.dart';
 import 'package:design_system/design_system.dart';
 import 'package:dictionary/dictionary.dart';
@@ -222,7 +223,7 @@ void main() {
   testWidgets(
     'the Save bar shows under an entry and under "no entry", not while loading',
     (t) async {
-      Widget save(BuildContext c, controller) =>
+      Widget save(BuildContext c, LookupController controller) =>
           Text('SAVE ${controller.word}', key: const Key('save'));
       await show(t, popup('running', save: save));
       expect(find.text('SAVE running'), findsOneWidget);
