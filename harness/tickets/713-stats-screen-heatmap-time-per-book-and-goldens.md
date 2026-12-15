@@ -3,7 +3,7 @@ id: 713
 title: "Stats screen: heatmap, time per book and goldens"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [app, stats]
 milestone: M7
 blocked_by: [712]
@@ -21,8 +21,8 @@ Finish the page: yearly heatmap tile and time-per-book tile, empty state, golden
 - packages/design_system HeatmapGrid, TimeBars
 
 ## Tasks
-- [ ] Wide heatmap tile (title 'LAST 12 MONTHS', active-days count caption) and time-per-book tile with book titles from the library; both from `StatsSummary`; the empty state of a new install.
-- [ ] Goldens: phone full, desktop full, empty (viewed and compared with VISUAL_SPEC 5.8). Widget test that a seeded year shows the right cell levels and the book order.
+- [x] Wide heatmap tile (title 'LAST 12 MONTHS', active-days count caption) and time-per-book tile with book titles from the library; both from `StatsSummary`; the empty state of a new install.
+- [x] Goldens: phone full, desktop full, empty (viewed and compared with VISUAL_SPEC 5.8). Widget test that a seeded year shows the right cell levels and the book order.
 
 ## Acceptance
 - The page matches the spec; goldens approved.

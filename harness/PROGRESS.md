@@ -2024,3 +2024,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `stats_screen_test.dart` (numbers from a seeded week, new-install state, column counts and the 16 dp gap on phone and desktop); `verify.sh --changed` OK.
 - Decisions: the summary is not recomputed at midnight (no timer: a pending timer would fail widget tests and the page is rebuilt on every visit); tiles carry captions ("Since Monday", "All time", "Last 30 days").
 - Next session should know: heatmap and time-per-book tiles come in T713 below the grid.
+
+## 2026-12-15 20:42 · T713 Stats screen: heatmap, time per book and goldens
+- Did: Stats screen gains the wide **Last 12 months** panel (`HeatmapGrid`, "N days read", cell tooltips "Dec 15 · 40 min") and the **Time per book** panel (`TimeBars`, top 8, titles from the library, "Unknown book" for a book no longer listed), both in a `_Panel` with the StatTile look (surface, 2 dp line border, radius 12, tealDeep offset shadow, tokens only); `heatmapTooltip`, `monthsShort` helpers.
+- Verified: `stats_screen_test.dart` (9 cases incl. tooltip on tap, order of books, unknown book); goldens `stats_phone`, `stats_desktop`, `stats_empty` viewed against VISUAL_SPEC 5.8; `verify.sh --changed` OK.
+- Decisions: panels are stacked full-width on desktop too; the heatmap grid sits left-aligned when it is narrower than its panel (it scrolls sideways, latest week first, when it is wider).
+- Next session should know: the golden crop shows a white background because the shell paints the ink background, not the screen.
