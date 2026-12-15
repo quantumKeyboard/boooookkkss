@@ -2030,3 +2030,10 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `stats_screen_test.dart` (9 cases incl. tooltip on tap, order of books, unknown book); goldens `stats_phone`, `stats_desktop`, `stats_empty` viewed against VISUAL_SPEC 5.8; `verify.sh --changed` OK.
 - Decisions: panels are stacked full-width on desktop too; the heatmap grid sits left-aligned when it is narrower than its panel (it scrolls sideways, latest week first, when it is wider).
 - Next session should know: the golden crop shows a white background because the shell paints the ink background, not the screen.
+
+## 2026-12-15 20:58 · T714 Phase 7 integration tests on Windows and the emulator
+- Did: `integration_test/stats_test.dart` (a clock the test moves: session 1 = 30 + 110 + 120 (a 290 s gap credits only the 120 s idle limit) + 20 = **280 s** with chars read > 0; 40 min later session 2 = 5 scrolls 100 s apart + 20 = **520 s**; the book detail then reads "… remaining · based on 2 reading sessions"; the Stats page shows streak 1, "13 m" this week, a heatmap and 800 s in time per book); `integration_test/chapter_lengths_test.dart` finished for the emulator's generated books.
+- Verified: both tests pass on **Windows** (`-d windows`) and the **emulator** (`-d emulator-5554`); `verify.sh --changed` OK. The detail line on Windows for P&P read "21 h 47 min remaining · based on 2 reading sessions" after ~13 min of scrolling.
+- Decisions: the detail and Stats screens are reached through `GoRouter.push` / the nav (a `go` from inside the shell to the detail route duplicates the shell navigator's GlobalKey: a test-only way of navigating, the app itself uses `push`); a physical phone was attached during the run and was **not** used (the emulator was started instead: running tests on it would reinstall the app over the owner's).
+- Fixed on the way: T713's `stats_screen_test.dart` had been left unformatted by a `sed` edit (`dart format app`), now formatted; verify must be run with its real exit code.
+- Next session should know: the emulator is still running (started by this session, `emulator-5554`).
