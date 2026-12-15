@@ -1563,3 +1563,21 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Owner request at acceptance: an app-wide **Notes** view over one chosen folder with subfolders. Proposed for
   Phase 6 (`harness/proposals/600-notes-tab.md`, Phase 6 note 4 in prompts.md), to be decided at the Phase 6 kickoff.
 - `harness/CURRENT_PHASE` → 6.
+
+## 2026-12-15 · T601 WordNet builder: sample data, licence and the database schema
+- Did: `packages/dictionary` builder (`package:dictionary/builder.dart`: line parsers + `buildWordNetDb`), a committed
+  25-synset sample in WordNet format (`test/data/dict/`), WordNet's LICENSE as `assets/WORDNET-LICENSE` (also stored in
+  the database's `meta`), `tool/build_wordnet_db.dart` (wrapper over `packages/dictionary/bin/build_wordnet_db.dart`,
+  so sqlite3's build hook runs in the package that depends on it), `.gitignore` for the built database.
+- Verified: 11 builder tests; `verify.sh --changed` OK; real run `dart run tool/build_wordnet_db.dart --download`:
+  3 s, tarball sha256 matched the pin, **147,306 words / 117,659 synsets / 206,941 senses / 7,979 antonyms / 6,050
+  exceptions** (WordNet 3.0's published counts), `running`→`run`, `ran`→`run`, `mice`, `geese`, `better` in exceptions.
+- Sizes (real): database **20.8 MB**, `.gz` **9.3 MB** (spec estimated 25–30 / 10–12; T622 corrects the spec).
+  `.gz` sha256 `34bf2d5b…` is for this build only (the `built` timestamp changes it on every rebuild; the final upload's
+  hash comes from the build that is uploaded).
+- Dependencies: `sqlite3 ^3.9.3` (simolus3, same author as drift; already in the lockfile as drift's dependency) and
+  `crypto ^3.0.8` (dart-lang, already used by domain) added to `packages/dictionary`.
+- Decisions: owner's `F-VOC-05` entry committed separately (their edit). No tarball or database is committed.
+- Next session should know: **the GitHub repo is PRIVATE**; a phone cannot download a private release asset, so the
+  hosting decision (make the repo public, or host the `.gz` elsewhere) is needed before T603's real URL (owner).
+  Build output is `build/wordnet/` (git-ignored). Next ticket: T602 (lookup + morphy).
