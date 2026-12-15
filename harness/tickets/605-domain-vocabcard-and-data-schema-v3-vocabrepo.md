@@ -3,7 +3,7 @@ id: 605
 title: "Domain VocabCard and data schema v3: VocabRepo"
 phase: 6
 type: feature
-status: todo
+status: in-progress
 labels: [domain, data]
 milestone: M6
 blocked_by: []

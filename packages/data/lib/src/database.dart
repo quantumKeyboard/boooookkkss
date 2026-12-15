@@ -10,6 +10,7 @@ import 'library_impl.dart';
 import 'repos.dart';
 import 'repos_impl.dart';
 import 'tables.dart';
+import 'vocab_impl.dart';
 
 part 'database.g.dart';
 
@@ -39,7 +40,7 @@ final class BkDatabase extends _$BkDatabase {
   BkDatabase(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -48,6 +49,17 @@ final class BkDatabase extends _$BkDatabase {
         await m.createTable(watchedRoots);
         await m.addColumn(bookFiles, bookFiles.rootId);
         await m.addColumn(bookFiles, bookFiles.mtimeMs);
+      }
+      if (from < 3) {
+        await m.addColumn(vocab, vocab.lemma);
+        await m.addColumn(vocab, vocab.chapter);
+        await m.addColumn(vocab, vocab.startOffset);
+        await m.addColumn(vocab, vocab.endOffset);
+        await m.addColumn(vocab, vocab.prefix);
+        await m.addColumn(vocab, vocab.suffix);
+        await customStatement(
+          'UPDATE vocab SET lemma = lower(word) WHERE lemma IS NULL',
+        );
       }
     },
     beforeOpen: (details) async {
@@ -81,7 +93,8 @@ final class AppDatabase {
       library = DriftLibraryRepo(_db, opSink),
       collections = DriftCollectionsRepo(_db, opSink),
       tags = DriftTagsRepo(_db, opSink),
-      annotations = DriftAnnotationsRepo(_db, opSink);
+      annotations = DriftAnnotationsRepo(_db, opSink),
+      vocab = DriftVocabRepo(_db, opSink);
 
   final BkDatabase _db;
 
@@ -92,6 +105,7 @@ final class AppDatabase {
   final CollectionsRepo collections;
   final TagsRepo tags;
   final AnnotationsRepo annotations;
+  final VocabRepo vocab;
 
   /// Device-local, never synced.
   final LayoutCacheRepo layoutCache;
@@ -112,6 +126,7 @@ final class AppDatabase {
 
   Future<void> close() async {
     await (annotations as DriftAnnotationsRepo).dispose();
+    await (vocab as DriftVocabRepo).dispose();
     await _db.close();
   }
 }

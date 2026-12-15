@@ -169,6 +169,15 @@ class Vocab extends Table with Synced, SyncedRecord {
   TextColumn get definitionSnapshot => text().nullable()();
   IntColumn get createdAt => integer()();
 
+  /// Schema v3: the lemma ("run" for "Running") and the word's anchored range in its chapter, with context for
+  /// re-anchoring (docs/modules/dictionary.md).
+  TextColumn get lemma => text().nullable()();
+  IntColumn get chapter => integer().nullable()();
+  IntColumn get startOffset => integer().nullable()();
+  IntColumn get endOffset => integer().nullable()();
+  TextColumn get prefix => text().nullable()();
+  TextColumn get suffix => text().nullable()();
+
   @override
   String get tableName => 'vocab';
 }

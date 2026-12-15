@@ -5585,6 +5585,66 @@ class $VocabTable extends Vocab with TableInfo<$VocabTable, VocabRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _lemmaMeta = const VerificationMeta('lemma');
+  @override
+  late final GeneratedColumn<String> lemma = GeneratedColumn<String>(
+    'lemma',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _chapterMeta = const VerificationMeta(
+    'chapter',
+  );
+  @override
+  late final GeneratedColumn<int> chapter = GeneratedColumn<int>(
+    'chapter',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _startOffsetMeta = const VerificationMeta(
+    'startOffset',
+  );
+  @override
+  late final GeneratedColumn<int> startOffset = GeneratedColumn<int>(
+    'start_offset',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _endOffsetMeta = const VerificationMeta(
+    'endOffset',
+  );
+  @override
+  late final GeneratedColumn<int> endOffset = GeneratedColumn<int>(
+    'end_offset',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _prefixMeta = const VerificationMeta('prefix');
+  @override
+  late final GeneratedColumn<String> prefix = GeneratedColumn<String>(
+    'prefix',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _suffixMeta = const VerificationMeta('suffix');
+  @override
+  late final GeneratedColumn<String> suffix = GeneratedColumn<String>(
+    'suffix',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     hlc,
@@ -5596,6 +5656,12 @@ class $VocabTable extends Vocab with TableInfo<$VocabTable, VocabRow> {
     sentence,
     definitionSnapshot,
     createdAt,
+    lemma,
+    chapter,
+    startOffset,
+    endOffset,
+    prefix,
+    suffix,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5671,6 +5737,45 @@ class $VocabTable extends Vocab with TableInfo<$VocabTable, VocabRow> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('lemma')) {
+      context.handle(
+        _lemmaMeta,
+        lemma.isAcceptableOrUnknown(data['lemma']!, _lemmaMeta),
+      );
+    }
+    if (data.containsKey('chapter')) {
+      context.handle(
+        _chapterMeta,
+        chapter.isAcceptableOrUnknown(data['chapter']!, _chapterMeta),
+      );
+    }
+    if (data.containsKey('start_offset')) {
+      context.handle(
+        _startOffsetMeta,
+        startOffset.isAcceptableOrUnknown(
+          data['start_offset']!,
+          _startOffsetMeta,
+        ),
+      );
+    }
+    if (data.containsKey('end_offset')) {
+      context.handle(
+        _endOffsetMeta,
+        endOffset.isAcceptableOrUnknown(data['end_offset']!, _endOffsetMeta),
+      );
+    }
+    if (data.containsKey('prefix')) {
+      context.handle(
+        _prefixMeta,
+        prefix.isAcceptableOrUnknown(data['prefix']!, _prefixMeta),
+      );
+    }
+    if (data.containsKey('suffix')) {
+      context.handle(
+        _suffixMeta,
+        suffix.isAcceptableOrUnknown(data['suffix']!, _suffixMeta),
+      );
+    }
     return context;
   }
 
@@ -5716,6 +5821,30 @@ class $VocabTable extends Vocab with TableInfo<$VocabTable, VocabRow> {
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
+      lemma: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lemma'],
+      ),
+      chapter: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}chapter'],
+      ),
+      startOffset: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_offset'],
+      ),
+      endOffset: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}end_offset'],
+      ),
+      prefix: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}prefix'],
+      ),
+      suffix: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}suffix'],
+      ),
     );
   }
 
@@ -5735,6 +5864,15 @@ class VocabRow extends DataClass implements Insertable<VocabRow> {
   final String? sentence;
   final String? definitionSnapshot;
   final int createdAt;
+
+  /// Schema v3: the lemma ("run" for "Running") and the word's anchored range in its chapter, with context for
+  /// re-anchoring (docs/modules/dictionary.md).
+  final String? lemma;
+  final int? chapter;
+  final int? startOffset;
+  final int? endOffset;
+  final String? prefix;
+  final String? suffix;
   const VocabRow({
     required this.hlc,
     required this.deleted,
@@ -5745,6 +5883,12 @@ class VocabRow extends DataClass implements Insertable<VocabRow> {
     this.sentence,
     this.definitionSnapshot,
     required this.createdAt,
+    this.lemma,
+    this.chapter,
+    this.startOffset,
+    this.endOffset,
+    this.prefix,
+    this.suffix,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5764,6 +5908,24 @@ class VocabRow extends DataClass implements Insertable<VocabRow> {
       map['definition_snapshot'] = Variable<String>(definitionSnapshot);
     }
     map['created_at'] = Variable<int>(createdAt);
+    if (!nullToAbsent || lemma != null) {
+      map['lemma'] = Variable<String>(lemma);
+    }
+    if (!nullToAbsent || chapter != null) {
+      map['chapter'] = Variable<int>(chapter);
+    }
+    if (!nullToAbsent || startOffset != null) {
+      map['start_offset'] = Variable<int>(startOffset);
+    }
+    if (!nullToAbsent || endOffset != null) {
+      map['end_offset'] = Variable<int>(endOffset);
+    }
+    if (!nullToAbsent || prefix != null) {
+      map['prefix'] = Variable<String>(prefix);
+    }
+    if (!nullToAbsent || suffix != null) {
+      map['suffix'] = Variable<String>(suffix);
+    }
     return map;
   }
 
@@ -5784,6 +5946,24 @@ class VocabRow extends DataClass implements Insertable<VocabRow> {
           ? const Value.absent()
           : Value(definitionSnapshot),
       createdAt: Value(createdAt),
+      lemma: lemma == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lemma),
+      chapter: chapter == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chapter),
+      startOffset: startOffset == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startOffset),
+      endOffset: endOffset == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endOffset),
+      prefix: prefix == null && nullToAbsent
+          ? const Value.absent()
+          : Value(prefix),
+      suffix: suffix == null && nullToAbsent
+          ? const Value.absent()
+          : Value(suffix),
     );
   }
 
@@ -5804,6 +5984,12 @@ class VocabRow extends DataClass implements Insertable<VocabRow> {
         json['definitionSnapshot'],
       ),
       createdAt: serializer.fromJson<int>(json['createdAt']),
+      lemma: serializer.fromJson<String?>(json['lemma']),
+      chapter: serializer.fromJson<int?>(json['chapter']),
+      startOffset: serializer.fromJson<int?>(json['startOffset']),
+      endOffset: serializer.fromJson<int?>(json['endOffset']),
+      prefix: serializer.fromJson<String?>(json['prefix']),
+      suffix: serializer.fromJson<String?>(json['suffix']),
     );
   }
   @override
@@ -5819,6 +6005,12 @@ class VocabRow extends DataClass implements Insertable<VocabRow> {
       'sentence': serializer.toJson<String?>(sentence),
       'definitionSnapshot': serializer.toJson<String?>(definitionSnapshot),
       'createdAt': serializer.toJson<int>(createdAt),
+      'lemma': serializer.toJson<String?>(lemma),
+      'chapter': serializer.toJson<int?>(chapter),
+      'startOffset': serializer.toJson<int?>(startOffset),
+      'endOffset': serializer.toJson<int?>(endOffset),
+      'prefix': serializer.toJson<String?>(prefix),
+      'suffix': serializer.toJson<String?>(suffix),
     };
   }
 
@@ -5832,6 +6024,12 @@ class VocabRow extends DataClass implements Insertable<VocabRow> {
     Value<String?> sentence = const Value.absent(),
     Value<String?> definitionSnapshot = const Value.absent(),
     int? createdAt,
+    Value<String?> lemma = const Value.absent(),
+    Value<int?> chapter = const Value.absent(),
+    Value<int?> startOffset = const Value.absent(),
+    Value<int?> endOffset = const Value.absent(),
+    Value<String?> prefix = const Value.absent(),
+    Value<String?> suffix = const Value.absent(),
   }) => VocabRow(
     hlc: hlc ?? this.hlc,
     deleted: deleted ?? this.deleted,
@@ -5844,6 +6042,12 @@ class VocabRow extends DataClass implements Insertable<VocabRow> {
         ? definitionSnapshot.value
         : this.definitionSnapshot,
     createdAt: createdAt ?? this.createdAt,
+    lemma: lemma.present ? lemma.value : this.lemma,
+    chapter: chapter.present ? chapter.value : this.chapter,
+    startOffset: startOffset.present ? startOffset.value : this.startOffset,
+    endOffset: endOffset.present ? endOffset.value : this.endOffset,
+    prefix: prefix.present ? prefix.value : this.prefix,
+    suffix: suffix.present ? suffix.value : this.suffix,
   );
   VocabRow copyWithCompanion(VocabCompanion data) {
     return VocabRow(
@@ -5858,6 +6062,14 @@ class VocabRow extends DataClass implements Insertable<VocabRow> {
           ? data.definitionSnapshot.value
           : this.definitionSnapshot,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      lemma: data.lemma.present ? data.lemma.value : this.lemma,
+      chapter: data.chapter.present ? data.chapter.value : this.chapter,
+      startOffset: data.startOffset.present
+          ? data.startOffset.value
+          : this.startOffset,
+      endOffset: data.endOffset.present ? data.endOffset.value : this.endOffset,
+      prefix: data.prefix.present ? data.prefix.value : this.prefix,
+      suffix: data.suffix.present ? data.suffix.value : this.suffix,
     );
   }
 
@@ -5872,7 +6084,13 @@ class VocabRow extends DataClass implements Insertable<VocabRow> {
           ..write('bookId: $bookId, ')
           ..write('sentence: $sentence, ')
           ..write('definitionSnapshot: $definitionSnapshot, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('lemma: $lemma, ')
+          ..write('chapter: $chapter, ')
+          ..write('startOffset: $startOffset, ')
+          ..write('endOffset: $endOffset, ')
+          ..write('prefix: $prefix, ')
+          ..write('suffix: $suffix')
           ..write(')'))
         .toString();
   }
@@ -5888,6 +6106,12 @@ class VocabRow extends DataClass implements Insertable<VocabRow> {
     sentence,
     definitionSnapshot,
     createdAt,
+    lemma,
+    chapter,
+    startOffset,
+    endOffset,
+    prefix,
+    suffix,
   );
   @override
   bool operator ==(Object other) =>
@@ -5901,7 +6125,13 @@ class VocabRow extends DataClass implements Insertable<VocabRow> {
           other.bookId == this.bookId &&
           other.sentence == this.sentence &&
           other.definitionSnapshot == this.definitionSnapshot &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.lemma == this.lemma &&
+          other.chapter == this.chapter &&
+          other.startOffset == this.startOffset &&
+          other.endOffset == this.endOffset &&
+          other.prefix == this.prefix &&
+          other.suffix == this.suffix);
 }
 
 class VocabCompanion extends UpdateCompanion<VocabRow> {
@@ -5914,6 +6144,12 @@ class VocabCompanion extends UpdateCompanion<VocabRow> {
   final Value<String?> sentence;
   final Value<String?> definitionSnapshot;
   final Value<int> createdAt;
+  final Value<String?> lemma;
+  final Value<int?> chapter;
+  final Value<int?> startOffset;
+  final Value<int?> endOffset;
+  final Value<String?> prefix;
+  final Value<String?> suffix;
   final Value<int> rowid;
   const VocabCompanion({
     this.hlc = const Value.absent(),
@@ -5925,6 +6161,12 @@ class VocabCompanion extends UpdateCompanion<VocabRow> {
     this.sentence = const Value.absent(),
     this.definitionSnapshot = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.lemma = const Value.absent(),
+    this.chapter = const Value.absent(),
+    this.startOffset = const Value.absent(),
+    this.endOffset = const Value.absent(),
+    this.prefix = const Value.absent(),
+    this.suffix = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   VocabCompanion.insert({
@@ -5937,6 +6179,12 @@ class VocabCompanion extends UpdateCompanion<VocabRow> {
     this.sentence = const Value.absent(),
     this.definitionSnapshot = const Value.absent(),
     required int createdAt,
+    this.lemma = const Value.absent(),
+    this.chapter = const Value.absent(),
+    this.startOffset = const Value.absent(),
+    this.endOffset = const Value.absent(),
+    this.prefix = const Value.absent(),
+    this.suffix = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : deviceId = Value(deviceId),
        id = Value(id),
@@ -5952,6 +6200,12 @@ class VocabCompanion extends UpdateCompanion<VocabRow> {
     Expression<String>? sentence,
     Expression<String>? definitionSnapshot,
     Expression<int>? createdAt,
+    Expression<String>? lemma,
+    Expression<int>? chapter,
+    Expression<int>? startOffset,
+    Expression<int>? endOffset,
+    Expression<String>? prefix,
+    Expression<String>? suffix,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5964,6 +6218,12 @@ class VocabCompanion extends UpdateCompanion<VocabRow> {
       if (sentence != null) 'sentence': sentence,
       if (definitionSnapshot != null) 'definition_snapshot': definitionSnapshot,
       if (createdAt != null) 'created_at': createdAt,
+      if (lemma != null) 'lemma': lemma,
+      if (chapter != null) 'chapter': chapter,
+      if (startOffset != null) 'start_offset': startOffset,
+      if (endOffset != null) 'end_offset': endOffset,
+      if (prefix != null) 'prefix': prefix,
+      if (suffix != null) 'suffix': suffix,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5978,6 +6238,12 @@ class VocabCompanion extends UpdateCompanion<VocabRow> {
     Value<String?>? sentence,
     Value<String?>? definitionSnapshot,
     Value<int>? createdAt,
+    Value<String?>? lemma,
+    Value<int?>? chapter,
+    Value<int?>? startOffset,
+    Value<int?>? endOffset,
+    Value<String?>? prefix,
+    Value<String?>? suffix,
     Value<int>? rowid,
   }) {
     return VocabCompanion(
@@ -5990,6 +6256,12 @@ class VocabCompanion extends UpdateCompanion<VocabRow> {
       sentence: sentence ?? this.sentence,
       definitionSnapshot: definitionSnapshot ?? this.definitionSnapshot,
       createdAt: createdAt ?? this.createdAt,
+      lemma: lemma ?? this.lemma,
+      chapter: chapter ?? this.chapter,
+      startOffset: startOffset ?? this.startOffset,
+      endOffset: endOffset ?? this.endOffset,
+      prefix: prefix ?? this.prefix,
+      suffix: suffix ?? this.suffix,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6024,6 +6296,24 @@ class VocabCompanion extends UpdateCompanion<VocabRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
+    if (lemma.present) {
+      map['lemma'] = Variable<String>(lemma.value);
+    }
+    if (chapter.present) {
+      map['chapter'] = Variable<int>(chapter.value);
+    }
+    if (startOffset.present) {
+      map['start_offset'] = Variable<int>(startOffset.value);
+    }
+    if (endOffset.present) {
+      map['end_offset'] = Variable<int>(endOffset.value);
+    }
+    if (prefix.present) {
+      map['prefix'] = Variable<String>(prefix.value);
+    }
+    if (suffix.present) {
+      map['suffix'] = Variable<String>(suffix.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6042,6 +6332,12 @@ class VocabCompanion extends UpdateCompanion<VocabRow> {
           ..write('sentence: $sentence, ')
           ..write('definitionSnapshot: $definitionSnapshot, ')
           ..write('createdAt: $createdAt, ')
+          ..write('lemma: $lemma, ')
+          ..write('chapter: $chapter, ')
+          ..write('startOffset: $startOffset, ')
+          ..write('endOffset: $endOffset, ')
+          ..write('prefix: $prefix, ')
+          ..write('suffix: $suffix, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -12727,6 +13023,12 @@ typedef $$VocabTableCreateCompanionBuilder = VocabCompanion Function({
   Value<String?> sentence,
   Value<String?> definitionSnapshot,
   required int createdAt,
+  Value<String?> lemma,
+  Value<int?> chapter,
+  Value<int?> startOffset,
+  Value<int?> endOffset,
+  Value<String?> prefix,
+  Value<String?> suffix,
   Value<int> rowid,
 });
 typedef $$VocabTableUpdateCompanionBuilder = VocabCompanion Function({
@@ -12739,6 +13041,12 @@ typedef $$VocabTableUpdateCompanionBuilder = VocabCompanion Function({
   Value<String?> sentence,
   Value<String?> definitionSnapshot,
   Value<int> createdAt,
+  Value<String?> lemma,
+  Value<int?> chapter,
+  Value<int?> startOffset,
+  Value<int?> endOffset,
+  Value<String?> prefix,
+  Value<String?> suffix,
   Value<int> rowid,
 });
 
@@ -12809,6 +13117,36 @@ class $$VocabTableFilterComposer extends Composer<_$BkDatabase, $VocabTable> {
 
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lemma => $composableBuilder(
+    column: $table.lemma,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get chapter => $composableBuilder(
+    column: $table.chapter,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startOffset => $composableBuilder(
+    column: $table.startOffset,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get endOffset => $composableBuilder(
+    column: $table.endOffset,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get prefix => $composableBuilder(
+    column: $table.prefix,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get suffix => $composableBuilder(
+    column: $table.suffix,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12884,6 +13222,36 @@ class $$VocabTableOrderingComposer extends Composer<_$BkDatabase, $VocabTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get lemma => $composableBuilder(
+    column: $table.lemma,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get chapter => $composableBuilder(
+    column: $table.chapter,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startOffset => $composableBuilder(
+    column: $table.startOffset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get endOffset => $composableBuilder(
+    column: $table.endOffset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get prefix => $composableBuilder(
+    column: $table.prefix,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get suffix => $composableBuilder(
+    column: $table.suffix,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$BooksTableOrderingComposer get bookId {
     final $$BooksTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -12942,6 +13310,26 @@ class $$VocabTableAnnotationComposer
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get lemma =>
+      $composableBuilder(column: $table.lemma, builder: (column) => column);
+
+  GeneratedColumn<int> get chapter =>
+      $composableBuilder(column: $table.chapter, builder: (column) => column);
+
+  GeneratedColumn<int> get startOffset => $composableBuilder(
+    column: $table.startOffset,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get endOffset =>
+      $composableBuilder(column: $table.endOffset, builder: (column) => column);
+
+  GeneratedColumn<String> get prefix =>
+      $composableBuilder(column: $table.prefix, builder: (column) => column);
+
+  GeneratedColumn<String> get suffix =>
+      $composableBuilder(column: $table.suffix, builder: (column) => column);
 
   $$BooksTableAnnotationComposer get bookId {
     final $$BooksTableAnnotationComposer composer = $composerBuilder(
@@ -13004,6 +13392,12 @@ class $$VocabTableTableManager
                 Value<String?> sentence = const Value.absent(),
                 Value<String?> definitionSnapshot = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<String?> lemma = const Value.absent(),
+                Value<int?> chapter = const Value.absent(),
+                Value<int?> startOffset = const Value.absent(),
+                Value<int?> endOffset = const Value.absent(),
+                Value<String?> prefix = const Value.absent(),
+                Value<String?> suffix = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VocabCompanion(
                 hlc: hlc,
@@ -13015,6 +13409,12 @@ class $$VocabTableTableManager
                 sentence: sentence,
                 definitionSnapshot: definitionSnapshot,
                 createdAt: createdAt,
+                lemma: lemma,
+                chapter: chapter,
+                startOffset: startOffset,
+                endOffset: endOffset,
+                prefix: prefix,
+                suffix: suffix,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -13028,6 +13428,12 @@ class $$VocabTableTableManager
                 Value<String?> sentence = const Value.absent(),
                 Value<String?> definitionSnapshot = const Value.absent(),
                 required int createdAt,
+                Value<String?> lemma = const Value.absent(),
+                Value<int?> chapter = const Value.absent(),
+                Value<int?> startOffset = const Value.absent(),
+                Value<int?> endOffset = const Value.absent(),
+                Value<String?> prefix = const Value.absent(),
+                Value<String?> suffix = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VocabCompanion.insert(
                 hlc: hlc,
@@ -13039,6 +13445,12 @@ class $$VocabTableTableManager
                 sentence: sentence,
                 definitionSnapshot: definitionSnapshot,
                 createdAt: createdAt,
+                lemma: lemma,
+                chapter: chapter,
+                startOffset: startOffset,
+                endOffset: endOffset,
+                prefix: prefix,
+                suffix: suffix,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

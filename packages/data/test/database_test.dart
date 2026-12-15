@@ -36,11 +36,11 @@ Future<Set<String>> _tableNames(AppDatabase db) async {
 }
 
 void main() {
-  test('in memory: every DESIGN §11 table (and watched_roots) exists at schema version 2', () async {
+  test('in memory: every DESIGN §11 table (and watched_roots) exists at schema version 3', () async {
     final db = AppDatabase.inMemory();
     addTearDown(db.close);
     expect(await _tableNames(db), _tables);
-    expect(debugDatabaseOf(db).schemaVersion, 2);
+    expect(debugDatabaseOf(db).schemaVersion, 3);
   });
 
   test('a file database keeps its device id across opens', () async {

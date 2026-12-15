@@ -154,6 +154,38 @@ abstract interface class AnnotationsRepo {
   Stream<String> get changes;
 }
 
+/// Saved words (docs/modules/dictionary.md, "data additions"). Deletes are tombstones.
+abstract interface class VocabRepo {
+  /// Adds a card (UUIDv7, createdAt now). The same lemma saved again at the same anchor (or, without an anchor, the
+  /// same sentence in the same book) returns the existing card instead of a duplicate.
+  Future<VocabCard> add({
+    required String word,
+    required String lemma,
+    String? bookId,
+    TextRange? range,
+    String? sentence,
+    VocabSnapshot? snapshot,
+  });
+
+  /// Tombstones the card; nothing happens for an unknown id.
+  Future<void> delete(String id);
+
+  /// Every card, newest first.
+  Stream<List<VocabCard>> watchAll();
+
+  /// The cards saved from one book, newest first.
+  Stream<List<VocabCard>> watchBook(String bookId);
+
+  /// One word's cards (by lemma, lower-case), oldest first: the content of its note file.
+  Stream<List<VocabCard>> watchLemma(String lemma);
+
+  /// Lower-case lemmas and surface forms of every live card: the underline set. Emits when it changes.
+  Stream<Set<String>> watchSavedForms();
+
+  /// The lemma of every card added or deleted (for auto-sync).
+  Stream<String> get changes;
+}
+
 /// Receives every write to a synced table. Phase 8 wires the op log.
 abstract interface class OpSink {
   Future<void> append(String table, String rowId, Map<String, Object?> row);

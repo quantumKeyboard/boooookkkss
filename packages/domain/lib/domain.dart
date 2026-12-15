@@ -9,3 +9,4 @@ export 'src/hashing.dart';
 export 'src/library.dart';
 export 'src/reading.dart';
 export 'src/text_range.dart';
+export 'src/vocab.dart';
