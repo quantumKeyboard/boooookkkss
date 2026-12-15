@@ -3,7 +3,7 @@ id: 603
 title: "DictionaryStore: bundled copy, download with checksum, status"
 phase: 6
 type: feature
-status: in-progress
+status: done
 labels: [dictionary, android]
 milestone: M6
 blocked_by: [601]
@@ -20,9 +20,9 @@ The app can find the database (installed, Windows-bundled) or download it, and n
 - docs/modules/dictionary.md 'Install and download'
 
 ## Tasks
-- [ ] `DictionaryStore`, `DictionaryStatus`, `DictionaryDownloadFailed`, `WordNetManifest` (url, sha256, size; placeholder values until the owner uploads) as in the spec. The store takes its directories and an `HttpClient` factory as arguments (no `path_provider` in the package).
-- [ ] `install()` streams to `.part` with progress, verifies sha256 of the `.gz`, gunzips to `.db.part`, opens it and reads `meta`, renames; cleans up on every failure; a second `install()` while one runs joins it; `remove()` deletes only the downloaded copy.
-- [ ] Tests against a local `HttpServer`: good file, wrong bytes (checksum failure, nothing left, status `failed`), truncated download, 404, progress events, restart after failure; bundled path wins over a missing installed copy; a corrupt installed file is ignored and re-downloaded.
+- [x] `DictionaryStore`, `DictionaryStatus`, `DictionaryDownloadFailed`, `WordNetManifest` (url, sha256, size; placeholder values until the owner uploads) as in the spec. The store takes its directories and an `HttpClient` factory as arguments (no `path_provider` in the package).
+- [x] `install()` streams to `.part` with progress, verifies sha256 of the `.gz`, gunzips to `.db.part`, opens it and reads `meta`, renames; cleans up on every failure; a second `install()` while one runs joins it; `remove()` deletes only the downloaded copy.
+- [x] Tests against a local `HttpServer`: good file, wrong bytes (checksum failure, nothing left, status `failed`), truncated download, 404, progress events, restart after failure; bundled path wins over a missing installed copy; a corrupt installed file is ignored and re-downloaded.
 
 ## Acceptance
 - F-VOC-01 step 2 holds in tests: download, verify, install; a bad checksum installs nothing.

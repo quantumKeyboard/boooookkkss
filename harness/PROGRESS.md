@@ -1597,3 +1597,20 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   (`dart run tool/build_wordnet_db.dart --download`, 12 s) before any real-data check (T606, T622). Not yet run
   against the real data. A lookup that finds the word in only one part of speech and several lemmas is ordered by lemma
   (queried form first), then noun, verb, adjective, adverb.
+
+## 2026-12-15 · T603 DictionaryStore: bundled copy, download with checksum, status
+- Did: `DictionaryStore` / `FileDictionaryStore` (installed copy in `installDir`, optional read-only bundled copy),
+  `DictionaryStatus` (NotInstalled, Downloading, Ready, Failed), `DictionaryDownloadFailed` (checksum, network, disk,
+  corrupt), `WordNetManifest.current`. Install streams to `.gz.part`, checks the sha256, gunzips in an isolate to
+  `.db.part`, validates `meta`, renames; every failure removes the part files. A running install is joined.
+  Database validation (`isWordNetDb`) runs in an isolate; results are cached by path, size and mtime.
+- The database build is now reproducible (`meta.built` is a fixed stamp in the tool): two builds give identical bytes,
+  so the manifest pins `.gz` sha256 `7905a1ce…c177`, 9,981,287 bytes (replaces the first build; it has no `seq`).
+- Verified: 14 store tests against a local `HttpServer` (good file, flipped byte → checksum, cut-short body, 404, refused
+  connection, retry after failure, two concurrent installs = one request, ready → no request, bundled in place,
+  installed beats bundled, corrupt installed ignored/replaced/falls back, remove keeps the bundled copy); 43 package tests;
+  `verify.sh --changed` OK.
+- Owner: the real URL is a release asset of a PRIVATE repo: an unauthenticated phone gets a 404 (OWNER_TODO). The
+  owner's uploaded asset is the first build and must be replaced.
+- Next session should know: the store has no Flutter dependency; the app supplies `installDir`
+  (application support dir + `wordnet`) and the Windows bundled path (T606).
