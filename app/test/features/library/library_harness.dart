@@ -77,8 +77,11 @@ List<Override> libraryOverrides({
 
   /// False when [extra] supplies the entries, collections and tags streams itself.
   bool entriesStream = true,
+
+  /// The saved words of every book.
+  List<VocabCard> bookVocab = const [],
 }) => [
-  ...appTestOverrides(stubLibrary: false),
+  ...appTestOverrides(stubLibrary: false, bookVocab: bookVocab),
   if (entriesStream) ...[
     libraryEntriesProvider.overrideWith((ref) => Stream.value(entries)),
     collectionsProvider.overrideWith((ref) => Stream.value(const [])),

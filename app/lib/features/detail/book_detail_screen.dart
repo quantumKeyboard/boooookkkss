@@ -14,7 +14,9 @@ import '../library/library_providers.dart';
 import '../library/organise.dart';
 import '../annotations/annotations_sheet.dart' show AnnotationFilter;
 import '../annotations/book_annotations.dart';
+import '../dictionary/vocab_providers.dart' show bookVocabProvider;
 import '../reader/reader_screen.dart';
+import '../vault/vault_providers.dart';
 
 /// Route of the detail screen of [bookId].
 String bookDetailRoute(String bookId) => '/book/$bookId';
@@ -137,6 +139,7 @@ class _Detail extends ConsumerWidget {
     final percent = entry.percent;
     final started = percent != null && percent > 0;
     final cloud = entry.presence != BookPresence.local;
+    final vocabCount = ref.watch(bookVocabProvider(book.id)).value?.length ?? 0;
     final pct = ((percent ?? 0) * 100).clamp(0, 100).round();
 
     // The content decides the height (a long title takes two lines); the gradient reaches 28 dp below it, under
@@ -283,7 +286,22 @@ class _Detail extends ConsumerWidget {
               ),
             ),
           ),
-          const _LinkRow('Vocab from this book', last: true),
+          _LinkRow(
+            'Vocab from this book',
+            key: const Key('detail.vocab'),
+            last: true,
+            trailing: vocabCount > 0 ? '$vocabCount' : null,
+            onTap: vocabCount > 0
+                ? () {
+                    ref
+                        .read(vaultSectionProvider.notifier)
+                        .set(VaultSection.words);
+                    ref.read(vaultQueryProvider.notifier).set('');
+                    ref.read(vaultBookFilterProvider.notifier).set(book.id);
+                    context.go(AppDestination.vault.path);
+                  }
+                : null,
+          ),
         ],
       ),
     );
@@ -382,9 +400,18 @@ class _ContinueButton extends StatelessWidget {
 
 /// A link row; one without [onTap] leads to a later phase's screen and is disabled until then.
 class _LinkRow extends StatelessWidget {
-  const _LinkRow(this.label, {super.key, required this.last, this.onTap});
+  const _LinkRow(
+    this.label, {
+    super.key,
+    required this.last,
+    this.onTap,
+    this.trailing,
+  });
 
   final String label;
+
+  /// A short value before the chevron (a count).
+  final String? trailing;
   final bool last;
   final VoidCallback? onTap;
 
@@ -418,6 +445,14 @@ class _LinkRow extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (trailing != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: BkSpacing.s8),
+                    child: Text(
+                      trailing!,
+                      style: BkText.bodySmall.copyWith(color: BkColors.textLo),
+                    ),
+                  ),
                 Icon(Icons.chevron_right, size: 22, color: BkColors.textLo),
               ],
             ),

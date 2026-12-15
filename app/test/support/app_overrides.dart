@@ -1,4 +1,5 @@
 import 'package:boooookkkss/features/annotations/auto_sync.dart';
+import 'package:boooookkkss/features/dictionary/vocab_providers.dart';
 import 'package:boooookkkss/features/library/library_providers.dart';
 import 'package:boooookkkss/features/reader/reader_providers.dart';
 import 'package:boooookkkss/shell/continue_reading.dart';
@@ -20,10 +21,15 @@ List<Override> appTestOverrides({
 
   /// False when the test supplies its own library providers.
   bool stubLibrary = true,
+
+  /// The saved words every book has (the detail screen counts them).
+  List<VocabCard> bookVocab = const [],
 }) => [
   libraryStartupProvider.overrideWith((ref) async {}),
   annotationAutoSyncProvider.overrideWith((ref) async => null),
   notesMigrationProvider.overrideWith((ref) async => null),
+  // No database stream in widget tests unless a test brings its own.
+  bookVocabProvider.overrideWith((ref, bookId) => Stream.value(bookVocab)),
   if (stubLibrary) ...[
     // The sidebar and the Library read these; keep them off the database.
     shelfCountsProvider.overrideWith((ref) => Stream.value(const [])),

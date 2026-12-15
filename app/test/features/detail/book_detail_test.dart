@@ -1,6 +1,8 @@
 import 'package:boooookkkss/features/annotations/annotation_providers.dart';
 import 'package:boooookkkss/features/detail/book_detail_screen.dart';
 import 'package:boooookkkss/features/library/library_screen.dart';
+import 'package:boooookkkss/features/vault/vault_providers.dart';
+import 'package:boooookkkss/features/vault/vault_screen.dart';
 import 'package:boooookkkss/features/reader/reader_controller.dart';
 import 'package:boooookkkss/features/reader/reader_screen.dart';
 import 'package:design_system/testing.dart';
@@ -32,6 +34,7 @@ void main() {
     TargetPlatform platform = TargetPlatform.android,
     bool withCover = true,
     List<Override> extra = const [],
+    List<VocabCard> saved = const [],
     bool tall = false,
   }) async {
     final cover = withCover
@@ -50,6 +53,7 @@ void main() {
         entries: [e ?? emma],
         shelves: [shelf('', 1)],
         cover: cover,
+        bookVocab: saved,
         extra: [
           openedBookProvider.overrideWith(
             (ref, id) async => OpenedBook((e ?? emma).book, FakeBookDocument()),
@@ -161,6 +165,72 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BookDetailScreen), findsNothing);
     expect(find.byType(LibraryScreen), findsOneWidget);
+  });
+
+  VocabCard word(String id, String w) => VocabCard(
+    id: id,
+    word: w,
+    lemma: w.toLowerCase(),
+    createdAt: DateTime.utc(2026, 12),
+    bookId: 'emma',
+    sentence: 'A sentence with $w in it.',
+  );
+
+  List<Override> vocab(List<VocabCard> cards) => [
+    allVocabProvider.overrideWith((ref) => Stream.value(cards)),
+  ];
+
+  testWidgets(
+    'Vocab from this book is dim, with no count, until a word is saved',
+    (tester) async {
+      await pump(tester, tall: true);
+      final row = find.byKey(const Key('detail.vocab'));
+      expect(row, findsOneWidget);
+      expect(
+        tester.getSemantics(row).flagsCollection.isEnabled.toString(),
+        isNot('true'),
+      );
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      // Still on the detail screen.
+      expect(find.text('PROGRESS'), findsOneWidget);
+      expect(find.byType(VaultScreen), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Vocab from this book shows the count and opens the Vault on that book',
+    (tester) async {
+      await pump(
+        tester,
+        tall: true,
+        saved: [word('1', 'Moot'), word('2', 'Ardent')],
+        extra: vocab([word('1', 'Moot'), word('2', 'Ardent')]),
+      );
+      final row = find.byKey(const Key('detail.vocab'));
+      expect(
+        find.descendant(of: row, matching: find.text('2')),
+        findsOneWidget,
+      );
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(find.byType(VaultScreen), findsOneWidget);
+      expect(find.byKey(VaultScreen.cardKey('1')), findsOneWidget);
+      // The filter is set to this book: its chip is selected.
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(VaultScreen)),
+      );
+      expect(container.read(vaultBookFilterProvider), 'emma');
+      expect(container.read(vaultSectionProvider), VaultSection.words);
+    },
+  );
+
+  testWidgets('golden: phone, the Vocab row with a count', (tester) async {
+    await pump(tester, tall: true, saved: [word('1', 'Moot')]);
+    await expectLater(
+      find.byType(BookDetailScreen),
+      matchesGoldenFile('goldens/detail_vocab_row.png'),
+    );
   });
 
   testWidgets('golden: phone, coloured cover', (tester) async {
