@@ -515,6 +515,72 @@
     "flat exports from Phase 5 move into Books/ without touching other files"
   ],
   "passes": true
-}
+},
+    {
+      "id": "F-RDR-07",
+      "phase": 7,
+      "title": "Mouse navigation",
+      "acceptance": [
+        "on a mouse, right click turns to the next page and Shift+right click or the Back button to the previous; left click toggles the chrome; touch behaviour is unchanged"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-RDR-08",
+      "phase": 7,
+      "title": "Jump back",
+      "acceptance": [
+        "after a TOC, search or go-to jump a 'Back to where you were' chip, Alt+Left or the Back button returns to the previous position",
+        "the reader header shows progress and time left and is reachable by hovering on desktop"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-RDR-09",
+      "phase": 7,
+      "title": "Auto-scroll",
+      "acceptance": [
+        "auto-scroll starts and stops from the sheet or Ctrl+Space, changes speed, pauses on input and keeps the screen awake",
+        "no frame over 32 ms while it runs"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-LIB-07",
+      "phase": 7,
+      "title": "Remove from library",
+      "acceptance": [
+        "removing a book hides it at once, can be undone, never deletes the user's file, and a rescan does not bring it back",
+        "removing a watched folder or a collection asks for confirmation or can be undone"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-ANN-05",
+      "phase": 7,
+      "title": "Delete with undo",
+      "acceptance": [
+        "a highlight, note, bookmark, vocabulary word or reading session can be deleted from its list and undone for 5 seconds"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-STA-04",
+      "phase": 7,
+      "title": "Extended stats",
+      "acceptance": [
+        "Stats shows a reading-time bar chart with a Week/Month/Year toggle, time of day, pace trend, records, daily goal and a finished-books timeline"
+      ],
+      "passes": false
+    },
+    {
+      "id": "F-STA-05",
+      "phase": 7,
+      "title": "Per-book stats",
+      "acceptance": [
+        "a book's detail opens a stats page with its time, sessions, pace and per-day bars"
+      ],
+      "passes": false
+    }
   ]
 }

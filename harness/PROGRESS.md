@@ -2062,3 +2062,10 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - `features.json`: **F-STA-01..03 `passes: true`** (sessions with the 2 min idle pause proven by fake-clock unit tests, the recorder widget test and `stats_test` on Windows and the emulator; the detail's "X h Y min remaining · based on N reading sessions"; the Stats page on both devices).
 - Gate results: see "M7 gate". `CURRENT_PHASE` -> 8. No evaluator review at M7 (M5 and M10 only).
 - Publishing the branch is left to the owner (agent sessions cannot push).
+
+## 2026-12-16 · Polish pass before sync: plan and tickets (716-752)
+- Owner asked for: reader UX (auto-scroll, back option, right click = next page), delete/remove options, more stats and visualisations. A Sonnet subagent surveyed the code and wrote `harness/proposals/716-reader-delete-stats-plan.md` (current state with file:line, items, risks).
+- Owner decisions (chat): approve all additive FINAL-contract edits (reader.md controller/navigation, data.md/library.md `BooksRepo.remove` + indexer tombstone rule + progress percents stream, stats.md addendum), approve new feature ids, "delete a book" = library tombstone (user file untouched; notes/vocab/sessions kept unless 'also delete'), allow the `wakelock_plus` dependency (vet it first, note it in the ticket), number the work in the free range 716-798.
+- Tickets: A reader navigation 716-722 (M7a), B delete and undo 723-732 (M7b), C auto-scroll 733-740 (M7c), D stats 741-752 (M7d). Each chunk ends with a milestone ticket (gate + owner check). Features F-RDR-07/08/09, F-LIB-07, F-ANN-05, F-STA-04/05 added to `features.json` as `passes:false`.
+- `CURRENT_PHASE` stays 8 (sync). This polish pass runs first, at the owner's request; the Phase 8 chat should check tickets 716-752 are done or consciously deferred (738 paged auto-advance is optional).
+- Next session should know: work the tickets in order, test-first, `verify.sh --changed` with its real exit code before each commit.
