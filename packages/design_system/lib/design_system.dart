@@ -12,6 +12,7 @@ export 'src/components/continue_pill.dart';
 export 'src/components/cover_card.dart';
 export 'src/components/floating_tab_bar.dart';
 export 'src/components/gradient_progress_bar.dart';
+export 'src/components/heatmap_grid.dart';
 export 'src/components/ornament_divider.dart';
 export 'src/components/ornament_icons.dart';
 export 'src/components/pressable.dart'
@@ -21,3 +22,4 @@ export 'src/components/round_icon_button.dart';
 export 'src/components/section_caps.dart';
 export 'src/components/side_nav.dart';
 export 'src/components/stat_tile.dart';
+export 'src/components/time_bars.dart';

@@ -159,6 +159,34 @@ class _GalleryPageState extends State<GalleryPage> {
               ),
             ),
           ]),
+          _section('Heatmap and time bars', [
+            _w(
+              420,
+              HeatmapGrid(
+                cells: [
+                  for (var i = 0; i < 53 * 7; i++)
+                    HeatmapCell(
+                      date: DateTime.utc(2026, 1, 5).add(Duration(days: i)),
+                      level: (i * 3 + i ~/ 7) % 5,
+                      tooltip: 'Day $i',
+                    ),
+                ],
+              ),
+            ),
+            _w(
+              320,
+              const TimeBars(
+                rows: [
+                  TimeBarRow(
+                    label: 'Pride and Prejudice',
+                    value: '12 h 40 m',
+                    fraction: 1,
+                  ),
+                  TimeBarRow(label: 'Emma', value: '3 h', fraction: 0.24),
+                ],
+              ),
+            ),
+          ]),
           _section('Continue pill', [
             _w(
               420,

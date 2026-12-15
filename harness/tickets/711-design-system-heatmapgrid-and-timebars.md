@@ -3,7 +3,7 @@ id: 711
 title: "design_system: HeatmapGrid and TimeBars"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [design-system, stats]
 milestone: M7
 blocked_by: []
