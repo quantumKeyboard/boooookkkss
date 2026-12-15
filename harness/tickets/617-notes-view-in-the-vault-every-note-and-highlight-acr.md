@@ -3,7 +3,7 @@ id: 617
 title: "Notes view in the Vault: every note and highlight across books"
 phase: 6
 type: feature
-status: todo
+status: in-progress
 labels: [app, vault, annotations]
 milestone: M6
 blocked_by: [615]

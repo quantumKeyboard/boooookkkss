@@ -1788,3 +1788,29 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Decisions: a stale flat file whose book has no annotations now becomes an (empty) export in `Books/`, which is what a
   normal export of that book is. `appTestOverrides` stubs `notesMigrationProvider` like it stubs auto-sync.
 - Next session should know: T613's emulator test exercises the same target methods the migration uses.
+
+## 2026-12-15 · T615 Vault screen: Words | Notes, the Words list and card detail
+- Did: `VaultScreen` (replaces the placeholder): the shared `ScreenTopBar` (extracted from `PlaceholderScreen`, same look),
+  a **Words | Notes** switch made of `LibraryChip`s (no new tab; DESIGN §6 tab bar unchanged), and `WordsSection`: search
+  (word, lemma, saved glosses and synonyms, sentence, book title; every term must match), book chips (shown when more than
+  one book has words, or a filter is set), cards newest first (`WordCard`: lemma in `vaultWord`, first saved sense, at most
+  4 synonyms, the sentence with the saved word bold behind a 2 dp bar, book title in caps), swipe left to remove (hidden at
+  once, deleted behind it: `Dismissible` asserts if its item stays in the tree), empty state (quill ornament + "Look up a
+  word while reading and save it here."), 720 dp column on a wide window. Notes is a one-line placeholder until T617.
+  `WordDetailSheet`: every saved sense and synonym, the sentence, book, **Open in book** and **Remove**. Open in book
+  (`openCardInBook` + `locateCard`) opens the book in the engine, checks the quote at the stored anchor, else `reanchor`s in the
+  same and neighbouring chapters, and sets `readerStartProvider` to that place (the stored place if the word is gone); a book
+  not on this device (cloud-only, or not in the library) disables the button and says so.
+- Verified: 12 logic tests (filtering, bold span, locate: stored place / moved / gone / no range), 16 screen tests (cards,
+  order, card content, search, chips, preset filter, detail, cloud-only, book gone, remove, swipe, empty, Notes tab) and 4
+  goldens (list and empty, phone 412×915 and desktop 1440×900, all viewed). F-VOC-04 step 1 holds in widget tests.
+- Decisions: the book filter, search and section live in providers (`vaultBookFilterProvider` etc.) so T616 can preset them.
+  `allVocabProvider` is autoDispose (a non-autoDispose Drift stream hangs test teardown).
+- Not verified here: Open in book on a real book (needs the engine) → T621 integration test.
+
+## 2026-12-15 · T616 Book detail: Vocab from this book
+- Did: the row shows the number of saved words and is active (opens the Vault, Words, filtered to this book, search cleared);
+  with no saved words it stays dim and does nothing. `_LinkRow` got a `trailing` value.
+- Verified: row dim at zero; count 2 and tap → Vault with the book filter set; a golden of the active row. **No existing
+  golden changed** (they have no saved words, so the row is as before). `appTestOverrides(bookVocab:)` /
+  `libraryOverrides(bookVocab:)` feed the saved words in widget tests.
