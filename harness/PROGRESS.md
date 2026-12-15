@@ -1882,3 +1882,40 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   link, the file equality, the MB formatting) and 2 goldens (phone not installed, desktop downloaded; viewed).
   `verify.sh --changed` OK (377 app tests).
 - Decision: "Download · 10 MB" uses the `.gz` size (9.98 MB), the actual download; the downloaded row shows the `.db` size.
+
+## 2026-12-15 · T621 Phase 6 integration tests on Windows and the emulator
+- Did: `integration_test/vocab_test.dart` drives the whole vocabulary flow on a real book with a **real WordNet database**:
+  a tiny one built on the device from the builder's own test sample (`support/wordnet_sample.dart`, the 12 raw sample files as
+  Dart strings; `buildWordNetDb`), gzipped and served by a local `HttpServer` (`support/vocab_support.dart`): the first
+  response is damaged, so the popup shows the **checksum error** and **Retry** gets the good file. Then: lookup, Save, the
+  saved word and its **inflection** underlined (first book) and underlined in a **second book**, the Vault card, **Open in
+  book** (reader opens at the word's chapter), **Export all words** (`Vocabulary/<lemma>.md` contains the book's `[[link]]`
+  and the bold word), auto-sync on, **Remove** (file gone in about 0.4 s), and the Notes section row opening the reader at
+  the annotation. Windows: Pride and Prejudice, double-click with mouse events; Android: a generated EPUB with the words
+  injected, long-press then **Look up**. `integration_test/notes_migration_test.dart`: a flat Phase 5 file (with `book_id`)
+  moves into `Books/<title>.md`; a note that is not ours stays.
+- **Bug found by the test and fixed:** the Vault's word-detail sheet was shown on the shell's nested navigator, so on desktop
+  the floating "continue" pill was drawn over its lower edge and took the tap meant for **Open in book** (it reopened the last
+  book instead). `showReaderSheet(..., aboveShell: true)` now uses the root navigator for the Vault. Library's own sheets use
+  the same call pattern and were not touched here (out of scope; worth a look at M6 review).
+- Verified: both tests pass on **Windows** (`-d windows`) and on the **emulator** (`-d emulator-5554`, API of `bk_pixel`);
+  `verify.sh --changed` OK (377 app tests). The `--full` gate is run at the milestone.
+- Deviation: the Android export step uses a plain folder (`DesktopExportFolder`), as T515 did; SAF itself is covered by T613's
+  `saf_notes_test.dart` on the emulator.
+- New dependency (owner, please note): **`crypto ^3.0.8` in `app/` dev_dependencies** (Dart-team package, already used by
+  `packages/dictionary`), only to hash the test's `.gz`. Nothing ships in the app.
+- Not verified: a download from the real GitHub release (private repo, see OWNER_TODO).
+
+## 2026-12-15 · T622 Real WordNet: size, lookup latency, spot checks
+- Did: `packages/dictionary/test/real_wordnet_test.dart` (skips unless `BK_WORDNET_DB` or `build/wordnet/wordnet-3.0.db`
+  exists). 40 known words (running→run, ran, mice→mouse, better→good, geese, studies, 'ice cream' / `Ice_Cream`, children,
+  wolves, went, was, analyses, phenomena, criteria, oxen, …), words that are not English → null, `lemmas`, counts, sizes, latency.
+- Numbers (this machine, Windows, release-like Dart VM, worker isolate included):
+  - words **147,306**, synsets **117,659** (exact WordNet 3.0 counts);
+  - database **21.0 MB** (22,069,248 bytes); `.gz` **9.5 MB** (9,981,287 bytes), so the spec's "25–30 MB / 10–12 MB" were high: corrected;
+  - `lookup` over 1,000 random lemmas: **p50 0.47 ms, p95 1.05 ms**, p99 1.62 ms, max 2.33 ms (budget p95 ≤ 50 ms);
+  - `lookup` of 500 inflected forms (lemma + "s"): p50 0.20 ms, p95 0.34 ms;
+  - `lemmas` for 500 words in one call: **41–65 ms**;
+  - the isolate round trip (empty `lemmas`): p50 0.03 ms, p95 0.06 ms.
+  Nothing is over budget (p95 ≪ 50 ms, database ≪ 45 MB), so nothing to report to the owner.
+- Spec: `docs/modules/dictionary.md` sizes and the popup wording corrected (the ticket asks for this edit).

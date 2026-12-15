@@ -28,7 +28,7 @@ with `--src`. **The database is never committed**: it is built into a git-ignore
 sha256 and the sha256 of its `.gz`. Only WordNet's `LICENSE` is committed (`packages/dictionary/assets/WORDNET-LICENSE`);
 the licence text is also stored in the database's `meta` table, so every copy carries it.
 
-Schema (version 1; sizes measured: source text 35 MB, expected database ~25–30 MB, `.gz` ~10–12 MB):
+Schema (version 1; sizes measured on the real build (T622): source text 35 MB, database 21.0 MB (22,069,248 bytes), `.gz` 9.5 MB (9,981,287 bytes); 147,306 words, 117,659 synsets):
 ```sql
 meta(key TEXT PRIMARY KEY, value TEXT)            -- schema, wordnet='3.0', built, license (full text), source_sha256
 words(id INTEGER PRIMARY KEY, lemma TEXT NOT NULL UNIQUE)         -- lowercase, '_' → ' '
@@ -185,7 +185,7 @@ read once as a fallback and copied to the new keys; nothing else of the Phase 5 
   part of speech (first 3 shown, "More" for the rest), each with its gloss, example and synonyms; antonyms below; a synonym
   taps to look that word up in place (a back chip returns). **Save to Vault** saves the card with the sentence and the word's
   range; a saved word shows "Saved" with Remove. A word not in WordNet shows "No entry" and can still be saved.
-- Not installed (Android first use): the popup says "Dictionary is not on this device (~12 MB)" with **Download**, a progress
+- Not installed (Android first use): the popup says "The dictionary is not on this device yet (about 10 MB)" with **Download**, a progress
   bar, and Retry on failure (checksum error named as such). Lookups wait for it; nothing blocks the UI.
 - The lookup runs through `Dictionary.lookup` (worker isolate); the sentence is read with `chapterTextRange` around the
   word (≈ ±600 units) and cut with `sentenceAround`.
