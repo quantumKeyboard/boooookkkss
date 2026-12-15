@@ -1982,3 +1982,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `stats_test.dart` (18 cases: month/year ends, a missed day, today under the threshold, Monday week start incl. Sunday/Monday `now`, level edges 14:59/15:00, two devices on a day, deleted ignored, empty); `verify.sh --changed` OK.
 - Decisions: the day of a session is `startedAt.toLocal()`; day arithmetic runs on UTC dates (DST-safe); the heatmap ends today (no future days).
 - Next session should know: the test machine's zone has no DST; the logic does not depend on it, but only a DST zone would exercise the local conversion.
+
+## 2026-12-15 20:09 · T706 Data: schema v4, SessionsRepo and ChapterLengthsRepo
+- Did: schema v4 (device-local `book_chapter_lengths`), migration v3 -> v4, `schema_v4` dump + generated test + migration test; `SessionsRepo` (merge-on-save via `mergeSessions`, `emitOp` flag, `watchAll`/`watchBook`) and `ChapterLengthsRepo` (get / watchComplete / save; a complete save sets `books.charCount`, no op); wired into `AppDatabase.sessions` and `.chapterLengths`.
+- Verified: `sessions_test.dart`, `schema_test.dart` (v4 created exactly; v3 rows kept), `database_test.dart` updated to 4 tables+1; `verify.sh --changed` OK.
+- Decisions: the session row's `hlc` column holds `endedAt` ms until Phase 8 (like annotations); a corrupt lengths blob reads as "missing" so the scanner redoes it.
+- Next session should know: `SessionsRepo.save` appends the *merged* row as the op, so a late smaller save repeats the larger row (harmless).
