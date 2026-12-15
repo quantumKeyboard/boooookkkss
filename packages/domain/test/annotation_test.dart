@@ -138,6 +138,42 @@ void main() {
       ));
     });
 
+    test('a short quote whose context agrees nowhere stays lost (T522)', () {
+      // "Yes." from a dialogue; the book was edited and "Yes." now appears only in another scene.
+      const before =
+          'He asked her twice whether she would come. Yes. She would.';
+      final s = before.indexOf('Yes.');
+      final r = rangeOf(before, s, s + 4);
+      const after =
+          'Many chapters later the clerk said: Yes. And left at once.';
+      expect(reanchor(r, chapter: 0, chapterText: after), isNull);
+    });
+
+    test('a short quote with some context agreement still moves', () {
+      const before =
+          'He asked her twice whether she would come. Yes. She would.';
+      final s = before.indexOf('Yes.');
+      final r = rangeOf(before, s, s + 4);
+      const after =
+          'A new opening line. He asked her twice whether she would come. Yes. She would.';
+      final ns = after.indexOf('Yes.');
+      expect(reanchor(r, chapter: 0, chapterText: after), (
+        start: ns,
+        end: ns + 4,
+      ));
+    });
+
+    test('a short quote at the very start of a chapter (no prefix) is judged by its suffix', () {
+      const before = 'Yes. She would come after all.';
+      final r = rangeOf(before, 0, 4);
+      const moved = 'Chapter One. Yes. She would come after all.';
+      final ns = moved.indexOf('Yes.');
+      expect(reanchor(r, chapter: 0, chapterText: moved), (
+        start: ns,
+        end: ns + 4,
+      ));
+    });
+
     test('a moved quote is found', () {
       final s = text.indexOf('dog');
       final r = rangeOf(text, s, s + 3);

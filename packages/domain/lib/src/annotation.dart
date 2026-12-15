@@ -175,10 +175,14 @@ bool quoteMatches(TextRange range, String textAtRange) {
   return _squeezed(q) == _squeezed(textAtRange);
 }
 
+/// Quotes shorter than this (whitespace aside) move only when the new place agrees with some of their stored context.
+const _minQuoteWithoutContext = 16;
+
 /// Where [range]'s quote now sits in [chapterText] (the text of [chapter]); null when it is not there.
 ///
 /// Whitespace is ignored while matching. Among several matches, the one whose surroundings agree most with the
-/// stored prefix and suffix wins, then the one closest to the old offset. A range longer than its (capped) quote keeps
+/// stored prefix and suffix wins, then the one closest to the old offset. A quote under 16 units
+/// that agrees with none of its context there is not moved (null). A range longer than its (capped) quote keeps
 /// its old length. A point (bookmark) is found by the text after it.
 ({int start, int end})? reanchor(
   TextRange range, {
@@ -197,6 +201,7 @@ bool quoteMatches(TextRange range, String textAtRange) {
 
   int? best;
   var bestScore = double.negativeInfinity;
+  var bestAgreement = 0;
   var at = hay.text.indexOf(q);
   var seen = 0;
   while (at >= 0 && seen < 10000) {
@@ -220,10 +225,18 @@ bool quoteMatches(TextRange range, String textAtRange) {
     if (score > bestScore) {
       bestScore = score;
       best = at;
+      bestAgreement = before + after;
     }
     at = hay.text.indexOf(q, at + 1);
   }
   if (best == null) return null;
+  // A short quote ("Yes.") can match anywhere: without any agreement with its stored context (when there is context
+  // to agree with) it is not moved, it stays lost ("text not found").
+  if (q.length < _minQuoteWithoutContext &&
+      (p.isNotEmpty || sfx.isNotEmpty) &&
+      bestAgreement == 0) {
+    return null;
+  }
   var start = hay.map[best];
   // Give back the whitespace the quote starts and ends with, where the text has it too.
   var lead = 0;
