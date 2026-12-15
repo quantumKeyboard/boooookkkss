@@ -2093,3 +2093,10 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `jump_back_chip_test.dart` (6 widget tests + 2 goldens `jump_back_chip_ink/paper.png`, viewed); `verify.sh --changed` OK.
 - Decisions: the chip hides while the sheet is visible (its Back action takes over) so it never overlaps; the auto-hide does not drop the trail, so Alt+Left and the sheet still work afterwards. The plan's "hide on scrolling past a screen" was left out (8 s is enough).
 - Next session should know: the trail is per reader session (controller lifetime), not saved.
+
+## 2026-12-16 01:32 · T720 Reader header: hover reveal and progress caption
+- Did: `ReaderHeader.caption` under the title ("34 % · 2 h 10 min left", "34 %" without an estimate; `readerProgressCaption` in `stats_format.dart`, fed by `bookProgressProvider` and `bookRemainingProvider`); desktop hover reveal: while a **mouse** is over the top band (56 dp + safe area) the header shows and its × / A work, without a click (touch hover is ignored). The DESIGN 6.5 icons are unchanged (title, A, ×).
+- Verified: `reader_header_extras_test.dart` (caption formats, header shows the caption, mouse hover reveals and hides, touch does not, goldens `reader_header_caption_ink/paper.png` viewed); existing header goldens unchanged; `verify.sh --changed` OK.
+- Decisions: the caption uses the *saved* progress (1 s debounce) so it can lag a second behind the page; the hover state updates from the reader's existing pointer `Listener`, so no overlay blocks taps on the top band. If the mouse leaves the window while over the band the header stays until it moves again.
+- Next session should know: none.
+- Fix on the way: the caption's providers (`bookProgressProvider`, `bookRemainingProvider`) are drift streams; watching them in the reader made `notes_test` hang at teardown (a stream's zero-timer never fires in a widget test's fake clock). They are behind `readerCaptionEnabledProvider` (true in the app; the harness's `pump(captions: false)` default turns it off, `captions: true` in the header tests).

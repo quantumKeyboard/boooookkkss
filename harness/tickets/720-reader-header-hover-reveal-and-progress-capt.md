@@ -3,7 +3,7 @@ id: 720
 title: "Reader header: hover reveal and progress caption"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, reader]
 milestone: M7a
 blocked_by: [719]
@@ -22,8 +22,8 @@ On desktop hovering the top edge reveals the header; the header shows `34 % · 2
 - docs/modules/reader.md
 
 ## Tasks
-- [ ] Widget tests for hover reveal and the caption (uses `bookProgressProvider`, `bookRemainingProvider`).
-- [ ] Update reader chrome goldens and view them.
+- [x] Widget tests for hover reveal and the caption (uses `bookProgressProvider`, `bookRemainingProvider`).
+- [x] Update reader chrome goldens and view them.
 
 ## Acceptance
 - × is reachable on desktop without a click; caption matches the detail page.
