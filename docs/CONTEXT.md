@@ -26,7 +26,12 @@ Use these words exactly. If a new concept appears, add it here in the same commi
 | **App chrome** | Everything outside the reading surface; uses the brand palette. |
 | **Pull-out** | Library interaction: book eases out after 1.3 s hover/hold. |
 | **Pill** | The floating continue-reading bar above the tab bar. |
-| **Session** | A continuous reading period; paused after 2 min idle. |
+| **Session** | A continuous reading period; its timer pauses after 2 min without input; a gap of 30 min ends it. One synced row per session. |
+| **Active time** | Seconds of a session the timer ran (foreground, input within the last 2 min). |
+| **Chars read** | Chapter-text characters the position moved forward in a session, at most 60 per active second. |
+| **Standard page** | 1,500 chars of chapter text; the unit of pages per hour (layout-independent). |
+| **Reading speed** | Chars per active second over the book's last 10 qualifying sessions (global fallback). |
+| **Streak** | Consecutive local days with at least 5 min of active time. |
 | **Vault** | Vocabulary cards + highlights & notes screen. |
 | **Vocab word** | A word saved to the Vault with its sentence and book. Underlined (dotted) in all books. |
 | **Recap** | The LLM-generated *Where you left off* + *Story so far* for a book. |

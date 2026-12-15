@@ -1,6 +1,6 @@
 # Module: domain
 
-**Status:** FINAL (core + Phase 3 + Phase 4 + Phase 5 + Phase 6 types); extended per phase · **Path:** `packages/domain/` · **Depends on:** nothing (pure Dart)
+**Status:** FINAL (core + Phase 3 to Phase 7 types); extended per phase · **Path:** `packages/domain/` · **Depends on:** nothing (pure Dart)
 
 ## Responsibility
 Entities, value types, anchors, HLC, merge rules, stats maths, layout signature. No Flutter, no IO, no FFI.
@@ -75,6 +75,9 @@ docs/modules/annotations.md ("domain additions").
 ## Phase 6 additions (FINAL)
 `VocabCard`, `VocabSnapshot`, `VocabSense`: the contract is in docs/modules/dictionary.md ("domain additions").
 
+## Phase 7 additions (FINAL)
+`ReadingSession`, `mergeSessions`, `ChapterLengths`, `SessionTracker`, `ReadingSpeed`, `estimateSpeed`, `remainingTime`, `DayKey`,
+`StatsSummary`, `computeStats`: the contract is in docs/modules/stats.md ("domain additions").
+
 ## Later additions (by phase)
-- Phase 7: `ReadingSession`, `ReadingSpeed`, `remainingTime()`.
 - Phase 8: `Hlc`, `Op`, `merge()` rules (property-tested: commutative, idempotent).

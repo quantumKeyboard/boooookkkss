@@ -1,6 +1,6 @@
 # Module: data
 
-**Status:** FINAL for Phases 3–6 (repos of later phases are added in their phases) · **Path:** `packages/data/` ·
+**Status:** FINAL for Phases 3–7 (repos of later phases are added in their phases) · **Path:** `packages/data/` ·
 **Depends on:** domain, drift (SQLite comes from `sqlite3` 3.x build hooks, so the package stays pure Dart; no
 `drift_flutter`), `uuid`
 
@@ -113,6 +113,10 @@ docs/modules/annotations.md ("data additions"). Settings keys `annotations.expor
 The `vocab` table gains nullable `lemma`, `chapter`, `startOffset`, `endOffset`, `prefix`, `suffix`; `AppDatabase.vocab` is a
 `VocabRepo`; settings keys `notes.folder`, `notes.autoSync`, `notes.layoutVersion`. The contract is in docs/modules/dictionary.md
 ("data additions"), including `AnnotationsRepo.watchAll`.
+
+## Phase 7 additions (FINAL): schema version 4
+Device-local table `book_chapter_lengths`; `AppDatabase.sessions` (`SessionsRepo`) and `AppDatabase.chapterLengths`
+(`ChapterLengthsRepo`). The contract is in docs/modules/stats.md ("data additions").
 
 ## Rules
 - Schema = DESIGN §11, every table, version 1. Synced tables carry `id`, `hlc`, `deleted`, `deviceId`. Until Phase 8
