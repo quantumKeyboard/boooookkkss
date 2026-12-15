@@ -3,7 +3,7 @@ id: 517
 title: "Gate fixes: mid-frame scroll ticks and stale-layout page text"
 phase: 5
 type: bug
-status: in-progress
+status: done
 labels: [app, annotations, reader]
 milestone: M5
 blocked_by: []

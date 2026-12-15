@@ -1399,3 +1399,20 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   unit tests inside `verify --full` (147 passed, none failed). The builds and the emulator run never started. Not
   rerun automatically.
 - Not yet done: the full gate, the M5 evaluator review (`harness/reviews/M5.md`), and the owner checklist.
+
+## 2026-12-15 · T517 Gate fixes: mid-frame scroll ticks and stale-layout page text
+- Found by the M5 gate:
+  1. `pdf_dark_theme_test` (Windows) failed with "Build scheduled during frame". A scroll notification during layout
+     (the relayout after a theme change) ticked `_pagesMoved`, and `SelectionHandles` called setState mid-frame.
+     Fix: `PagesMoved` delivers a mid-frame tick after the frame. Test red → green.
+  2. `annotations_test` (emulator) hit an uncaught `ReaderException(range): page 77 out of range [0, 70)`. The note
+     sheet's keyboard relays the book out, and work started for the old layout asked for pages that no longer exist.
+     Fix: the failures are dropped in `_reportTop`, `_loadChapter`, `_loadPageSize`, both views' `_resolveJump`, the
+     paged `_turn`, `_refreshBookmark` and `hitBoxes`. `PageGeometry.pageText` no longer keeps a failed fetch. Fake
+     `failPageText`; the scroll case went red → green.
+  3. After that fix, the emulator showed `RangeError` in `ScrollReaderViewState.extentOf`. Between a relayout to fewer
+     pages and its jump landing, the list was built around the old `_anchorPage`, so it asked new-layout tables for
+     old page numbers. Fix: both views clamp their page into the new layout on a layout change, and table lookups are
+     bounds-checked. The fake gained `pagesPerChapter` (settable) and `pageTextDelay`, so the gap is reproduced:
+     red with the emulator's exact error → green.
+- Verified: 99 reader + annotation tests; the emulator annotations test green twice; Windows suite green.
