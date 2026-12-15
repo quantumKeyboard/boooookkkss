@@ -3,7 +3,7 @@ id: 712
 title: "Stats screen: tiles and providers"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [app, stats]
 milestone: M7
 blocked_by: [705, 706, 711]

@@ -1,8 +1,10 @@
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../library/library_providers.dart' show libraryEntriesProvider;
 import '../reader/reader_providers.dart';
 import 'chapter_lengths_scanner.dart';
+import 'session_recorder.dart' show clockProvider;
 
 /// Every live reading session of every device, newest first.
 final sessionsProvider = StreamProvider<List<ReadingSession>>((ref) async* {
@@ -42,3 +44,15 @@ final bookRemainingProvider =
       );
       return time == null ? null : (time: time, sessions: speed.sessions);
     });
+
+/// Every number of the Stats page, from all devices' sessions and the saved progress of every book. Recomputed when
+/// either changes (not at midnight: the page is rebuilt when it is opened again).
+final statsSummaryProvider = Provider<StatsSummary>((ref) {
+  final sessions = ref.watch(sessionsProvider).value ?? const [];
+  final entries = ref.watch(libraryEntriesProvider).value ?? const [];
+  return computeStats(
+    sessions: sessions,
+    finishedPercents: [for (final e in entries) e.percent ?? 0],
+    now: ref.watch(clockProvider)(),
+  );
+});
