@@ -1451,3 +1451,14 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   ending at a chapter's offset 0 (selections never do) is marked only where the next chapter starts on the same page.
 - Verified: new widget test, a note over chapter 1 offsets 90..110 (pages 4→5): no marker on page 4, marker on page 5.
   It was red before the change. 41 annotation tests pass; `verify.sh --changed` OK.
+
+## 2026-12-15 · T522 Re-anchoring needs a minimum context agreement for short quotes
+- Did: `reanchor` keeps the winning candidate's prefix and suffix agreement. A quote under 16 squeezed units whose
+  best match agrees with none of its stored context is not moved: null, so the verifier marks it "text not found". The
+  rule applies only when there was context to agree with: a highlight at a chapter's very start, with no prefix, is
+  judged by its suffix. The constant is private (no FINAL API added).
+- Verified: 3 new tests, all in the domain package:
+  - "Yes." whose scene was edited away, with "Yes." elsewhere: not moved; red before the change.
+  - The same quote with its context intact after inserted text: still moves.
+  - A chapter-start quote, judged by its suffix: still moves.
+  - The domain package passes (100 tests, including the 300-case property test); `verify.sh --changed` OK.
