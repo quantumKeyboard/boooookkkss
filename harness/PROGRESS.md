@@ -1988,3 +1988,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `sessions_test.dart`, `schema_test.dart` (v4 created exactly; v3 rows kept), `database_test.dart` updated to 4 tables+1; `verify.sh --changed` OK.
 - Decisions: the session row's `hlc` column holds `endedAt` ms until Phase 8 (like annotations); a corrupt lengths blob reads as "missing" so the scanner redoes it.
 - Next session should know: `SessionsRepo.save` appends the *merged* row as the op, so a late smaller save repeats the larger row (harmless).
+
+## 2026-12-15 20:14 · T707 App: chapter lengths scanner and providers
+- Did: `ChapterLengthsScanner` (own document handle, lays a reflowable book out at 400x600 to learn the chapter count, resumable partial saves every 25 chapters, retry-then-zero per chapter, all-zero table without a text layer), providers `chapterLengthsProvider`, `scanChapterLengthsProvider`, `chapterScanEnabledProvider` / `chapterScanDelayProvider`; `ReaderBody` watches the scan while the reader is open (1 s after opening).
+- Verified: `chapter_lengths_scanner_test.dart` (6 cases with a fake engine); `integration_test/chapter_lengths_test.dart` on Windows: P&P table scanned in **1.19 s**, the 569-char fixture PDF in 19 ms, and `chapterLength` of every sampled chapter is the same after laying out at 12 pt and 22 pt in a 320x520 page; `verify.sh --changed` OK (396 app tests).
+- Decisions: the reader widget-test harness turns the scan off (`chapterScanEnabledProvider`) so fake-engine tests stay unchanged; integration tests run it for real.
+- Next session should know: the emulator timings are still to record (T715); the scan has not been checked against the 30 s scroll frame budget yet (T715).
