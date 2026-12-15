@@ -2018,3 +2018,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `heatmap_grid_test.dart`, `time_bars_test.dart` (colours, size, tooltip, empty, partial week, text scale 1.3, goldens `heatmap_grid.png` and `time_bars.png` viewed against VISUAL_SPEC 5.8); `verify.sh --changed` OK.
 - Decisions: the spec file `docs/modules/design_system.md` (FINAL) was not edited: the two components are documented in `docs/modules/stats.md`; per-cell semantics would be 371 nodes, so the grid has one summary label (`semanticLabel`) instead.
 - Next session should know: the "every component has a golden" test only checks names listed in design_system.md, so the new goldens are not enforced by it.
+
+## 2026-12-15 20:39 · T712 Stats screen: tiles and providers
+- Did: `statsSummaryProvider` (sessions of all devices + progress of every library entry + `clockProvider`); `StatsScreen` replaces the placeholder: top bar, four `StatTile`s (Day streak with "Longest N", Time this week, Books finished, Pages per hour with an em dash without data), 2 columns on a phone, 4 on desktop (max 1080), 16 dp gaps, rows as tall as their tallest tile, bottom padding from the shell.
+- Verified: `stats_screen_test.dart` (numbers from a seeded week, new-install state, column counts and the 16 dp gap on phone and desktop); `verify.sh --changed` OK.
+- Decisions: the summary is not recomputed at midnight (no timer: a pending timer would fail widget tests and the page is rebuilt on every visit); tiles carry captions ("Since Monday", "All time", "Last 30 days").
+- Next session should know: heatmap and time-per-book tiles come in T713 below the grid.

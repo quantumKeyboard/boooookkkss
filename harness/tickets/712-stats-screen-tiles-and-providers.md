@@ -3,7 +3,7 @@ id: 712
 title: "Stats screen: tiles and providers"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [app, stats]
 milestone: M7
 blocked_by: [705, 706, 711]
@@ -22,9 +22,9 @@ Replace the Stats placeholder with the top bar and the four StatTiles over `stat
 - app/lib/features/stats/stats_screen.dart, app/lib/features/vault (a finished screen as a model)
 
 ## Tasks
-- [ ] `statsSummaryProvider` (sessions + progress of every book + `clockProvider`), recomputed when sessions change and at local midnight.
-- [ ] `StatsScreen`: top bar, the 2-column (phone) / 4-column (desktop, max 1080) tile grid with Streak (caption 'Longest N'), Time this week, Books finished, Pages per hour. Formats: '3 h 20 m', '0 m', em dash for no data.
-- [ ] Widget tests for numbers and layouts at phone and desktop widths; no hex colours.
+- [x] `statsSummaryProvider` (sessions + progress of every book + `clockProvider`), recomputed when sessions change and at local midnight.
+- [x] `StatsScreen`: top bar, the 2-column (phone) / 4-column (desktop, max 1080) tile grid with Streak (caption 'Longest N'), Time this week, Books finished, Pages per hour. Formats: '3 h 20 m', '0 m', em dash for no data.
+- [x] Widget tests for numbers and layouts at phone and desktop widths; no hex colours.
 
 ## Acceptance
 - Tiles show the numbers of a seeded database.
