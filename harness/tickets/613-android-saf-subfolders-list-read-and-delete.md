@@ -3,7 +3,7 @@ id: 613
 title: "Android SAF: subfolders, list, read and delete"
 phase: 6
 type: feature
-status: todo
+status: done
 labels: [android, annotations]
 milestone: M6
 blocked_by: [612]
@@ -22,9 +22,9 @@ On Android the notes folder (a SAF tree) supports `Books/` and `Vocabulary/`, li
 - app/lib/features/annotations/export_target.dart (SafExportFolder)
 
 ## Tasks
-- [ ] `SafExport`: `mkdir(tree, parent, name)` (find or create), `list`, `read`, `delete`, all on the plugin's own thread, errors as typed channel errors; `write` unchanged (truncate and rewrite).
-- [ ] Dart `SafExportTarget.subfolder/list/read/delete` over the channel; unit tests with a fake channel.
-- [ ] Emulator integration test: pick a tree, write `Books/a.md` and `Vocabulary/b.md`, list, read back, delete.
+- [x] `SafExport`: `mkdir(tree, parent, name)` (find or create), `list`, `read`, `delete`, all on the plugin's own thread, errors as typed channel errors; `write` unchanged (truncate and rewrite).
+- [x] Dart `SafExportTarget.subfolder/list/read/delete` over the channel; unit tests with a fake channel.
+- [x] Emulator integration test: pick a tree, write `Books/a.md` and `Vocabulary/b.md`, list, read back, delete.
 
 ## Acceptance
 - The emulator test passes: subfolders created and files listed, read and deleted through SAF.

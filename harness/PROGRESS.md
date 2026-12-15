@@ -1754,3 +1754,19 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   auto-sync, catch-up) lands in `Books/` the same way. On Android, exports fail with a missing-method error until T613 adds
   the native calls.
 - Next session should know: T614 uses `layoutVersion` and `list/read/delete`; T619 will use `subfolder('Vocabulary')`.
+
+## 2026-12-15 · T613 Android SAF: subfolders, list, read and delete
+- Did: `SafExport.kt` now works on a folder path below the tree: `write` (folders on the way are made; truncate and
+  rewrite as before), `mkdir` (find or create), `list` (files only; empty for a missing folder), `read` (null when
+  missing), `delete` (a missing file is fine). `MainActivity` routes `writeFile`, `mkdir`, `list`, `readFile`,
+  `deleteFile` through one `export()` helper on the plugin's own thread; errors are typed: `no_grant` for a lost
+  permission, else the operation's name. The Dart side was done in T612 (`path` argument on every call).
+- Verified: `integration_test/saf_notes_test.dart` passed on the emulator against the real Documents provider: picked
+  `Documents/Vault`, made `Books/` and `Vocabulary/` (asking again finds the folder, no "Books (1)"), wrote, listed, read
+  back (including non-ASCII), replaced (truncated), deleted, double-deleted, read a missing file as null, and released the
+  grant. `verify.sh --changed` OK.
+- Decisions: the test is skipped unless `--dart-define=BK_SAF_PICK=true`, because the system folder picker must be
+  answered; `tool/android_saf_picker.sh` does it on the emulator (it taps "Use this folder" and "Allow"; it worked first
+  time because the picker opened on `Documents/Vault`). The folders it makes stay in the test tree (the API has no
+  folder delete).
+- Next session should know: the emulator `bk_pixel` was started by this session and is still running.
