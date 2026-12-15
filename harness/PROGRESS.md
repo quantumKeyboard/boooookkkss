@@ -1429,3 +1429,12 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - **Auto-sync, change → file:** Windows 1028–1045 ms; emulator 1031–1063 ms (budget 5 s).
 - The gate found 3 defects, all fixed in T517 (see its entry). Not flaky afterwards in the runs above.
 - Open: T516 (blocked on the owner's MB cap). Next: the M5 evaluator review.
+
+## 2026-12-15 · M5 review
+- `evaluator` wrote `harness/reviews/M5.md`: READY FOR OWNER (no failed step; scores: correctness 3, contracts 3,
+  tests 4, budgets 3, design 3). It re-ran `verify.sh` (OK), `--native` (51/51), the Windows annotations integration
+  test (auto-sync 1031 ms) and a Windows debug build.
+- Its 7 defects became tickets 518–524, all blocking 599: D1 long quotes cut in export, D2 cross-chapter export,
+  D3 note marker on every page, D4 budgets unmeasured with highlights, D5 re-anchoring floor, D6 auto-sync flush and
+  catch-up, D7 ornament bookmark icon.
+- Next: fix 518–524, then give the owner checklist (M5.md has 12 items). T516 still waits on the owner's MB cap.
