@@ -32,6 +32,7 @@ import '../../shell/form_factor.dart';
 import '../stats/chapter_lengths_scanner.dart';
 import '../stats/session_recorder.dart';
 import 'reader_controller.dart';
+import 'jump_back_chip.dart';
 import 'reader_header.dart';
 import 'reader_sheet.dart';
 import 'search_sheet.dart';
@@ -263,6 +264,7 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
 
   @override
   void dispose() {
+    _chipTimer?.cancel();
     _pagesMoved.dispose();
     super.dispose();
   }
@@ -270,8 +272,27 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
   /// `A` hides the sheet while the header stays; showing the chrome again brings it back.
   var _sheetHidden = false;
 
+  /// The "Back to where you were" chip (T719): shown when a jump adds to the trail, gone after
+  /// [jumpBackChipLifetime], when the trail empties, or while the chrome is up (the sheet has a Back action then).
+  var _chipShown = false;
+  Timer? _chipTimer;
+
+  void _trailChanged(int before, int now) {
+    _chipTimer?.cancel();
+    if (now > before) {
+      setState(() => _chipShown = true);
+      _chipTimer = Timer(jumpBackChipLifetime, () {
+        if (mounted) setState(() => _chipShown = false);
+      });
+    } else if (_chipShown) {
+      setState(() => _chipShown = false);
+    }
+  }
+
   /// Bookmark, contents, search and go-to.
   List<ReaderSheetAction> get _sheetActions => [
+    if (_controller.canGoBack)
+      (label: 'Back', key: const Key('sheet.back'), onTap: _controller.goBack),
     (
       label: _hereBookmark == null ? 'Bookmark' : 'Remove bookmark',
       key: const Key('sheet.bookmark'),
@@ -387,6 +408,9 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
       _sheetHidden = false;
       unawaited(_refreshBookmark());
     }
+    if (oldWidget.state.trailDepth != widget.state.trailDepth) {
+      _trailChanged(oldWidget.state.trailDepth, widget.state.trailDepth);
+    }
   }
 
   /// The bookmark on the page at the top of the screen, if any (the sheet's Bookmark / Remove bookmark).
@@ -456,7 +480,10 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
   /// The mouse's Back and Forward buttons have no tap callback, so they are read from the raw press.
   void _mouseSideButton(PointerDownEvent e) {
     if (e.kind != PointerDeviceKind.mouse) return;
-    if (e.buttons == kBackMouseButton || e.buttons == kForwardMouseButton) {
+    if (e.buttons == kBackMouseButton && _controller.canGoBack) {
+      _controller.goBack();
+    } else if (e.buttons == kBackMouseButton ||
+        e.buttons == kForwardMouseButton) {
       _mouseButton(e.buttons);
     }
   }
@@ -497,6 +524,12 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
     }
     if (ctrl && key == LogicalKeyboardKey.keyG) {
       unawaited(_openGoTo());
+      return KeyEventResult.handled;
+    }
+    if (HardwareKeyboard.instance.isAltPressed &&
+        key == LogicalKeyboardKey.arrowLeft &&
+        _controller.canGoBack) {
+      _controller.goBack();
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.escape) {
@@ -542,6 +575,7 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
     final theme = state.prefs.theme;
     final fade = motionDuration(context, BkMotion.fast);
     final sheetVisible = state.chromeVisible && !_sheetHidden;
+    final chipVisible = _chipShown && state.trailDepth > 0 && !sheetVisible;
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (_) => _recordInput(),
@@ -680,6 +714,25 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
                   repaint: _pagesMoved,
                   actions: _toolbarActions,
                   hidden: _lookupOpen,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: MediaQuery.paddingOf(context).bottom + 24,
+              child: IgnorePointer(
+                ignoring: !chipVisible,
+                child: AnimatedOpacity(
+                  key: const Key('reader.jumpBack'),
+                  opacity: chipVisible ? 1 : 0,
+                  duration: fade,
+                  child: Center(
+                    child: JumpBackChip(
+                      theme: theme,
+                      onTap: _controller.goBack,
+                    ),
+                  ),
                 ),
               ),
             ),

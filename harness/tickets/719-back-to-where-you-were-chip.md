@@ -3,7 +3,7 @@ id: 719
 title: "Back-to-where-you-were chip"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [polish, reader]
 milestone: M7a
 blocked_by: [718]
