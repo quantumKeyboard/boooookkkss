@@ -76,6 +76,8 @@ class _DictionarySettingsGroupState
   void _showLicense() {
     showModalBottomSheet<void>(
       context: context,
+      // Above the shell: its pill and tab bar must not cover the sheet.
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: BkColors.surface.withValues(alpha: 0),
       barrierColor: BottomSheetSurface.scrim,

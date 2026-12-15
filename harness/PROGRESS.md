@@ -1919,3 +1919,18 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   - the isolate round trip (empty `lemmas`): p50 0.03 ms, p95 0.06 ms.
   Nothing is over budget (p95 ≪ 50 ms, database ≪ 45 MB), so nothing to report to the owner.
 - Spec: `docs/modules/dictionary.md` sizes and the popup wording corrected (the ticket asks for this edit).
+
+## 2026-12-15 · M6 gate (ticket 699)
+- Gate: `bash scripts/verify.sh --full` OK (format, analyze, every package and app unit/widget test incl. 377 app tests, native C
+  tests 51/51, fixtures, all Windows integration tests); `flutter build windows` OK; `flutter build apk --debug` OK;
+  `flutter test integration_test -d emulator-5554` OK (the SAF test with `tool/android_saf_picker.sh` OK).
+- The first full runs found four things, all fixed (none a product regression except the first):
+  1. Vault word sheet: the shell's pill covered its lower edge on desktop (see T621). The Library's folders and organise
+     sheets and the Settings licence sheet were opened the same way; they now open above the shell as well (`useRootNavigator`).
+  2. `packages/data` test "card ids are UUIDv7 and sort by time" was flaky (order inside one millisecond is random): now waits 3 ms.
+  3. T515's `annotations_test` still looked for the flat export file and the Phase 5 settings key, and raced the sheet / jump
+     by a fixed frame count under load: it now reads `Books/`, `notes.autoSync`, and waits for what it needs.
+  4. Running the whole emulator suite **with the SAF picker helper beside it** makes two unrelated tests fail with "a
+     SemanticsHandle was active" (the helper's UI automation turns accessibility on). Run the SAF test with the helper on its
+     own: `flutter test integration_test/saf_notes_test.dart -d emulator-5554 --dart-define=BK_SAF_PICK=true`.
+- Features: `passes` is flipped only where every acceptance step is verified (see the M6 acceptance entry).
