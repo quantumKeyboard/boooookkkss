@@ -1438,3 +1438,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   D3 note marker on every page, D4 budgets unmeasured with highlights, D5 re-anchoring floor, D6 auto-sync flush and
   catch-up, D7 ornament bookmark icon.
 - Next: fix 518–524, then give the owner checklist (M5.md has 12 items). T516 still waits on the owner's MB cap.
+
+## 2026-12-15 · T524 Bookmark mark uses OrnamentIcon.bookmark
+- Did: a page's bookmark mark is drawn with design_system's `OrnamentIconPainter(OrnamentIcon.bookmark)` (20 dp, stroke
+  1.5, theme `dim`), as VISUAL_SPEC §3.8 asks, instead of Material's `Icons.bookmark`.
+- Verified: the bookmark widget test finds the ornament painter (icon, stroke) at `bookmark-mark-5`; `verify.sh
+  --changed` OK. The owner judges the look (M5 checklist item 8).
