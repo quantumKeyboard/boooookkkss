@@ -5,8 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../shell/form_factor.dart';
 import '../../shell/screen_top_bar.dart';
 import 'dictionary_settings.dart';
+import 'reading_settings.dart';
 
-/// Settings (VISUAL_SPEC §5.10): a top bar with back, then grouped lists. Only the Dictionary group exists so far.
+/// Settings (VISUAL_SPEC §5.10): a top bar with back, then grouped lists: Dictionary and Reading.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -39,6 +40,14 @@ class SettingsScreen extends ConsumerWidget {
                         ),
                       ),
                       DictionarySettingsGroup(),
+                      SectionCaps(
+                        'Reading',
+                        padding: EdgeInsets.only(
+                          top: BkSpacing.s20,
+                          bottom: BkSpacing.s12,
+                        ),
+                      ),
+                      ReadingSettingsGroup(),
                     ],
                   ),
                 ),

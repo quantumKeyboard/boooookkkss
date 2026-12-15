@@ -538,6 +538,10 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
       unawaited(_openGoTo());
       return KeyEventResult.handled;
     }
+    if (ctrl && key == LogicalKeyboardKey.keyT) {
+      unawaited(_openToc());
+      return KeyEventResult.handled;
+    }
     if (HardwareKeyboard.instance.isAltPressed &&
         key == LogicalKeyboardKey.arrowLeft &&
         _controller.canGoBack) {
@@ -554,6 +558,14 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
       }
       return KeyEventResult.handled;
     }
+    if (!ctrl &&
+        (key == LogicalKeyboardKey.home || key == LogicalKeyboardKey.end)) {
+      unawaited(
+        _controller.goToPercent(key == LogicalKeyboardKey.home ? 0 : 1),
+      );
+      return KeyEventResult.handled;
+    }
+    if (!ctrl && _sizeKey(key)) return KeyEventResult.handled;
     final nav = _navigation;
     if (nav == null) return KeyEventResult.ignored;
     if (key == LogicalKeyboardKey.pageDown || key == LogicalKeyboardKey.space) {
@@ -570,6 +582,31 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
       return KeyEventResult.ignored;
     }
     return KeyEventResult.handled;
+  }
+
+  /// `+` / `-` step the text size along the sheet's size steps (reflowable books only). True when [key] was one.
+  bool _sizeKey(LogicalKeyboardKey key) {
+    final bigger =
+        key == LogicalKeyboardKey.add ||
+        key == LogicalKeyboardKey.numpadAdd ||
+        key == LogicalKeyboardKey.equal;
+    final smaller =
+        key == LogicalKeyboardKey.minus ||
+        key == LogicalKeyboardKey.numpadSubtract;
+    if (!bigger && !smaller) return false;
+    final state = widget.state;
+    if (!state.info.reflowable) return true;
+    final steps = readerSizeSteps;
+    final now = state.prefs.sizePt;
+    var i = 0;
+    for (var k = 0; k < steps.length; k++) {
+      if ((steps[k] - now).abs() < (steps[i] - now).abs()) i = k;
+    }
+    final to = (i + (bigger ? 1 : -1)).clamp(0, steps.length - 1);
+    if (steps[to] != now) {
+      unawaited(_controller.setPrefs(state.prefs.copyWith(sizePt: steps[to])));
+    }
+    return true;
   }
 
   @override
