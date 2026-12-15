@@ -2069,3 +2069,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Tickets: A reader navigation 716-722 (M7a), B delete and undo 723-732 (M7b), C auto-scroll 733-740 (M7c), D stats 741-752 (M7d). Each chunk ends with a milestone ticket (gate + owner check). Features F-RDR-07/08/09, F-LIB-07, F-ANN-05, F-STA-04/05 added to `features.json` as `passes:false`.
 - `CURRENT_PHASE` stays 8 (sync). This polish pass runs first, at the owner's request; the Phase 8 chat should check tickets 716-752 are done or consciously deferred (738 paged auto-advance is optional).
 - Next session should know: work the tickets in order, test-first, `verify.sh --changed` with its real exit code before each commit.
+
+## 2026-12-16 00:37 · T716 Reader tap rules as a pure function
+- Did: `reader/reader_tap.dart` `readerTapAction(kind, x, width, hasSelection, shiftHeld, onAnnotation, onVocabWord)` returns one of seven `ReaderTapAction`s; `reader_screen.dart`'s `onTapUp` now only gathers inputs and switches on the result. Behaviour unchanged (`kind` is passed but not used until T717).
+- Verified: `reader_tap_test.dart` (thirds and their edges, selection beats everything, Shift needs a selection, highlight beats vocab beats thirds, all device kinds equal); all 64 existing reader tests pass untouched.
+- Decisions: none.
+- Next session should know: T717 adds the mouse rules inside this function and the secondary-button handlers.
