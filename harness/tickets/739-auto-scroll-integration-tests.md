@@ -3,7 +3,7 @@ id: 739
 title: "Auto-scroll integration tests"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, reader]
 milestone: M7c
 blocked_by: [738]
@@ -21,7 +21,7 @@ Windows and emulator integration test.
 - docs/modules/reader.md
 
 ## Tasks
-- [ ] Write and run on both.
+- [x] Write and run on both.
 
 ## Acceptance
 - Passes on both.
