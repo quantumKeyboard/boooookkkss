@@ -3,7 +3,7 @@ id: 728
 title: "App: Remove from library"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, library]
 milestone: M7b
 blocked_by: [727]
@@ -22,7 +22,7 @@ Cover menu and detail `…` get Remove from library, with the confirm sheet (fil
 - docs/modules/library.md
 
 ## Tasks
-- [ ] Widget tests: menu, confirm, undo, last book removed gives the empty library state, Home/Continue pill update; temp-dir test for the picker copy.
+- [x] Widget tests: menu, confirm, undo, last book removed gives the empty library state, Home/Continue pill update; temp-dir test for the picker copy.
 
 ## Acceptance
 - Removing and undoing a book works on both form factors.
