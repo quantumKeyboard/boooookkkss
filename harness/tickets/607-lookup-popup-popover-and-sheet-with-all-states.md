@@ -3,7 +3,7 @@ id: 607
 title: "Lookup popup: popover and sheet with all states"
 phase: 6
 type: feature
-status: todo
+status: in-progress
 labels: [app, dictionary, reader]
 milestone: M6
 blocked_by: [606]
