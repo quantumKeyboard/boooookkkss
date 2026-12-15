@@ -3,7 +3,7 @@ id: 725
 title: "Vocab delete with undo"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [polish, vault]
 milestone: M7b
 blocked_by: [724]

@@ -53,7 +53,13 @@ final allVocabProvider = StreamProvider.autoDispose<List<VocabCard>>((
   ref,
 ) async* {
   final db = await ref.watch(appDatabaseProvider.future);
-  yield* db.vocab.watchAll();
+  final hidden = ref.watch(pendingDeletesProvider); // deleted, still undoable
+  yield* db.vocab.watchAll().map(
+    (l) => [
+      for (final c in l)
+        if (!hidden.contains(c.id)) c,
+    ],
+  );
 });
 
 /// Book id → title, for the books of this library.

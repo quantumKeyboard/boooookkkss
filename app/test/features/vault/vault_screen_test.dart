@@ -286,6 +286,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('vault.detail')), findsNothing);
+    // Undoable for 5 s: written when the window ends.
+    expect(find.text('"Moot" removed'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
     expect(await tester.runAsync(() => db.vocab.watchAll().first), isEmpty);
   });
 
@@ -304,7 +311,44 @@ void main() {
     );
     await tester.pump();
     expect(find.byKey(VaultScreen.cardKey(saved.id)), findsNothing);
+    expect(find.text('"Moot" removed'), findsOneWidget);
+    expect(
+      await tester.runAsync(() => db.vocab.watchAll().first),
+      hasLength(1),
+      reason: 'not written inside the undo window',
+    );
+    await tester.pump(const Duration(seconds: 6));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
     expect(await tester.runAsync(() => db.vocab.watchAll().first), isEmpty);
+  });
+
+  testWidgets('Undo after a swipe brings the card back and writes nothing', (
+    tester,
+  ) async {
+    final saved = (await tester.runAsync(
+      () => db.vocab.add(word: 'Moot', lemma: 'moot'),
+    ))!;
+    await pump(tester, [saved]);
+    await tester.drag(
+      find.byKey(VaultScreen.cardKey(saved.id)),
+      const Offset(-400, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(VaultScreen.cardKey(saved.id)), findsNothing);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(VaultScreen.cardKey(saved.id)), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    expect(
+      await tester.runAsync(() => db.vocab.watchAll().first),
+      hasLength(1),
+    );
   });
 
   testWidgets('with no saved words: the empty state, no search field', (

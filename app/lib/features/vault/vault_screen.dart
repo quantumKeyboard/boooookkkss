@@ -12,7 +12,9 @@ import '../reader/toc_sheet.dart' show showReaderSheet;
 import '../reader/reader_providers.dart';
 import 'notes_section.dart';
 import 'open_in_book.dart';
+import '../common/pending_deletes.dart';
 import 'vault_providers.dart';
+import 'vocab_delete.dart';
 import 'word_card.dart';
 import 'word_detail_sheet.dart';
 
@@ -90,14 +92,15 @@ class _WordsSectionState extends ConsumerState<WordsSection> {
     _query = TextEditingController(text: ref.read(vaultQueryProvider));
   }
 
-  /// Cards swiped away: hidden at once, the database stream catches up.
-  final _swiped = <String>{};
-
+  /// A card swiped away is hidden at once and written after the undo window (T725).
   Future<void> _swipeAway(VocabCard c) async {
-    setState(() => _swiped.add(c.id));
     final db = await ref.read(appDatabaseProvider.future);
-    await db.vocab.delete(c.id);
+    if (!mounted) return;
+    deleteVocabWithUndo(context, ref, c, db.vocab, bottomInset: _snackInset());
   }
+
+  double _snackInset() =>
+      ref.read(formFactorProvider) == FormFactor.phone ? 172 : 0;
 
   @override
   void dispose() {
@@ -118,9 +121,10 @@ class _WordsSectionState extends ConsumerState<WordsSection> {
   @override
   Widget build(BuildContext context) {
     final all = ref.watch(allVocabProvider);
+    final pending = ref.watch(pendingDeletesProvider);
     final cards = [
       for (final c in ref.watch(visibleVocabProvider))
-        if (!_swiped.contains(c.id)) c,
+        if (!pending.contains(c.id)) c,
     ];
     final titles = ref.watch(bookTitlesProvider);
     final bookFilter = ref.watch(vaultBookFilterProvider);
@@ -321,8 +325,16 @@ class _DetailHostState extends ConsumerState<_DetailHost> {
   Future<void> _remove() async {
     final nav = Navigator.of(context);
     final db = await ref.read(appDatabaseProvider.future);
-    await db.vocab.delete(widget.card.id);
-    if (mounted) nav.pop();
+    if (!mounted) return;
+    // The snackbar lives in the shell below this sheet; it shows once the sheet is gone.
+    deleteVocabWithUndo(
+      context,
+      ref,
+      widget.card,
+      db.vocab,
+      bottomInset: ref.read(formFactorProvider) == FormFactor.phone ? 172 : 0,
+    );
+    nav.pop();
   }
 
   @override
