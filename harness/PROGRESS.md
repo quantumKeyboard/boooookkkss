@@ -1416,3 +1416,16 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
      bounds-checked. The fake gained `pagesPerChapter` (settable) and `pageTextDelay`, so the gap is reproduced:
      red with the emulator's exact error → green.
 - Verified: 99 reader + annotation tests; the emulator annotations test green twice; Windows suite green.
+
+## 2026-12-15 · M5 gate (rerun on request): green after T517
+- Run step by step in the foreground (the first attempt was stopped for low memory).
+- `verify --full` parts: fixtures check OK; format, analyze and unit tests for every package OK (app 179); native C
+  tests 51/51.
+- **Windows integration:** all 9 files green on the final code. `scroll_perf` (profile, `flutter drive`): EPUB 5122
+  frames / 30 s, worst 2 ms; PDF 5131 frames, worst 7 ms; tile cache ≤ 149.9 of 150 MB.
+- `flutter build windows` OK; `flutter build apk --debug` OK (both rebuilt on the final code).
+- **Emulator (emulator-5554, API 36, 2 GB):** 10 passed, 5 skipped (desktop-only, as at M4), 0 failed. annotations_test
+  green twice after T517.
+- **Auto-sync, change → file:** Windows 1028–1045 ms; emulator 1031–1063 ms (budget 5 s).
+- The gate found 3 defects, all fixed in T517 (see its entry). Not flaky afterwards in the runs above.
+- Open: T516 (blocked on the owner's MB cap). Next: the M5 evaluator review.
