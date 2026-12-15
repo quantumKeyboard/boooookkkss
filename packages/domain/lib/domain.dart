@@ -2,6 +2,7 @@
 library;
 
 export 'src/anchor.dart';
+export 'src/chapter_lengths.dart';
 export 'src/annotation.dart';
 export 'src/engine_types.dart';
 export 'src/geometry.dart';

@@ -15,6 +15,7 @@ SessionTracker tracker({
 );
 
 void main() {
+  charsMain();
   test('creation counts as input: 60 s later the row has 60 s', () {
     final t = tracker();
     final row = t.snapshot(at(60))!;
@@ -184,5 +185,101 @@ void main() {
       config: const SessionTrackerConfig(idle: Duration(seconds: 30)),
     );
     expect(t.snapshot(at(100))!.activeSeconds, 30);
+  });
+}
+
+// ---- characters read (T703) ----
+final lengths = ChapterLengths([100000, 100000]);
+Anchor pos(int chapter, int offset) =>
+    Anchor(bookId: 'b1', chapter: chapter, offset: offset);
+
+/// Reads at [cps] chars per second for [seconds], reporting once a second.
+void readAt(
+  SessionTracker t,
+  int cps,
+  int seconds, {
+  int from = 0,
+  int start = 0,
+}) {
+  for (var s = 0; s <= seconds; s++) {
+    t.position(pos(0, from + cps * s), at(start + s));
+  }
+}
+
+void charsMain() {
+  group('charsRead', () {
+    test('smooth reading at 20 chars/s counts fully', () {
+      final t = tracker();
+      readAt(t, 20, 100);
+      final row = t.snapshot(at(100), lengths: lengths)!;
+      expect(row.charsRead, 2000);
+      expect(row.activeSeconds, 100);
+    });
+
+    test('without lengths charsRead is 0, and arrives later unchanged', () {
+      final early = tracker();
+      readAt(early, 20, 100);
+      expect(early.snapshot(at(100))!.charsRead, 0);
+      expect(early.snapshot(at(100), lengths: lengths)!.charsRead, 2000);
+
+      final knownFromStart = tracker();
+      readAt(knownFromStart, 20, 50);
+      knownFromStart.snapshot(at(50), lengths: lengths); // folds half
+      readAt(knownFromStart, 20, 50, from: 1000, start: 50);
+      expect(
+        knownFromStart.snapshot(at(100), lengths: lengths)!.charsRead,
+        2000,
+      );
+    });
+
+    test('a jump (TOC, search) adds at most the clamp', () {
+      final t = tracker();
+      t.position(pos(0, 0), at(0));
+      t.position(pos(1, 50000), at(10)); // 150,000 chars in 10 s
+      final row = t.snapshot(at(10), lengths: lengths)!;
+      expect(row.charsRead, 600); // 60 chars/s * 10 s
+    });
+
+    test('a jump inside one second adds almost nothing', () {
+      final t = tracker();
+      t.position(pos(0, 0), at(0));
+      for (var i = 0; i < 9; i++) {
+        t.position(pos(0, 0), at(i + 1)); // same spot, still reading
+      }
+      t.position(pos(1, 90000), at(10));
+      expect(
+        t.snapshot(at(10), lengths: lengths)!.charsRead,
+        lessThanOrEqualTo(600),
+      );
+    });
+
+    test('reading backwards adds nothing; forwards again counts again', () {
+      final t = tracker();
+      t.position(pos(0, 1000), at(0));
+      t.position(pos(0, 900), at(5)); // back
+      t.position(pos(0, 800), at(10)); // back
+      expect(t.snapshot(at(10), lengths: lengths)!.charsRead, 0);
+      t.position(pos(0, 1000), at(20)); // forward 200 in 10 s
+      expect(t.snapshot(at(20), lengths: lengths)!.charsRead, 200);
+    });
+
+    test('moves after a long pause are bounded by the credited time', () {
+      final t = tracker();
+      t.position(pos(0, 0), at(0));
+      t.position(pos(0, 30000), at(3600)); // an hour later
+      // 120 s credited at most: <= 7,200 chars.
+      expect(
+        t.snapshot(at(3600), lengths: lengths)!.charsRead,
+        lessThanOrEqualTo(60 * 120),
+      );
+    });
+
+    test('a snapshot twice gives the same count', () {
+      final t = tracker();
+      readAt(t, 20, 60);
+      final a = t.snapshot(at(60), lengths: lengths)!;
+      final b = t.snapshot(at(60), lengths: lengths)!;
+      expect(b, a);
+    });
   });
 }

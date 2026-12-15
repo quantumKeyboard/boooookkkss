@@ -3,7 +3,7 @@ id: 703
 title: "Domain: ChapterLengths and charsRead from position samples"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [domain, stats]
 milestone: M7
 blocked_by: [702]

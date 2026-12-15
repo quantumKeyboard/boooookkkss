@@ -1,4 +1,5 @@
 import 'anchor.dart';
+import 'chapter_lengths.dart';
 import 'session.dart';
 
 /// The numbers of the session rules (docs/modules/stats.md, "Definitions").
@@ -56,6 +57,11 @@ final class SessionTracker {
   var _activeMs = 0;
   Anchor? _lastAnchor;
 
+  // Position samples: the active time (ms) when the top-of-screen anchor was reported. Folded into
+  // [_folded] once the chapter lengths are known.
+  final _samples = <({int ms, Anchor anchor})>[];
+  var _folded = 0;
+
   /// True once a silence of `sessionBreak` was seen: the caller saves [snapshot] and starts a new tracker.
   bool get ended => _ended;
 
@@ -103,6 +109,39 @@ final class SessionTracker {
     if (_ended) return;
     if (top != _lastAnchor) input(now);
     _lastAnchor = top;
+    if (_ended) return;
+    final ms = _activeMs + _credit(_clamp(now)).ms;
+    if (_samples.isNotEmpty &&
+        ms - _samples.last.ms < config.sampleSpacing.inMilliseconds &&
+        _samples.length > 1) {
+      _samples[_samples.length - 1] = (ms: ms, anchor: top);
+    } else {
+      _samples.add((ms: ms, anchor: top));
+    }
+  }
+
+  /// Forward movement of the samples in chars, each step at most `maxCharsPerSecond` per active second.
+  int _chars(ChapterLengths lengths) {
+    var sum = 0;
+    for (var i = 1; i < _samples.length; i++) {
+      final a = _samples[i - 1], b = _samples[i];
+      final delta =
+          lengths.charsBefore(b.anchor) - lengths.charsBefore(a.anchor);
+      if (delta <= 0) continue;
+      final cap = config.maxCharsPerSecond * (b.ms - a.ms) ~/ 1000;
+      sum += delta < cap ? delta : cap;
+    }
+    return sum;
+  }
+
+  /// Folds the samples into the counter, keeping the last one as the start of the next step.
+  void _fold(ChapterLengths lengths) {
+    if (_samples.length < 2) return;
+    _folded += _chars(lengths);
+    final last = _samples.last;
+    _samples
+      ..clear()
+      ..add(last);
   }
 
   void foreground(DateTime now) {
@@ -118,7 +157,7 @@ final class SessionTracker {
   }
 
   /// The row as it stands at [now]; null while the active time is under `minActive`. Does not change the state.
-  ReadingSession? snapshot(DateTime now) {
+  ReadingSession? snapshot(DateTime now, {ChapterLengths? lengths}) {
     var ms = _activeMs;
     var end = _creditEnd;
     if (!_ended) {
@@ -127,6 +166,11 @@ final class SessionTracker {
       end = c.end;
     }
     if (ms < config.minActive.inMilliseconds) return null;
+    var chars = 0;
+    if (lengths != null) {
+      _fold(lengths);
+      chars = _folded;
+    }
     return ReadingSession(
       id: sessionId,
       bookId: bookId,
@@ -134,10 +178,11 @@ final class SessionTracker {
       startedAt: startedAt,
       endedAt: end,
       activeSeconds: ms ~/ 1000,
-      charsRead: 0,
+      charsRead: chars,
     );
   }
 
   /// The final row (leaving the reader).
-  ReadingSession? close(DateTime now) => snapshot(now);
+  ReadingSession? close(DateTime now, {ChapterLengths? lengths}) =>
+      snapshot(now, lengths: lengths);
 }
