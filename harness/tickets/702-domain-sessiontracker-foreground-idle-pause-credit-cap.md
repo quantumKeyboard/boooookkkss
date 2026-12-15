@@ -3,7 +3,7 @@ id: 702
 title: "Domain: SessionTracker (foreground, idle pause, credit cap, breaks)"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [domain, stats]
 milestone: M7
 blocked_by: [701]
