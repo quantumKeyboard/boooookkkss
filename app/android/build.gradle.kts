@@ -22,3 +22,14 @@ subprojects {
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
+
+// Release builds run "lint vital" on every plugin; with the JDK 17 Flutter uses here, Android's lint crashes
+// (NoSuchMethodError: List.removeLast, a Java 21 method) while reading a plugin's sources. The full lint is not part of
+// this project's gate, so the release-time check is switched off rather than failing every release build.
+subprojects {
+    tasks.configureEach {
+        if (name.startsWith("lintVital")) {
+            enabled = false
+        }
+    }
+}

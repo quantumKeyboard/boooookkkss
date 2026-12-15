@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The dictionary download on first use (the debug manifest had it; a release build did not). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="boooookkkss"
         android:name="${applicationName}"
