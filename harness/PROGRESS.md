@@ -1614,3 +1614,15 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   owner's uploaded asset is the first build and must be replaced.
 - Next session should know: the store has no Flutter dependency; the app supplies `installDir`
   (application support dir + `wordnet`) and the Windows bundled path (T606).
+
+## 2026-12-15 · T604 Text helpers: sentenceAround and wordSpans
+- Did: `sentenceAround` (boundaries . ! ? … 。！？ and line breaks; closing quotes stay; not after Mr/Mrs/Dr/St/e.g./i.e./
+  initials or "etc." before a lowercase word; collapsed; cap 400 with "…" at a word boundary near the word; surrogate
+  pairs never split; offsets clamped) and `wordSpans` (letter+mark runs with ' ’ - between letters), in
+  `packages/dictionary/lib/src/text/text.dart`.
+- Verified: 19 tests (P&P first chapter, abbreviations, quotes, CJK marks, line breaks, long English and Thai texts,
+  clamping, two random property tests of 400 and 300 cases); `verify.sh --changed` OK.
+- Decisions: a line break ends a sentence (chapter text separates paragraphs with '\n'); the cut result carries "…"
+  (counted inside the 400).
+- Next session should know: T609 (save) calls `sentenceAround` on `chapterTextRange` ±600; T610 uses `wordSpans` on the
+  glyph text of a page (digits and emoji are not words).
