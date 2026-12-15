@@ -1444,3 +1444,10 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   1.5, theme `dim`), as VISUAL_SPEC §3.8 asks, instead of Material's `Icons.bookmark`.
 - Verified: the bookmark widget test finds the ornament painter (icon, stroke) at `bookmark-mark-5`; `verify.sh
   --changed` OK. The owner judges the look (M5 checklist item 8).
+
+## 2026-12-15 · T520 Note marker only after the note's last glyph
+- Did: `AnnotatedPage` gives a note's `PaintedRange` a marker only on the page holding the range's last code unit,
+  (end.chapter, end.offset − 1). Page text includes separator glyphs, so that unit is on exactly one page. A range
+  ending at a chapter's offset 0 (selections never do) is marked only where the next chapter starts on the same page.
+- Verified: new widget test, a note over chapter 1 offsets 90..110 (pages 4→5): no marker on page 4, marker on page 5.
+  It was red before the change. 41 annotation tests pass; `verify.sh --changed` OK.
