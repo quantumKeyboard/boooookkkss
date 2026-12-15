@@ -3,7 +3,7 @@ id: 701
 title: "Domain: ReadingSession and the sessions merge rule"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [domain, stats]
 milestone: M7
 blocked_by: []
