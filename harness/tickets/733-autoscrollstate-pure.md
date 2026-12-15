@@ -3,7 +3,7 @@ id: 733
 title: "AutoScrollState (pure)"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, reader]
 milestone: M7c
 blocked_by: [732]
@@ -22,7 +22,7 @@ A pure state machine with injected time: start, 7 speed steps, pause on input, r
 - docs/modules/reader.md
 
 ## Tasks
-- [ ] Table tests with a fake clock for each rule, then implement `reader/auto_scroll.dart`.
+- [x] Table tests with a fake clock for each rule, then implement `reader/auto_scroll.dart`.
 
 ## Acceptance
 - All rules covered by tests.
