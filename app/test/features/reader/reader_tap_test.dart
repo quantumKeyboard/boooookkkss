@@ -1,6 +1,5 @@
-import 'dart:ui' show PointerDeviceKind;
-
 import 'package:boooookkkss/features/reader/reader_tap.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -55,9 +54,56 @@ void main() {
     expect(tap(150, onAnnotation: true), ReaderTapAction.openAnnotation);
   });
 
-  test('mouse, stylus and touch are the same until T717', () {
-    for (final kind in PointerDeviceKind.values) {
+  test('touch and stylus keep the thirds', () {
+    for (final kind in [
+      PointerDeviceKind.touch,
+      PointerDeviceKind.stylus,
+      PointerDeviceKind.trackpad,
+    ]) {
       expect(tap(290, kind: kind), ReaderTapAction.nextPage);
+      expect(tap(10, kind: kind), ReaderTapAction.previousPage);
     }
+  });
+
+  test('a left click toggles the chrome in the middle and does nothing at the sides (T717)', () {
+    const mouse = PointerDeviceKind.mouse;
+    expect(tap(150, kind: mouse), ReaderTapAction.toggleChrome);
+    for (final x in [0.0, 10.0, 100.0, 200.0, 290.0, 299.0]) {
+      expect(tap(x, kind: mouse), ReaderTapAction.none);
+    }
+  });
+
+  test('a mouse click still clears selections and opens highlights', () {
+    const mouse = PointerDeviceKind.mouse;
+    expect(
+      tap(290, kind: mouse, hasSelection: true),
+      ReaderTapAction.clearSelection,
+    );
+    expect(
+      tap(290, kind: mouse, onAnnotation: true),
+      ReaderTapAction.openAnnotation,
+    );
+    expect(tap(10, kind: mouse, onVocabWord: true), ReaderTapAction.lookupWord);
+  });
+
+  test('right click = next, Shift+right = previous, Back/Forward buttons', () {
+    expect(
+      readerMouseButtonAction(buttons: kSecondaryButton),
+      ReaderTapAction.nextPage,
+    );
+    expect(
+      readerMouseButtonAction(buttons: kSecondaryButton, shiftHeld: true),
+      ReaderTapAction.previousPage,
+    );
+    expect(
+      readerMouseButtonAction(buttons: kBackMouseButton),
+      ReaderTapAction.previousPage,
+    );
+    expect(
+      readerMouseButtonAction(buttons: kForwardMouseButton),
+      ReaderTapAction.nextPage,
+    );
+    expect(readerMouseButtonAction(buttons: kPrimaryButton), isNull);
+    expect(readerMouseButtonAction(buttons: kMiddleMouseButton), isNull);
   });
 }

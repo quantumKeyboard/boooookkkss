@@ -3,7 +3,7 @@ id: 717
 title: "Mouse navigation: right click next page"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [polish, reader]
 milestone: M7a
 blocked_by: [716]

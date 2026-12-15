@@ -5,6 +5,13 @@ import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/gestures.dart'
+    show
+        PointerDownEvent,
+        PointerDeviceKind,
+        kBackMouseButton,
+        kForwardMouseButton,
+        kSecondaryButton;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader_ffi/reader_ffi.dart';
@@ -435,6 +442,25 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
 
   ReaderNavigation? get _navigation => _view.currentState as ReaderNavigation?;
 
+  /// A non-primary mouse button on the page (T717): right click = next page, Shift+right click or Back = previous
+  /// page, Forward = next page.
+  void _mouseButton(int buttons) {
+    final action = readerMouseButtonAction(
+      buttons: buttons,
+      shiftHeld: HardwareKeyboard.instance.isShiftPressed,
+    );
+    if (action == null) return;
+    _navigation?.page(forward: action == ReaderTapAction.nextPage);
+  }
+
+  /// The mouse's Back and Forward buttons have no tap callback, so they are read from the raw press.
+  void _mouseSideButton(PointerDownEvent e) {
+    if (e.kind != PointerDeviceKind.mouse) return;
+    if (e.buttons == kBackMouseButton || e.buttons == kForwardMouseButton) {
+      _mouseButton(e.buttons);
+    }
+  }
+
   void _close() {
     if (context.canPop()) {
       context.pop();
@@ -537,88 +563,99 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
                         (_) => _controller.setViewport(size),
                       );
                     }
-                    return GestureDetector(
+                    return Listener(
                       behavior: HitTestBehavior.translucent,
-                      onTapUp: (d) {
-                        final sel = _selection;
-                        final tapped = sel == null
-                            ? _pages.annotationAtGlobal(d.globalPosition)
-                            : null;
-                        final word = sel == null && tapped == null
-                            ? _pages.underlineAtGlobal(
-                                d.globalPosition,
-                                widget.bookId,
-                              )
-                            : null;
-                        switch (readerTapAction(
-                          kind: d.kind,
-                          x: d.localPosition.dx,
-                          width: size.width,
-                          hasSelection: sel != null,
-                          shiftHeld: HardwareKeyboard.instance.isShiftPressed,
-                          onAnnotation: tapped != null,
-                          onVocabWord: word != null,
-                        )) {
-                          case ReaderTapAction.extendSelection:
-                            _extendSelection(sel!, d.globalPosition);
-                          case ReaderTapAction.clearSelection:
-                            _clearSelection();
-                          case ReaderTapAction.openAnnotation:
-                            ref
-                                .read(
-                                  readerSelectionProvider(widget.bookId)
-                                      .notifier,
+                      onPointerDown: _mouseSideButton,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onSecondaryTapUp: (d) {
+                          if (d.kind == PointerDeviceKind.mouse) {
+                            _mouseButton(kSecondaryButton);
+                          }
+                        },
+                        onTapUp: (d) {
+                          final sel = _selection;
+                          final tapped = sel == null
+                              ? _pages.annotationAtGlobal(d.globalPosition)
+                              : null;
+                          final word = sel == null && tapped == null
+                              ? _pages.underlineAtGlobal(
+                                  d.globalPosition,
+                                  widget.bookId,
                                 )
-                                .set(
+                              : null;
+                          switch (readerTapAction(
+                            kind: d.kind,
+                            x: d.localPosition.dx,
+                            width: size.width,
+                            hasSelection: sel != null,
+                            shiftHeld: HardwareKeyboard.instance.isShiftPressed,
+                            onAnnotation: tapped != null,
+                            onVocabWord: word != null,
+                          )) {
+                            case ReaderTapAction.extendSelection:
+                              _extendSelection(sel!, d.globalPosition);
+                            case ReaderTapAction.clearSelection:
+                              _clearSelection();
+                            case ReaderTapAction.openAnnotation:
+                              ref
+                                  .read(
+                                    readerSelectionProvider(widget.bookId)
+                                        .notifier,
+                                  )
+                                  .set(
+                                    ReaderSelection(
+                                      start: tapped!.range.start,
+                                      end: tapped.range.end,
+                                      annotationId: tapped.id,
+                                    ),
+                                  );
+                            case ReaderTapAction.lookupWord:
+                              unawaited(
+                                _lookup(
                                   ReaderSelection(
-                                    start: tapped!.range.start,
-                                    end: tapped.range.end,
-                                    annotationId: tapped.id,
+                                    start: word!.start,
+                                    end: word.end,
                                   ),
-                                );
-                          case ReaderTapAction.lookupWord:
-                            unawaited(
-                              _lookup(
-                                ReaderSelection(
-                                  start: word!.start,
-                                  end: word.end,
+                                ),
+                              );
+                            case ReaderTapAction.toggleChrome:
+                              _controller.toggleChrome();
+                            case ReaderTapAction.none:
+                              break;
+                            case ReaderTapAction.previousPage:
+                              _navigation?.page(forward: false);
+                            case ReaderTapAction.nextPage:
+                              _navigation?.page(forward: true);
+                          }
+                        },
+                        child: state.layout == null
+                            ? const SizedBox.expand()
+                            : NotificationListener<ScrollNotification>(
+                                onNotification: (_) {
+                                  _pagesMoved.tick();
+                                  return false;
+                                },
+                                child: SelectionGestures(
+                                  bookId: widget.bookId,
+                                  pages: _pages,
+                                  onLookup: (sel) => unawaited(_lookup(sel)),
+                                  child: state.prefs.mode == ReadingMode.paged
+                                      ? PagedReaderView(
+                                          key: _view,
+                                          bookId: widget.bookId,
+                                          state: state,
+                                          pages: _pages,
+                                        )
+                                      : ScrollReaderView(
+                                          key: _view,
+                                          bookId: widget.bookId,
+                                          state: state,
+                                          pages: _pages,
+                                        ),
                                 ),
                               ),
-                            );
-                          case ReaderTapAction.toggleChrome:
-                            _controller.toggleChrome();
-                          case ReaderTapAction.previousPage:
-                            _navigation?.page(forward: false);
-                          case ReaderTapAction.nextPage:
-                            _navigation?.page(forward: true);
-                        }
-                      },
-                      child: state.layout == null
-                          ? const SizedBox.expand()
-                          : NotificationListener<ScrollNotification>(
-                              onNotification: (_) {
-                                _pagesMoved.tick();
-                                return false;
-                              },
-                              child: SelectionGestures(
-                                bookId: widget.bookId,
-                                pages: _pages,
-                                onLookup: (sel) => unawaited(_lookup(sel)),
-                                child: state.prefs.mode == ReadingMode.paged
-                                    ? PagedReaderView(
-                                        key: _view,
-                                        bookId: widget.bookId,
-                                        state: state,
-                                        pages: _pages,
-                                      )
-                                    : ScrollReaderView(
-                                        key: _view,
-                                        bookId: widget.bookId,
-                                        state: state,
-                                        pages: _pages,
-                                      ),
-                              ),
-                            ),
+                      ),
                     );
                   },
                 ),
