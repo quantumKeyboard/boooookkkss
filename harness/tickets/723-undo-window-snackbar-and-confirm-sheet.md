@@ -3,7 +3,7 @@ id: 723
 title: "Undo window, snackbar and confirm sheet"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [polish, app]
 milestone: M7b
 blocked_by: [722]
