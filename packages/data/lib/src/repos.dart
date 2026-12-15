@@ -150,6 +150,9 @@ abstract interface class AnnotationsRepo {
   /// Every annotation of the book, by start, then createdAt.
   Stream<List<Annotation>> watchBook(String bookId);
 
+  /// Every live annotation of every book, newest `updatedAt` first (ties: newest `createdAt`).
+  Stream<List<Annotation>> watchAll();
+
   /// The book id of every add, update and delete (for auto-sync).
   Stream<String> get changes;
 }

@@ -193,4 +193,20 @@ final class DriftAnnotationsRepo implements AnnotationsRepo {
             ..orderBy(_order))
           .watch()
           .map((rows) => rows.map(_annotation).toList());
+
+  @override
+  Stream<List<Annotation>> watchAll() =>
+      (_db.select(
+        _db.annotations,
+      )..where((t) => t.deleted.equals(false))).watch().map((rows) {
+        // `updatedAt` is stored as a string (`hlc`), so the order is made here, as numbers.
+        final all = rows.map(_annotation).toList();
+        all.sort((a, b) {
+          final byUpdated = b.updatedAt.compareTo(a.updatedAt);
+          return byUpdated != 0
+              ? byUpdated
+              : b.createdAt.compareTo(a.createdAt);
+        });
+        return all;
+      });
 }

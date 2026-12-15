@@ -93,6 +93,7 @@ void main() {
     extra: [
       appDatabaseProvider.overrideWith((ref) async => db),
       allVocabProvider.overrideWith((ref) => Stream.value(list)),
+      allAnnotationsProvider.overrideWith((ref) => Stream.value(const [])),
     ],
   );
 
@@ -314,8 +315,8 @@ void main() {
   testWidgets('the Notes tab switches section and back', (tester) async {
     await pump(tester, cards);
     await tester.tap(find.byKey(VaultScreen.tabKey(VaultSection.notes)));
-    await tester.pump();
-    expect(find.byKey(const Key('vault.notes.placeholder')), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('vault.notes.empty')), findsOneWidget);
     expect(find.byKey(VaultScreen.cardKey('a')), findsNothing);
     await tester.tap(find.byKey(VaultScreen.tabKey(VaultSection.words)));
     await tester.pumpAndSettle();

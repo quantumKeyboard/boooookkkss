@@ -161,4 +161,71 @@ void main() {
     await sub.cancel();
     expect(ids, [bookId, bookId, bookId]);
   });
+
+  group('watchAll', () {
+    test(
+      'every live annotation of every book, newest updatedAt first',
+      () async {
+        final other = await db.books.ensureOpened(
+          partialHash: 'h2',
+          format: BookFormat.pdf,
+          localPath: '/c.pdf',
+          sizeBytes: 1,
+        );
+        final first = await db.annotations.add(
+          bookId: bookId,
+          kind: AnnotationKind.highlight,
+          range: range(0, 1, 0, 5),
+        );
+        final second = await db.annotations.add(
+          bookId: other.id,
+          kind: AnnotationKind.note,
+          range: TextRange(
+            start: Anchor(bookId: other.id, chapter: 4, offset: 0),
+            end: Anchor(bookId: other.id, chapter: 4, offset: 3),
+            quote: 'abc',
+          ),
+          note: 'n',
+        );
+        final third = await db.annotations.add(
+          bookId: bookId,
+          kind: AnnotationKind.bookmark,
+          range: range(9, 0, 9, 0),
+        );
+        expect(
+          [for (final a in await db.annotations.watchAll().first) a.id],
+          [third.id, second.id, first.id],
+        );
+
+        // An update moves it to the front.
+        await db.annotations.update(first.copyWith(note: 'edited'));
+        expect(
+          [for (final a in await db.annotations.watchAll().first) a.id],
+          [first.id, third.id, second.id],
+        );
+      },
+    );
+
+    test('a deleted annotation is gone, and the stream emits again', () async {
+      final a = await db.annotations.add(
+        bookId: bookId,
+        kind: AnnotationKind.highlight,
+        range: range(0, 1, 0, 5),
+      );
+      final emissions = <List<String>>[];
+      final sub = db.annotations.watchAll().listen(
+        (list) => emissions.add([for (final x in list) x.id]),
+      );
+      await pumpEventQueue();
+      expect(emissions.last, [a.id]);
+      await db.annotations.delete(a.id);
+      await pumpEventQueue();
+      expect(emissions.last, isEmpty);
+      await sub.cancel();
+    });
+
+    test('empty when nothing was ever annotated', () async {
+      expect(await db.annotations.watchAll().first, isEmpty);
+    });
+  });
 }

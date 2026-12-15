@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../library/library_providers.dart';
 import '../reader/reader_providers.dart';
+import '../annotations/annotations_sheet.dart' show AnnotationFilter;
+import 'notes_logic.dart';
 import 'vault_logic.dart';
 
 /// The two sections of the Vault.
@@ -75,6 +77,64 @@ final visibleVocabProvider = Provider.autoDispose<List<VocabCard>>((ref) {
     cards,
     query: ref.watch(vaultQueryProvider),
     bookId: ref.watch(vaultBookFilterProvider),
+    titles: ref.watch(bookTitlesProvider),
+  );
+});
+
+/// Every live highlight, note and bookmark of every book, newest first.
+final allAnnotationsProvider = StreamProvider.autoDispose<List<Annotation>>((
+  ref,
+) async* {
+  final db = await ref.watch(appDatabaseProvider.future);
+  yield* db.annotations.watchAll();
+});
+
+/// The Notes section's chip.
+final notesFilterProvider =
+    NotifierProvider<NotesFilterNotifier, AnnotationFilter>(
+      NotesFilterNotifier.new,
+    );
+
+class NotesFilterNotifier extends Notifier<AnnotationFilter> {
+  @override
+  AnnotationFilter build() => AnnotationFilter.all;
+
+  void set(AnnotationFilter f) => state = f;
+}
+
+/// The Notes section's search text.
+final notesQueryProvider = NotifierProvider<NotesQueryNotifier, String>(
+  NotesQueryNotifier.new,
+);
+
+class NotesQueryNotifier extends Notifier<String> {
+  @override
+  String build() => '';
+
+  void set(String q) => state = q;
+}
+
+/// Book ids whose pages are fixed (a page is the location, not a chapter).
+final fixedLayoutBookIdsProvider = Provider.autoDispose<Set<String>>((ref) {
+  final entries = ref.watch(libraryEntriesProvider).value ?? const [];
+  const fixed = {
+    BookFormat.pdf,
+    BookFormat.xps,
+    BookFormat.cbz,
+    BookFormat.image,
+  };
+  return {
+    for (final e in entries)
+      if (fixed.contains(e.book.format)) e.book.id,
+  };
+});
+
+/// The Notes list: [allAnnotationsProvider] through the chip and the search, grouped by book.
+final visibleNotesProvider = Provider.autoDispose<List<NoteItem>>((ref) {
+  return buildNoteItems(
+    ref.watch(allAnnotationsProvider).value ?? const [],
+    filter: ref.watch(notesFilterProvider),
+    query: ref.watch(notesQueryProvider),
     titles: ref.watch(bookTitlesProvider),
   );
 });

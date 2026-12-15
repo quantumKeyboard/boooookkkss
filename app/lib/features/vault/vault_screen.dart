@@ -9,6 +9,7 @@ import '../annotations/annotations_sheet.dart' show chromeSheetTheme;
 import '../library/organise.dart' show LibraryChip;
 import '../reader/toc_sheet.dart' show showReaderSheet;
 import '../reader/reader_providers.dart';
+import 'notes_section.dart';
 import 'open_in_book.dart';
 import 'vault_providers.dart';
 import 'word_card.dart';
@@ -60,30 +61,13 @@ class VaultScreen extends ConsumerWidget {
           Expanded(
             child: switch (section) {
               VaultSection.words => WordsSection(gutter: gutter),
-              VaultSection.notes => _NotesPlaceholder(gutter: gutter),
+              VaultSection.notes => NotesSection(gutter: gutter),
             },
           ),
         ],
       ),
     );
   }
-}
-
-/// Filled by T617.
-class _NotesPlaceholder extends StatelessWidget {
-  const _NotesPlaceholder({required this.gutter});
-
-  final double gutter;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(horizontal: gutter),
-    child: Text(
-      'Your highlights, notes and bookmarks will show here.',
-      key: const Key('vault.notes.placeholder'),
-      style: BkText.body.copyWith(color: BkColors.textLo),
-    ),
-  );
 }
 
 /// The Words section: search, book chips, the cards.
