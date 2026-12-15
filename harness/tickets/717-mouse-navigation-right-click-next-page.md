@@ -3,7 +3,7 @@ id: 717
 title: "Mouse navigation: right click next page"
 phase: 7
 type: feature
-status: in-progress
+status: done
 labels: [polish, reader]
 milestone: M7a
 blocked_by: [716]
@@ -22,9 +22,9 @@ On a mouse, right click = next page, Shift+right click or the Back button = prev
 - docs/modules/reader.md
 
 ## Tasks
-- [ ] Widget tests with mouse `TestPointer` and `kSecondaryButton` in scroll and paged modes (next, Shift = previous, left click toggles chrome even in the side thirds, right click never clears a selection).
-- [ ] Implement `onSecondaryTapUp` and a `Listener` branch for `kBackMouseButton`/`kForwardMouseButton`.
-- [ ] Check no context menu or `SelectionArea` swallows the secondary button.
+- [x] Widget tests with mouse `TestPointer` and `kSecondaryButton` in scroll and paged modes (next, Shift = previous, left click toggles chrome even in the side thirds, right click never clears a selection).
+- [x] Implement `onSecondaryTapUp` and a `Listener` branch for `kBackMouseButton`/`kForwardMouseButton`.
+- [x] Check no context menu or `SelectionArea` swallows the secondary button.
 
 ## Acceptance
 - Windows mouse behaves as stated; touch tests unchanged.

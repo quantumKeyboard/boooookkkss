@@ -2075,3 +2075,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `reader_tap_test.dart` (thirds and their edges, selection beats everything, Shift needs a selection, highlight beats vocab beats thirds, all device kinds equal); all 64 existing reader tests pass untouched.
 - Decisions: none.
 - Next session should know: T717 adds the mouse rules inside this function and the secondary-button handlers.
+
+## 2026-12-16 00:44 · T717 Mouse navigation: right click next page
+- Did: mouse rules in `readerTapAction` (a left click on the middle third toggles the chrome; the side thirds do nothing for a mouse) and `readerMouseButtonAction` (right = next page, Shift+right = previous, Back button = previous, Forward = next). `reader_screen.dart`: `onSecondaryTapUp` (mouse only) and a `Listener` for the Back/Forward buttons around the page layer. Touch, stylus and trackpad keep the thirds.
+- Verified: `reader_tap_test.dart` (8 cases) and `reader_mouse_test.dart` (6 widget tests with real `TestPointer` mouse events: right click next / Shift previous in paged mode, Back/Forward, left-click chrome toggling, scroll-mode right click, touch thirds, header title); the whole reader, annotations and dictionary suites (210 tests); `verify.sh --changed` OK.
+- Decisions: **deviation from the plan's Q7 default** ("left click toggles chrome anywhere"): the first version did that and broke the double-click-to-look-up tests, because the first click opened the header over the word and the second click landed on it. A mouse's side thirds therefore do nothing and only the middle third toggles the chrome (T720 adds hover-reveal of the header on desktop, so the × stays reachable). Right click acts on release and never clears a selection.
+- Next session should know: T719 will make the Back button jump back when a trail exists. Owner to try a touchpad two-finger tap (may arrive as a secondary click) at the M7a check.
