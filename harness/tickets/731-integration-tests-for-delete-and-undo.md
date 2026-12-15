@@ -3,7 +3,7 @@ id: 731
 title: "Integration tests for delete and undo"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [polish, app]
 milestone: M7b
 blocked_by: [730]
