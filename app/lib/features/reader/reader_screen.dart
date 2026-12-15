@@ -39,6 +39,7 @@ import '../common/pending_deletes.dart';
 import '../common/undo_banner.dart';
 import '../annotations/annotation_delete.dart';
 import 'auto_scroll_controller.dart';
+import 'auto_scroll_hud.dart';
 import 'reader_header.dart';
 import 'reader_sheet.dart';
 import 'search_sheet.dart';
@@ -276,6 +277,7 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
   @override
   void dispose() {
     _chipTimer?.cancel();
+    _hudTimer?.cancel();
     _pagesMoved.dispose();
     super.dispose();
   }
@@ -314,6 +316,14 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
       key: const Key('sheet.annotations'),
       onTap: () => unawaited(_openAnnotations()),
     ),
+    if (_navigation?.canAutoScroll ?? false)
+      (
+        label: ref.read(autoScrollProvider(widget.bookId)).running
+            ? 'Stop auto-scroll'
+            : 'Auto-scroll',
+        key: const Key('sheet.autoScroll'),
+        onTap: _toggleAutoScroll,
+      ),
     (label: 'Contents', key: const Key('sheet.contents'), onTap: _openToc),
     (label: 'Search', key: const Key('sheet.search'), onTap: _openSearch),
     (label: 'Go to', key: const Key('sheet.goto'), onTap: _openGoTo),
@@ -540,6 +550,31 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
   AutoScrollController get _autoScroll =>
       ref.read(autoScrollProvider(widget.bookId).notifier);
 
+  /// Starts or stops auto-scroll (the sheet's action, Ctrl+Space). Starting closes the chrome: it would hold it.
+  void _toggleAutoScroll() {
+    if (ref.read(autoScrollProvider(widget.bookId)).running) {
+      _autoScroll.stop();
+      return;
+    }
+    if (!(_navigation?.canAutoScroll ?? false)) return;
+    _controller.hideChrome();
+    _clearSelection();
+    _autoScroll.start();
+    _showHud();
+  }
+
+  /// The HUD fades after [autoScrollHudLifetime]; a pointer move or a tap brings it back.
+  var _hudShown = false;
+  Timer? _hudTimer;
+
+  void _showHud() {
+    _hudTimer?.cancel();
+    _hudTimer = Timer(autoScrollHudLifetime, () {
+      if (mounted) setState(() => _hudShown = false);
+    });
+    if (!_hudShown) setState(() => _hudShown = true);
+  }
+
   var _autoHeld = false;
 
   /// Any pointer or key event in the reader is input for the session timer.
@@ -553,9 +588,28 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
       return KeyEventResult.ignored;
     }
     _recordInput();
-    _autoScroll.nudge();
     final key = event.logicalKey;
     final ctrl = HardwareKeyboard.instance.isControlPressed;
+    if (ctrl && key == LogicalKeyboardKey.space && event is KeyDownEvent) {
+      _toggleAutoScroll();
+      return KeyEventResult.handled;
+    }
+    if (ref.read(autoScrollProvider(widget.bookId)).running && !ctrl) {
+      // While it runs: Up/Down change the speed, Esc stops (the usual meanings of these keys are suspended).
+      if (key == LogicalKeyboardKey.arrowUp ||
+          key == LogicalKeyboardKey.arrowDown) {
+        key == LogicalKeyboardKey.arrowUp
+            ? _autoScroll.faster()
+            : _autoScroll.slower();
+        _showHud();
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.escape) {
+        _autoScroll.stop();
+        return KeyEventResult.handled;
+      }
+    }
+    _autoScroll.nudge();
     final selection = _selection;
     if (ctrl && key == LogicalKeyboardKey.keyC && selection != null) {
       unawaited(_copy(selection));
@@ -675,6 +729,9 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
       onPointerDown: (_) {
         _recordInput();
         _autoScroll.pointerDown();
+        if (_hudShown || ref.read(autoScrollProvider(widget.bookId)).running) {
+          _showHud();
+        }
       },
       onPointerUp: (_) => _autoScroll.pointerUp(),
       onPointerCancel: (_) => _autoScroll.pointerUp(),
@@ -682,6 +739,7 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
       onPointerHover: (e) {
         _recordInput();
         _hoverHeaderCheck(e);
+        if (ref.read(autoScrollProvider(widget.bookId)).running) _showHud();
       },
       onPointerSignal: (_) {
         _recordInput();
@@ -826,6 +884,37 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
               left: 0,
               right: 0,
               bottom: MediaQuery.paddingOf(context).bottom + 24,
+              child: Consumer(
+                builder: (context, ref, _) {
+                  final auto = ref.watch(autoScrollProvider(widget.bookId));
+                  final visible = auto.running && _hudShown && !sheetVisible;
+                  return IgnorePointer(
+                    ignoring: !visible,
+                    child: AnimatedOpacity(
+                      key: const Key('reader.autoScrollHud'),
+                      opacity: visible ? 1 : 0,
+                      duration: fade,
+                      child: Center(
+                        child: AutoScrollHud(
+                          theme: theme,
+                          step: auto.step,
+                          onSlower: _autoScroll.slower,
+                          onFaster: _autoScroll.faster,
+                          onStop: _autoScroll.stop,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  24 +
+                  (_hudShown ? 60 : 0),
               child: IgnorePointer(
                 ignoring: !chipVisible,
                 child: AnimatedOpacity(

@@ -14,7 +14,13 @@ const readerShortcuts = <ReaderShortcut>[
   (keys: 'Ctrl+D', does: 'Add or remove a bookmark'),
   (keys: 'Ctrl+C', does: 'Copy the selected text'),
   (keys: 'Alt+Left', does: 'Back to where you were'),
-  (keys: 'Esc', does: 'Clear selection, hide the menu, then close the book'),
+  (keys: 'Ctrl+Space', does: 'Start or stop auto-scroll'),
+  (keys: 'Up, Down', does: 'Auto-scroll faster or slower (while it runs)'),
+  (
+    keys: 'Esc',
+    does:
+        'Stop auto-scroll, clear selection, hide the menu, then close the book',
+  ),
   (keys: 'Right click', does: 'Next page (mouse)'),
   (keys: 'Shift + right click', does: 'Previous page (mouse)'),
 ];

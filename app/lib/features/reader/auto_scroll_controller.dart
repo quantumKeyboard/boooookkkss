@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'reader_providers.dart' show appDatabaseProvider;
 
 import 'auto_scroll.dart';
 
@@ -10,6 +14,9 @@ final autoScrollNowProvider = Provider<Duration Function()>((ref) {
 
 /// The auto-scroll of one open book (T734): an [AutoScrollState] plus the clock, and the pointer bookkeeping that the
 /// pure state leaves to its owner (several fingers down count as one hold until the last one lifts).
+/// The settings key of the speed step (a plain app constant: not part of `ReaderPrefs`, which is a FINAL contract).
+const autoScrollSettingsKey = 'reader.autoScroll';
+
 final autoScrollProvider = NotifierProvider.autoDispose
     .family<AutoScrollController, AutoScrollState, String>(
       AutoScrollController.new,
@@ -25,7 +32,34 @@ class AutoScrollController extends Notifier<AutoScrollState> {
   @override
   AutoScrollState build() {
     _now = ref.read(autoScrollNowProvider);
+    unawaited(_load());
     return const AutoScrollState.stopped();
+  }
+
+  var _touched = false;
+
+  /// The speed the owner last chose (shared by every book).
+  Future<void> _load() async {
+    try {
+      final db = await ref.read(appDatabaseProvider.future);
+      final saved = await db.settings.get(autoScrollSettingsKey);
+      final step = int.tryParse(saved ?? '');
+      if (step != null && !_touched && ref.mounted) state = state.setStep(step);
+    } on Object {
+      // No database (a widget test) or an unreadable value: the default speed.
+    }
+  }
+
+  void _save() {
+    _touched = true;
+    unawaited(() async {
+      try {
+        final db = await ref.read(appDatabaseProvider.future);
+        await db.settings.put(autoScrollSettingsKey, '${state.step}');
+      } on Object {
+        // The speed is a convenience; a failed save is not worth an error.
+      }
+    }());
   }
 
   Duration get now => _now();
@@ -41,11 +75,20 @@ class AutoScrollController extends Notifier<AutoScrollState> {
 
   void toggle() => state.running ? stop() : start();
 
-  void faster() => state = state.faster();
+  void faster() {
+    state = state.faster();
+    _save();
+  }
 
-  void slower() => state = state.slower();
+  void slower() {
+    state = state.slower();
+    _save();
+  }
 
-  void setStep(int step) => state = state.setStep(step);
+  void setStep(int step) {
+    state = state.setStep(step);
+    _save();
+  }
 
   /// A pointer went down in the reader.
   void pointerDown() {
