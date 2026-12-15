@@ -62,6 +62,16 @@ Future<String> rangeText(BookDocument doc, Anchor start, Anchor end) async {
   return parts.join('\n\n');
 }
 
+/// The full text of each of [annotations] in [doc] (chapters joined as by [rangeText]): id → text. The engine reads
+/// chapter text off the UI isolate.
+Future<Map<String, String>> readFullTexts(
+  BookDocument doc,
+  List<Annotation> annotations,
+) async => {
+  for (final a in annotations)
+    a.id: await rangeText(doc, a.range.start, a.range.end),
+};
+
 /// What the selection toolbar and the note sheet do to a book's annotations.
 final class AnnotationActions {
   AnnotationActions({required this.repo, required this.doc});

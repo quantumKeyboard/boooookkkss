@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../reader/reader_providers.dart';
 import 'export_target.dart';
+import 'annotation_actions.dart' show readFullTexts;
 import 'exporter.dart';
 
 /// Annotations whose range touches one chapter of a book (lazy per chapter, DESIGN §8.3 rule 4).
@@ -87,5 +88,19 @@ final annotationExporterProvider = FutureProvider<AnnotationExporter>((
 ) async {
   final db = await ref.watch(appDatabaseProvider.future);
   final outline = await ref.watch(outlineLoaderProvider.future);
-  return AnnotationExporter(db: db, outline: outline);
+  final engine = await ref.watch(readerEngineProvider.future);
+  return AnnotationExporter(
+    db: db,
+    outline: outline,
+    fullText: (bookId, annotations) async {
+      final path = await db.books.localPath(bookId);
+      if (path == null) throw StateError('$bookId is not on this device');
+      final doc = await engine.open(path);
+      try {
+        return await readFullTexts(doc, annotations);
+      } finally {
+        await doc.close();
+      }
+    },
+  );
 });

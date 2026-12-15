@@ -1,10 +1,13 @@
 import 'dart:io';
 
+import 'package:boooookkkss/features/annotations/annotation_actions.dart';
 import 'package:boooookkkss/features/annotations/export_target.dart';
 import 'package:boooookkkss/features/annotations/exporter.dart';
 import 'package:data/data.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../reader/fakes.dart';
 
 void main() {
   late AppDatabase db;
@@ -125,5 +128,91 @@ void main() {
       isNull,
     );
     expect((await folder.current())!.label, dir.path);
+  });
+
+  group('full text (T518, T519)', () {
+    // Chapter c: "c<c>w0 c<c>w1 …", 4,000 units each.
+    String chapter(int c) =>
+        List.generate(800, (i) => 'c${c}w$i').join(' ').substring(0, 4000);
+    final doc = FakeBookDocument(
+      chapters: 4,
+      pagesPerChapter: 40,
+      text: chapter,
+    );
+
+    AnnotationExporter withText({bool fail = false}) => AnnotationExporter(
+      db: db,
+      outline: (id) async =>
+          (outline: const <OutlineItem>[], fixedLayout: false),
+      fullText: (id, annotations) async {
+        if (fail) throw StateError('book not on this device');
+        return readFullTexts(doc, annotations);
+      },
+      clock: () => DateTime.utc(2026, 12, 15),
+    );
+
+    Future<Annotation> add(Book b, int c1, int s, int c2, int e) async {
+      final range = await captureRange(
+        doc,
+        Anchor(bookId: b.id, chapter: c1, offset: s),
+        Anchor(bookId: b.id, chapter: c2, offset: e),
+      );
+      return db.annotations.add(
+        bookId: b.id,
+        kind: AnnotationKind.highlight,
+        range: range,
+      );
+    }
+
+    test('a 3,000-unit highlight exports in full (its stored quote is cut at '
+        '1,000)', () async {
+      final b = await book('l', 'Long');
+      final a = await add(b, 1, 100, 1, 3100);
+      expect(a.range.quote!.length, maxQuoteLength);
+      await withText().exportBook(b.id, DirectoryExportTarget(dir.path));
+      final md = await File('${dir.path}/Long.md').readAsString();
+      final full = chapter(1).substring(100, 3100);
+      expect(md, contains('> $full'));
+      expect(md, isNot(contains('…')));
+    });
+
+    test('a highlight from the end of chapter 2 into chapter 3 exports both '
+        'parts', () async {
+      final b = await book('x', 'Cross');
+      await add(b, 2, 3980, 3, 25);
+      await withText().exportBook(b.id, DirectoryExportTarget(dir.path));
+      final md = await File('${dir.path}/Cross.md').readAsString();
+      expect(md, contains('> ${chapter(2).substring(3980).trim()}\n>\n'));
+      expect(md, contains('> ${chapter(3).substring(0, 25).trim()}\n'));
+    });
+
+    test(
+      'when the book cannot be read, the stored quote is exported with …',
+      () async {
+        final b = await book('f', 'Fallback');
+        final a = await add(b, 1, 0, 1, 2000);
+        await withText(fail: true)
+            .exportBook(b.id, DirectoryExportTarget(dir.path));
+        final md = await File('${dir.path}/Fallback.md').readAsString();
+        expect(md, contains('> ${a.range.quote!.trim()}…'));
+      },
+    );
+
+    test('short highlights are not read again', () async {
+      final b = await book('s', 'Short');
+      await add(b, 0, 10, 0, 40);
+      var asked = 0;
+      final exporter = AnnotationExporter(
+        db: db,
+        outline: (id) async =>
+            (outline: const <OutlineItem>[], fixedLayout: false),
+        fullText: (id, annotations) async {
+          asked++;
+          return {};
+        },
+      );
+      await exporter.exportBook(b.id, DirectoryExportTarget(dir.path));
+      expect(asked, 0);
+    });
   });
 }
