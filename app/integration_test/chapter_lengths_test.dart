@@ -73,4 +73,35 @@ void main() {
       });
     });
   }
+
+  testWidgets('scan time of a 400-page PDF', (tester) async {
+    await tester.runAsync(() async {
+      final dir = Directory.systemTemp.createTempSync('bk_cl_big_');
+      final path = '${dir.path}/big.pdf';
+      File(path).writeAsStringSync(generatedLongPdf(pages: 400));
+      final engine = await ReaderEngine.start();
+      final db = AppDatabase.inMemory();
+      final book = await db.books.ensureOpened(
+        partialHash: 'big',
+        format: BookFormat.pdf,
+        localPath: path,
+        sizeBytes: 1,
+      );
+      final watch = Stopwatch()..start();
+      expect(
+        await ChapterLengthsScanner(
+          engine: engine,
+          repo: db.chapterLengths,
+          startDelay: Duration.zero,
+        ).scan(bookId: book.id, path: path, cancelled: () => false),
+        isTrue,
+      );
+      report('scan 400-page pdf: ${watch.elapsedMilliseconds} ms');
+      final table = (await db.chapterLengths.get(book.id))!;
+      expect(table.lengths.chapterCount, 400);
+      expect(table.lengths.total, greaterThan(400 * 1000));
+      await db.close();
+      await engine.dispose();
+    });
+  });
 }

@@ -3,7 +3,7 @@ id: 715
 title: "Real books: scan cost, speed and no regression in scroll"
 phase: 7
 type: chore
-status: todo
+status: in-progress
 labels: [stats, perf]
 milestone: M7
 blocked_by: [707, 708, 714]
