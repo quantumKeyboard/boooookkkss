@@ -1964,3 +1964,9 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
 - Verified: `session_tracker_test.dart` (19 cases with a fake clock: no timers, no `DateTime.now()`); `verify.sh --changed` OK.
 - Decisions: `endedAt` is the last credited moment (not the time of the snapshot); `foreground()` counts as input. `position()` here only counts as input; the character samples come in T703.
 - Next session should know: `snapshot`/`close` take no `lengths` yet (T703 adds it).
+
+## 2026-12-15 20:02 · T703 Domain: ChapterLengths and charsRead
+- Did: `ChapterLengths` (`charsBefore`, `total`, versioned varint `encode`/`decode` throwing `FormatException`); the tracker records one `(activeMs, anchor)` sample per second and `snapshot(now, lengths:)` / `close` compute `charsRead` with the 60 chars/s clamp; samples fold into a counter once lengths are known.
+- Verified: `chapter_lengths_test.dart`, `session_tracker_test.dart` (smooth reading, jump clamp, backwards, late lengths = same total, pause bound); `verify.sh --changed` OK.
+- Decisions: a move that wakes the tracker after a long gap is bounded by the credited 120 s (<= 7,200 chars), not zero; the first sample is kept as the start point.
+- Next session should know: `snapshot` folds samples as a side effect (not observable); pass only a *complete* lengths table.
