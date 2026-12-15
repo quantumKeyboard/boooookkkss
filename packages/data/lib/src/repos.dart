@@ -189,6 +189,34 @@ abstract interface class VocabRepo {
   Stream<String> get changes;
 }
 
+/// Reading sessions (docs/modules/stats.md, "data additions"). Rows are written by one device and only grow while
+/// open, so saving merges with [mergeSessions].
+abstract interface class SessionsRepo {
+  /// Upserts by id and never replaces a row by a smaller one. [emitOp] false is a local checkpoint (no op).
+  Future<void> save(ReadingSession s, {bool emitOp = true});
+
+  /// Every live session of every device, newest `startedAt` first.
+  Stream<List<ReadingSession>> watchAll();
+
+  /// The live sessions of one book, newest first.
+  Stream<List<ReadingSession>> watchBook(String bookId);
+}
+
+/// Device-local chapter lengths of books (derived from the file; never synced).
+abstract interface class ChapterLengthsRepo {
+  Future<({ChapterLengths lengths, bool complete})?> get(String bookId);
+
+  /// Emits the table once it is complete, null before.
+  Stream<ChapterLengths?> watchComplete(String bookId);
+
+  /// Saves the table; a complete one also sets `books.charCount` (no op: every device derives the same number).
+  Future<void> save(
+    String bookId,
+    ChapterLengths lengths, {
+    required bool complete,
+  });
+}
+
 /// Receives every write to a synced table. Phase 8 wires the op log.
 abstract interface class OpSink {
   Future<void> append(String table, String rowId, Map<String, Object?> row);

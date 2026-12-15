@@ -9,6 +9,7 @@ const _tables = {
   'books',
   'book_files',
   'watched_roots',
+  'book_chapter_lengths',
   'shelves',
   'collections',
   'collection_books',
@@ -36,11 +37,11 @@ Future<Set<String>> _tableNames(AppDatabase db) async {
 }
 
 void main() {
-  test('in memory: every DESIGN §11 table (and watched_roots) exists at schema version 3', () async {
+  test('in memory: every DESIGN §11 table (and watched_roots) exists at schema version 4', () async {
     final db = AppDatabase.inMemory();
     addTearDown(db.close);
     expect(await _tableNames(db), _tables);
-    expect(debugDatabaseOf(db).schemaVersion, 3);
+    expect(debugDatabaseOf(db).schemaVersion, 4);
   });
 
   test('a file database keeps its device id across opens', () async {

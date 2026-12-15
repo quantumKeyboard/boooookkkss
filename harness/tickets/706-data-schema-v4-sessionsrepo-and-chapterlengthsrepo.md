@@ -3,7 +3,7 @@ id: 706
 title: "Data: schema v4, SessionsRepo and ChapterLengthsRepo"
 phase: 7
 type: feature
-status: todo
+status: in-progress
 labels: [data, stats]
 milestone: M7
 blocked_by: [701, 703]

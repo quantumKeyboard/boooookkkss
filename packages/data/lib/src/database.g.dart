@@ -8259,6 +8259,339 @@ class SyncStateCompanion extends UpdateCompanion<SyncStateRow> {
   }
 }
 
+class $BookChapterLengthsTable extends BookChapterLengths
+    with TableInfo<$BookChapterLengthsTable, ChapterLengthsRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BookChapterLengthsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES books (id)',
+    ),
+  );
+  static const VerificationMeta _chapterCountMeta = const VerificationMeta(
+    'chapterCount',
+  );
+  @override
+  late final GeneratedColumn<int> chapterCount = GeneratedColumn<int>(
+    'chapter_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lengthsMeta = const VerificationMeta(
+    'lengths',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> lengths = GeneratedColumn<Uint8List>(
+    'lengths',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _completeMeta = const VerificationMeta(
+    'complete',
+  );
+  @override
+  late final GeneratedColumn<bool> complete = GeneratedColumn<bool>(
+    'complete',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("complete" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    bookId,
+    chapterCount,
+    lengths,
+    complete,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'book_chapter_lengths';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ChapterLengthsRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('chapter_count')) {
+      context.handle(
+        _chapterCountMeta,
+        chapterCount.isAcceptableOrUnknown(
+          data['chapter_count']!,
+          _chapterCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_chapterCountMeta);
+    }
+    if (data.containsKey('lengths')) {
+      context.handle(
+        _lengthsMeta,
+        lengths.isAcceptableOrUnknown(data['lengths']!, _lengthsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lengthsMeta);
+    }
+    if (data.containsKey('complete')) {
+      context.handle(
+        _completeMeta,
+        complete.isAcceptableOrUnknown(data['complete']!, _completeMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bookId};
+  @override
+  ChapterLengthsRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ChapterLengthsRow(
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      chapterCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}chapter_count'],
+      )!,
+      lengths: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}lengths'],
+      )!,
+      complete: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}complete'],
+      )!,
+    );
+  }
+
+  @override
+  $BookChapterLengthsTable createAlias(String alias) {
+    return $BookChapterLengthsTable(attachedDatabase, alias);
+  }
+}
+
+class ChapterLengthsRow extends DataClass
+    implements Insertable<ChapterLengthsRow> {
+  final String bookId;
+  final int chapterCount;
+  final Uint8List lengths;
+  final bool complete;
+  const ChapterLengthsRow({
+    required this.bookId,
+    required this.chapterCount,
+    required this.lengths,
+    required this.complete,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['book_id'] = Variable<String>(bookId);
+    map['chapter_count'] = Variable<int>(chapterCount);
+    map['lengths'] = Variable<Uint8List>(lengths);
+    map['complete'] = Variable<bool>(complete);
+    return map;
+  }
+
+  BookChapterLengthsCompanion toCompanion(bool nullToAbsent) {
+    return BookChapterLengthsCompanion(
+      bookId: Value(bookId),
+      chapterCount: Value(chapterCount),
+      lengths: Value(lengths),
+      complete: Value(complete),
+    );
+  }
+
+  factory ChapterLengthsRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ChapterLengthsRow(
+      bookId: serializer.fromJson<String>(json['bookId']),
+      chapterCount: serializer.fromJson<int>(json['chapterCount']),
+      lengths: serializer.fromJson<Uint8List>(json['lengths']),
+      complete: serializer.fromJson<bool>(json['complete']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bookId': serializer.toJson<String>(bookId),
+      'chapterCount': serializer.toJson<int>(chapterCount),
+      'lengths': serializer.toJson<Uint8List>(lengths),
+      'complete': serializer.toJson<bool>(complete),
+    };
+  }
+
+  ChapterLengthsRow copyWith({
+    String? bookId,
+    int? chapterCount,
+    Uint8List? lengths,
+    bool? complete,
+  }) => ChapterLengthsRow(
+    bookId: bookId ?? this.bookId,
+    chapterCount: chapterCount ?? this.chapterCount,
+    lengths: lengths ?? this.lengths,
+    complete: complete ?? this.complete,
+  );
+  ChapterLengthsRow copyWithCompanion(BookChapterLengthsCompanion data) {
+    return ChapterLengthsRow(
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      chapterCount: data.chapterCount.present
+          ? data.chapterCount.value
+          : this.chapterCount,
+      lengths: data.lengths.present ? data.lengths.value : this.lengths,
+      complete: data.complete.present ? data.complete.value : this.complete,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChapterLengthsRow(')
+          ..write('bookId: $bookId, ')
+          ..write('chapterCount: $chapterCount, ')
+          ..write('lengths: $lengths, ')
+          ..write('complete: $complete')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    bookId,
+    chapterCount,
+    $driftBlobEquality.hash(lengths),
+    complete,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ChapterLengthsRow &&
+          other.bookId == this.bookId &&
+          other.chapterCount == this.chapterCount &&
+          $driftBlobEquality.equals(other.lengths, this.lengths) &&
+          other.complete == this.complete);
+}
+
+class BookChapterLengthsCompanion extends UpdateCompanion<ChapterLengthsRow> {
+  final Value<String> bookId;
+  final Value<int> chapterCount;
+  final Value<Uint8List> lengths;
+  final Value<bool> complete;
+  final Value<int> rowid;
+  const BookChapterLengthsCompanion({
+    this.bookId = const Value.absent(),
+    this.chapterCount = const Value.absent(),
+    this.lengths = const Value.absent(),
+    this.complete = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BookChapterLengthsCompanion.insert({
+    required String bookId,
+    required int chapterCount,
+    required Uint8List lengths,
+    this.complete = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : bookId = Value(bookId),
+       chapterCount = Value(chapterCount),
+       lengths = Value(lengths);
+  static Insertable<ChapterLengthsRow> custom({
+    Expression<String>? bookId,
+    Expression<int>? chapterCount,
+    Expression<Uint8List>? lengths,
+    Expression<bool>? complete,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bookId != null) 'book_id': bookId,
+      if (chapterCount != null) 'chapter_count': chapterCount,
+      if (lengths != null) 'lengths': lengths,
+      if (complete != null) 'complete': complete,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BookChapterLengthsCompanion copyWith({
+    Value<String>? bookId,
+    Value<int>? chapterCount,
+    Value<Uint8List>? lengths,
+    Value<bool>? complete,
+    Value<int>? rowid,
+  }) {
+    return BookChapterLengthsCompanion(
+      bookId: bookId ?? this.bookId,
+      chapterCount: chapterCount ?? this.chapterCount,
+      lengths: lengths ?? this.lengths,
+      complete: complete ?? this.complete,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (chapterCount.present) {
+      map['chapter_count'] = Variable<int>(chapterCount.value);
+    }
+    if (lengths.present) {
+      map['lengths'] = Variable<Uint8List>(lengths.value);
+    }
+    if (complete.present) {
+      map['complete'] = Variable<bool>(complete.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BookChapterLengthsCompanion(')
+          ..write('bookId: $bookId, ')
+          ..write('chapterCount: $chapterCount, ')
+          ..write('lengths: $lengths, ')
+          ..write('complete: $complete, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$BkDatabase extends GeneratedDatabase {
   _$BkDatabase(QueryExecutor e) : super(e);
   $BkDatabaseManager get managers => $BkDatabaseManager(this);
@@ -8281,6 +8614,8 @@ abstract class _$BkDatabase extends GeneratedDatabase {
   late final $LayoutCacheTable layoutCache = $LayoutCacheTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   late final $SyncStateTable syncState = $SyncStateTable(this);
+  late final $BookChapterLengthsTable bookChapterLengths =
+      $BookChapterLengthsTable(this);
   late final Index annotationsByChapter = Index(
     'annotations_by_chapter',
     'CREATE INDEX annotations_by_chapter ON annotations (book_id, chapter)',
@@ -8307,6 +8642,7 @@ abstract class _$BkDatabase extends GeneratedDatabase {
     layoutCache,
     settings,
     syncState,
+    bookChapterLengths,
     annotationsByChapter,
   ];
 }
@@ -8513,6 +8849,27 @@ final class $$BooksTableReferences
     ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_layoutCacheRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$BookChapterLengthsTable, List<ChapterLengthsRow>>
+  _bookChapterLengthsRefsTable(_$BkDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.bookChapterLengths,
+        aliasName: 'books__id__book_chapter_lengths__book_id',
+      );
+
+  $$BookChapterLengthsTableProcessedTableManager get bookChapterLengthsRefs {
+    final manager = $$BookChapterLengthsTableTableManager(
+      $_db,
+      $_db.bookChapterLengths,
+    ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _bookChapterLengthsRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -8818,6 +9175,31 @@ class $$BooksTableFilterComposer extends Composer<_$BkDatabase, $BooksTable> {
           }) => $$LayoutCacheTableFilterComposer(
             $db: $db,
             $table: $db.layoutCache,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> bookChapterLengthsRefs(
+    Expression<bool> Function($$BookChapterLengthsTableFilterComposer f) f,
+  ) {
+    final $$BookChapterLengthsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.bookChapterLengths,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BookChapterLengthsTableFilterComposer(
+            $db: $db,
+            $table: $db.bookChapterLengths,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9198,6 +9580,32 @@ class $$BooksTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> bookChapterLengthsRefs<T extends Object>(
+    Expression<T> Function($$BookChapterLengthsTableAnnotationComposer a) f,
+  ) {
+    final $$BookChapterLengthsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.bookChapterLengths,
+          getReferencedColumn: (t) => t.bookId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$BookChapterLengthsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.bookChapterLengths,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$BooksTableTableManager
@@ -9223,6 +9631,7 @@ class $$BooksTableTableManager
             bool vocabRefs,
             bool recapsRefs,
             bool layoutCacheRefs,
+            bool bookChapterLengthsRefs,
           })
         > {
   $$BooksTableTableManager(_$BkDatabase db, $BooksTable table)
@@ -9327,6 +9736,7 @@ class $$BooksTableTableManager
                 vocabRefs = false,
                 recapsRefs = false,
                 layoutCacheRefs = false,
+                bookChapterLengthsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -9340,6 +9750,7 @@ class $$BooksTableTableManager
                     if (vocabRefs) db.vocab,
                     if (recapsRefs) db.recaps,
                     if (layoutCacheRefs) db.layoutCache,
+                    if (bookChapterLengthsRefs) db.bookChapterLengths,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -9516,6 +9927,26 @@ class $$BooksTableTableManager
                           referencedColumn: 'book_id',
                           typedResults: items,
                         ),
+                      if (bookChapterLengthsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          BookRow,
+                          $BooksTable,
+                          ChapterLengthsRow,
+                          $BookChapterLengthsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$BooksTableReferences
+                              ._bookChapterLengthsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$BooksTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).bookChapterLengthsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'book_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -9546,6 +9977,7 @@ typedef $$BooksTableProcessedTableManager =
         bool vocabRefs,
         bool recapsRefs,
         bool layoutCacheRefs,
+        bool bookChapterLengthsRefs,
       })
     >;
 typedef $$BookFilesTableCreateCompanionBuilder = BookFilesCompanion Function({
@@ -14802,6 +15234,320 @@ typedef $$SyncStateTableProcessedTableManager =
       SyncStateRow,
       PrefetchHooks Function()
     >;
+typedef $$BookChapterLengthsTableCreateCompanionBuilder =
+    BookChapterLengthsCompanion Function({
+      required String bookId,
+      required int chapterCount,
+      required Uint8List lengths,
+      Value<bool> complete,
+      Value<int> rowid,
+    });
+typedef $$BookChapterLengthsTableUpdateCompanionBuilder =
+    BookChapterLengthsCompanion Function({
+      Value<String> bookId,
+      Value<int> chapterCount,
+      Value<Uint8List> lengths,
+      Value<bool> complete,
+      Value<int> rowid,
+    });
+
+final class $$BookChapterLengthsTableReferences
+    extends
+        BaseReferences<
+          _$BkDatabase,
+          $BookChapterLengthsTable,
+          ChapterLengthsRow
+        > {
+  $$BookChapterLengthsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $BooksTable _bookIdTable(_$BkDatabase db) =>
+      db.books.createAlias('book_chapter_lengths__book_id__books__id');
+
+  $$BooksTableProcessedTableManager get bookId {
+    final $_column = $_itemColumn<String>('book_id')!;
+
+    final manager = $$BooksTableTableManager(
+      $_db,
+      $_db.books,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$BookChapterLengthsTableFilterComposer
+    extends Composer<_$BkDatabase, $BookChapterLengthsTable> {
+  $$BookChapterLengthsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get chapterCount => $composableBuilder(
+    column: $table.chapterCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get lengths => $composableBuilder(
+    column: $table.lengths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get complete => $composableBuilder(
+    column: $table.complete,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$BooksTableFilterComposer get bookId {
+    final $$BooksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.books,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BooksTableFilterComposer(
+            $db: $db,
+            $table: $db.books,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BookChapterLengthsTableOrderingComposer
+    extends Composer<_$BkDatabase, $BookChapterLengthsTable> {
+  $$BookChapterLengthsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get chapterCount => $composableBuilder(
+    column: $table.chapterCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get lengths => $composableBuilder(
+    column: $table.lengths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get complete => $composableBuilder(
+    column: $table.complete,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$BooksTableOrderingComposer get bookId {
+    final $$BooksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.books,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BooksTableOrderingComposer(
+            $db: $db,
+            $table: $db.books,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BookChapterLengthsTableAnnotationComposer
+    extends Composer<_$BkDatabase, $BookChapterLengthsTable> {
+  $$BookChapterLengthsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get chapterCount => $composableBuilder(
+    column: $table.chapterCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<Uint8List> get lengths =>
+      $composableBuilder(column: $table.lengths, builder: (column) => column);
+
+  GeneratedColumn<bool> get complete =>
+      $composableBuilder(column: $table.complete, builder: (column) => column);
+
+  $$BooksTableAnnotationComposer get bookId {
+    final $$BooksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.books,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BooksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.books,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BookChapterLengthsTableTableManager
+    extends
+        RootTableManager<
+          _$BkDatabase,
+          $BookChapterLengthsTable,
+          ChapterLengthsRow,
+          $$BookChapterLengthsTableFilterComposer,
+          $$BookChapterLengthsTableOrderingComposer,
+          $$BookChapterLengthsTableAnnotationComposer,
+          $$BookChapterLengthsTableCreateCompanionBuilder,
+          $$BookChapterLengthsTableUpdateCompanionBuilder,
+          (ChapterLengthsRow, $$BookChapterLengthsTableReferences),
+          ChapterLengthsRow,
+          PrefetchHooks Function({bool bookId})
+        > {
+  $$BookChapterLengthsTableTableManager(
+    _$BkDatabase db,
+    $BookChapterLengthsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BookChapterLengthsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BookChapterLengthsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BookChapterLengthsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> bookId = const Value.absent(),
+                Value<int> chapterCount = const Value.absent(),
+                Value<Uint8List> lengths = const Value.absent(),
+                Value<bool> complete = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BookChapterLengthsCompanion(
+                bookId: bookId,
+                chapterCount: chapterCount,
+                lengths: lengths,
+                complete: complete,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String bookId,
+                required int chapterCount,
+                required Uint8List lengths,
+                Value<bool> complete = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BookChapterLengthsCompanion.insert(
+                bookId: bookId,
+                chapterCount: chapterCount,
+                lengths: lengths,
+                complete: complete,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BookChapterLengthsTable, ChapterLengthsRow>(
+                    table,
+                  ),
+                  $$BookChapterLengthsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bookId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bookId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bookId,
+                        referencedTable: $$BookChapterLengthsTableReferences
+                            ._bookIdTable(db),
+                        referencedColumn: $$BookChapterLengthsTableReferences
+                            ._bookIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$BookChapterLengthsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BkDatabase,
+      $BookChapterLengthsTable,
+      ChapterLengthsRow,
+      $$BookChapterLengthsTableFilterComposer,
+      $$BookChapterLengthsTableOrderingComposer,
+      $$BookChapterLengthsTableAnnotationComposer,
+      $$BookChapterLengthsTableCreateCompanionBuilder,
+      $$BookChapterLengthsTableUpdateCompanionBuilder,
+      (ChapterLengthsRow, $$BookChapterLengthsTableReferences),
+      ChapterLengthsRow,
+      PrefetchHooks Function({bool bookId})
+    >;
 
 class $BkDatabaseManager {
   final _$BkDatabase _db;
@@ -14839,4 +15585,6 @@ class $BkDatabaseManager {
       $$SettingsTableTableManager(_db, _db.settings);
   $$SyncStateTableTableManager get syncState =>
       $$SyncStateTableTableManager(_db, _db.syncState);
+  $$BookChapterLengthsTableTableManager get bookChapterLengths =>
+      $$BookChapterLengthsTableTableManager(_db, _db.bookChapterLengths);
 }

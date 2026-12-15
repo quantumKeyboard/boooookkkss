@@ -9,17 +9,18 @@ import 'package:test/test.dart';
 import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 void main() {
   late SchemaVerifier verifier;
 
   setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
-  test('the code creates exactly schema v3', () async {
-    final connection = await verifier.startAt(3);
+  test('the code creates exactly schema v4', () async {
+    final connection = await verifier.startAt(4);
     final db = BkDatabase(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 3);
+    await verifier.migrateAndValidate(db, 4);
   });
 
   test('v1 migrates to v2 and keeps its rows', () async {
@@ -37,7 +38,7 @@ void main() {
 
     final db = BkDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 3);
+    await verifier.migrateAndValidate(db, 4);
     final file = await db.select(db.bookFiles).getSingle();
     expect(file.localPath, '/x.epub');
     expect(file.rootId, isNull);
@@ -62,7 +63,7 @@ void main() {
 
       final db = BkDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 3);
+      await verifier.migrateAndValidate(db, 4);
       final row = await db.select(db.vocab).getSingle();
       expect(row.word, 'Running');
       expect(row.sentence, 'Running late.');
@@ -70,6 +71,29 @@ void main() {
       expect(row.chapter, isNull);
       expect(row.startOffset, isNull);
       expect(row.prefix, isNull);
+    },
+  );
+
+  test(
+    'v3 migrates to v4: sessions are kept and the lengths table exists',
+    () async {
+      final schema = await verifier.schemaAt(3);
+      final old = v3.DatabaseAtV3(schema.newConnection());
+      await old.customStatement(
+        "INSERT INTO books (id, hlc, deleted, device_id, partial_hash, format, added_at, has_text_layer) "
+        "VALUES ('b1', '', 0, 'd', 'h', 'epub', 1, 1)",
+      );
+      await old.customStatement(
+        "INSERT INTO sessions (id, hlc, deleted, device_id, book_id, started_at, ended_at, active_seconds, chars_read) "
+        "VALUES ('s1', '', 0, 'd', 'b1', 1, 2, 3, 4)",
+      );
+      await old.close();
+
+      final db = BkDatabase(schema.newConnection());
+      addTearDown(db.close);
+      await verifier.migrateAndValidate(db, 4);
+      expect((await db.select(db.sessions).getSingle()).activeSeconds, 3);
+      expect(await db.select(db.bookChapterLengths).get(), isEmpty);
     },
   );
 }

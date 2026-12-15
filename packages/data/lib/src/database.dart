@@ -9,12 +9,13 @@ import 'annotations_impl.dart';
 import 'library_impl.dart';
 import 'repos.dart';
 import 'repos_impl.dart';
+import 'sessions_impl.dart';
 import 'tables.dart';
 import 'vocab_impl.dart';
 
 part 'database.g.dart';
 
-/// The drift database (schema version 2 = DESIGN §11 + watched roots). Package-private: callers use [AppDatabase].
+/// The drift database (schema version 4 = DESIGN §11 + watched roots, vocab anchors, chapter lengths). Package-private: callers use [AppDatabase].
 @DriftDatabase(
   tables: [
     Books,
@@ -34,13 +35,14 @@ part 'database.g.dart';
     LayoutCache,
     Settings,
     SyncState,
+    BookChapterLengths,
   ],
 )
 final class BkDatabase extends _$BkDatabase {
   BkDatabase(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -60,6 +62,9 @@ final class BkDatabase extends _$BkDatabase {
         await customStatement(
           'UPDATE vocab SET lemma = lower(word) WHERE lemma IS NULL',
         );
+      }
+      if (from < 4) {
+        await m.createTable(bookChapterLengths);
       }
     },
     beforeOpen: (details) async {
@@ -94,7 +99,9 @@ final class AppDatabase {
       collections = DriftCollectionsRepo(_db, opSink),
       tags = DriftTagsRepo(_db, opSink),
       annotations = DriftAnnotationsRepo(_db, opSink),
-      vocab = DriftVocabRepo(_db, opSink);
+      vocab = DriftVocabRepo(_db, opSink),
+      sessions = DriftSessionsRepo(_db, opSink),
+      chapterLengths = DriftChapterLengthsRepo(_db);
 
   final BkDatabase _db;
 
@@ -106,9 +113,13 @@ final class AppDatabase {
   final TagsRepo tags;
   final AnnotationsRepo annotations;
   final VocabRepo vocab;
+  final SessionsRepo sessions;
 
   /// Device-local, never synced.
   final LayoutCacheRepo layoutCache;
+
+  /// Device-local, never synced: characters of chapter text per chapter (docs/modules/stats.md).
+  final ChapterLengthsRepo chapterLengths;
 
   /// Opens (or creates) the database file at [filePath].
   static Future<AppDatabase> open(

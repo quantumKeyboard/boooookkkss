@@ -232,6 +232,22 @@ class LayoutCache extends Table {
   String get tableName => 'layout_cache';
 }
 
+/// Device-local, never synced (schema v4): characters of chapter text per chapter, derived from the book file.
+/// A scan may be saved partial (`complete` false) and resumed (docs/modules/stats.md).
+@DataClassName('ChapterLengthsRow')
+class BookChapterLengths extends Table {
+  TextColumn get bookId => text().references(Books, #id)();
+  IntColumn get chapterCount => integer()();
+  BlobColumn get lengths => blob()();
+  BoolColumn get complete => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {bookId};
+
+  @override
+  String get tableName => 'book_chapter_lengths';
+}
+
 @DataClassName('SettingRow')
 class Settings extends Table {
   TextColumn get key => text()();
