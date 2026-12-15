@@ -3,7 +3,7 @@ id: 620
 title: "Settings: Dictionary row"
 phase: 6
 type: feature
-status: todo
+status: in-progress
 labels: [app, settings, dictionary]
 milestone: M6
 blocked_by: [606]

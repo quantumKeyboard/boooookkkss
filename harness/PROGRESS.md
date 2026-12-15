@@ -1850,3 +1850,21 @@ T111 in progress with uncommitted (working) changes; T109 blocked on proposal 10
   Hiragana and Katakana have no word boundaries).
 - Decision: followed the FINAL spec's `— [[Book]] · location` line rather than the ticket's `- [[…]]` (the spec is the
   contract).
+
+## 2026-12-15 · T619 Vocabulary export: manual and auto-sync to Vocabulary/
+- Did: `VocabExporter` (`features/notes/vocab_exporter.dart`): `exportWord(lemma, notes)` rewrites `Vocabulary/<lemma>.md` or
+  deletes it when no card is left; `exportAll(notes)` writes every saved word. It runs on the books exporter's queue
+  (`AnnotationExporter.serial`, now public) and takes the book note names from `AnnotationExporter.bookNoteNames()` (the
+  allocation `Books/` uses), so `[[links]]` match the files; location labels use the book's outline when the book opens,
+  "Part N" when it does not. Auto-sync: `NotesAutoSync` = the books writer plus a second `AnnotationAutoSync` keyed by lemma
+  over `VocabRepo.changes` (same 1 s debounce, same flush on pause/exit, same error line); the 5 s catch-up also runs
+  `vocab.exportAll`; one switch. `ExportFooter` got `scope` (book / words / books): **Export all words…** in the Vault's Words
+  section, **Export all notes…** in Notes, the existing book export in the sheet; folder label, Change folder and Auto-sync as before.
+- Layout decision: the footer is the **last item of each scrolling list**, not a fixed bar: the shell overlays the pill and
+  the tab bar on the content (phone and desktop), and a fixed footer sat under them (the hit-test warning caught it).
+  It shows only when the list has something.
+- Verified: 9 exporter/auto-sync tests (files named by lemma; two books → one file, two blocks, two links; links equal the
+  `Books/` file names, incl. a same-title book; deleting the last card deletes the file; other files untouched; book that cannot
+  be opened → Part N; one queue; real temp folder: a saved word appears and its deletion removes the file within 5 s;
+  debounce per lemma and flush writes at once) and 3 footer widget tests. `verify.sh --changed` OK.
+- Not verified here: Android end-to-end (T621).
