@@ -15,6 +15,16 @@ String remainingCaption(Duration remaining, int sessions) {
       '${sessions == 1 ? '' : 's'}';
 }
 
+/// The reader header's line: "34 % · 2 h 10 min left", or "34 %" without an estimate; null without progress.
+String? readerProgressCaption(double? percent, Duration? left) {
+  if (percent == null) return null;
+  final pct = '${(percent * 100).round()} %';
+  if (left == null) return pct;
+  return left < const Duration(minutes: 1)
+      ? '$pct · Less than a minute left'
+      : '$pct · ${formatDuration(left)} left';
+}
+
 /// A compact total for tiles: "3 h 20 m", "45 m", "0 m".
 String formatTotal(Duration d) {
   final minutes = (d.inSeconds / 60).round();

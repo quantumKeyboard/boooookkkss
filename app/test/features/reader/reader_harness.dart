@@ -33,6 +33,7 @@ final class ReaderHarness {
     Size size = const Size(400, 600),
     List<Override> overrides = const [],
     bool recordSessions = false,
+    bool captions = false,
   }) async {
     tester.view
       ..physicalSize = size
@@ -52,6 +53,7 @@ final class ReaderHarness {
           appDatabaseProvider.overrideWith((ref) async => db),
           chapterScanEnabledProvider.overrideWithValue(false),
           sessionRecordingEnabledProvider.overrideWithValue(recordSessions),
+          readerCaptionEnabledProvider.overrideWithValue(captions),
           openedBookProvider.overrideWith(
             (ref, id) async => OpenedBook(book, doc),
           ),

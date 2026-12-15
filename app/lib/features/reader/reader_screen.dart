@@ -31,6 +31,8 @@ import '../dictionary/vocab_saver.dart';
 import '../../shell/form_factor.dart';
 import '../stats/chapter_lengths_scanner.dart';
 import '../stats/session_recorder.dart';
+import '../stats/stats_format.dart';
+import '../stats/stats_providers.dart';
 import 'reader_controller.dart';
 import 'jump_back_chip.dart';
 import 'reader_header.dart';
@@ -488,6 +490,16 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
     }
   }
 
+  /// Desktop: the header is shown while the mouse is over the top band (T720), so × is reachable without a click.
+  var _hoverHeader = false;
+
+  void _hoverHeaderCheck(PointerHoverEvent e) {
+    if (e.kind != PointerDeviceKind.mouse) return;
+    final over =
+        e.position.dy < readerHeaderHeight + MediaQuery.paddingOf(context).top;
+    if (over != _hoverHeader) setState(() => _hoverHeader = over);
+  }
+
   void _close() {
     if (context.canPop()) {
       context.pop();
@@ -580,7 +592,10 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
       behavior: HitTestBehavior.translucent,
       onPointerDown: (_) => _recordInput(),
       onPointerMove: (_) => _recordInput(),
-      onPointerHover: (_) => _recordInput(),
+      onPointerHover: (e) {
+        _recordInput();
+        _hoverHeaderCheck(e);
+      },
       onPointerSignal: (_) => _recordInput(),
       child: Focus(
         autofocus: true,
@@ -741,13 +756,24 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
               right: 0,
               top: 0,
               child: IgnorePointer(
-                ignoring: !state.chromeVisible,
+                ignoring: !state.chromeVisible && !_hoverHeader,
                 child: AnimatedOpacity(
                   key: const Key('reader.chrome'),
-                  opacity: state.chromeVisible ? 1 : 0,
+                  opacity: state.chromeVisible || _hoverHeader ? 1 : 0,
                   duration: fade,
                   child: ReaderHeader(
                     title: state.book.title ?? state.info.title ?? 'Untitled',
+                    caption: ref.watch(readerCaptionEnabledProvider)
+                        ? readerProgressCaption(
+                            ref
+                                .watch(bookProgressProvider(widget.bookId))
+                                .value
+                                ?.percent,
+                            ref
+                                .watch(bookRemainingProvider(widget.bookId))
+                                ?.time,
+                          )
+                        : null,
                     theme: theme,
                     onSettings: () =>
                         setState(() => _sheetHidden = !_sheetHidden),

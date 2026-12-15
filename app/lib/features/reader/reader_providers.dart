@@ -54,6 +54,10 @@ final recentBooksProvider = StreamProvider<List<Book>>((ref) async* {
   yield* db.books.watchRecent();
 });
 
+/// Whether the reader's header shows progress and time left (T720). Off in widget tests that do not look at it: the
+/// providers behind it are drift streams, whose timers a test's fake clock never fires.
+final readerCaptionEnabledProvider = Provider<bool>((ref) => true);
+
 /// A book's reading position.
 final bookProgressProvider = StreamProvider.family<BookProgress?, String>((
   ref,

@@ -12,12 +12,16 @@ class ReaderHeader extends StatelessWidget {
     required this.theme,
     required this.onSettings,
     required this.onClose,
+    this.caption,
   });
 
   final String title;
   final ReaderTheme theme;
   final VoidCallback onSettings;
   final VoidCallback onClose;
+
+  /// "34 % · 2 h 10 min left" under the title (T720); null shows the title alone.
+  final String? caption;
 
   @override
   Widget build(BuildContext context) {
@@ -36,12 +40,28 @@ class ReaderHeader extends StatelessWidget {
             children: [
               const SizedBox(width: BkSpacing.s20),
               Expanded(
-                child: Text(
-                  title,
-                  key: const Key('reader.title'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: BkText.title.copyWith(color: theme.text),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      key: const Key('reader.title'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: BkText.title.copyWith(color: theme.text),
+                    ),
+                    if (caption != null)
+                      Text(
+                        caption!,
+                        key: const Key('reader.caption'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: BkText.bodySmall.copyWith(
+                          color: theme.text.withValues(alpha: 0.62),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               _HeaderButton(
