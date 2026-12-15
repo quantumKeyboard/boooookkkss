@@ -3,7 +3,7 @@ id: 714
 title: "Phase 7 integration tests on Windows and the emulator"
 phase: 7
 type: chore
-status: todo
+status: in-progress
 labels: [stats, testing]
 milestone: M7
 blocked_by: [708, 709, 710, 713]

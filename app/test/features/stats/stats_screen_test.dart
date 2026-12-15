@@ -170,7 +170,10 @@ void main() {
     final y = [for (final t in titles) tester.getTopLeft(find.text(t)).dy];
     expect(y, [...y]..sort());
     expect(find.text('1 h 10 m'), findsOneWidget);
-    expect(find.text('1 h'), findsNWidgets(2)); // this week's tile and Emma's bar
+    expect(
+      find.text('1 h'),
+      findsNWidgets(2),
+    ); // this week's tile and Emma's bar
     expect(find.text('25 m'), findsOneWidget);
     expect(find.byType(GradientProgressBar), findsNWidgets(3));
   });
