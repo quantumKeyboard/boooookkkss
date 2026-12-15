@@ -129,6 +129,11 @@ Anchor? caretAt(PageText text, ui.Offset p, String bookId) {
   );
 }
 
+/// The longest selection the toolbar's Look up accepts, in letters.
+const maxLookupLetters = 40;
+
+final _letter = RegExp(r'\p{L}', unicode: true);
+
 final _wordChar = RegExp(r"[\p{L}\p{N}\p{M}'’_-]", unicode: true);
 
 bool _isWordUnit(int unit) =>
@@ -283,6 +288,35 @@ final class PageRegistry {
       }
     }
     return null;
+  }
+
+  /// The text of [start, end) when it is one word of at most [maxLookupLetters] letters (word characters only, no
+  /// gaps), read from the pages on screen; null for anything else.
+  String? singleWord(Anchor start, Anchor end) {
+    if (start.chapter != end.chapter) return null;
+    final length = end.offset - start.offset;
+    if (length <= 0 || length > maxLookupLetters) return null;
+    final units = <int, int>{};
+    for (final p in _pages.values) {
+      final text = p.text;
+      if (text == null) continue;
+      for (final g in text.glyphs) {
+        if (g.chapter == start.chapter &&
+            g.offset >= start.offset &&
+            g.offset < end.offset) {
+          units[g.offset] = g.codeUnit;
+        }
+      }
+    }
+    final buffer = StringBuffer();
+    var letters = 0;
+    for (var o = start.offset; o < end.offset; o++) {
+      final u = units[o];
+      if (u == null || !_isWordUnit(u)) return null;
+      if (_letter.hasMatch(String.fromCharCode(u))) letters++;
+      buffer.writeCharCode(u);
+    }
+    return letters == 0 ? null : buffer.toString();
   }
 
   /// Global boxes of the glyphs in [start, end) on the pages on screen, in reading order.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart' hide Rect;
 import 'package:flutter/gestures.dart';
@@ -6,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'double_click.dart';
 import 'selection.dart';
 
 /// The selection gestures over the reading view: a mouse drags to select; a touch long-presses a word and drags
@@ -16,11 +19,15 @@ class SelectionGestures extends ConsumerStatefulWidget {
     required this.bookId,
     required this.pages,
     required this.child,
+    this.onLookup,
   });
 
   final String bookId;
   final PageRegistry pages;
   final Widget child;
+
+  /// A mouse double-click on a word: the word is selected and this is called with it.
+  final void Function(ReaderSelection word)? onLookup;
 
   @override
   ConsumerState<SelectionGestures> createState() => _SelectionGesturesState();
@@ -29,6 +36,11 @@ class SelectionGestures extends ConsumerStatefulWidget {
 class _SelectionGesturesState extends ConsumerState<SelectionGestures> {
   Anchor? _base;
   ({Anchor start, Anchor end})? _word;
+  final _clicks = DoubleClickDetector();
+
+  /// The pointer whose press completed a double-click, and where; it opens the lookup when it is released in place.
+  int? _doublePointer;
+  Offset? _doubleAt;
 
   ReaderSelectionNotifier get _selection =>
       ref.read(readerSelectionProvider(widget.bookId).notifier);
@@ -72,10 +84,49 @@ class _SelectionGesturesState extends ConsumerState<SelectionGestures> {
     _selection.set(sel);
   }
 
+  void _pointerDown(PointerDownEvent e) {
+    widget.pages.prefetch(e.position);
+    _doublePointer = null;
+    if (e.kind != PointerDeviceKind.mouse || e.buttons != kPrimaryButton) {
+      _clicks.reset();
+      return;
+    }
+    if (_clicks.press(e.position, e.timeStamp)) {
+      _doublePointer = e.pointer;
+      _doubleAt = e.position;
+    }
+  }
+
+  void _pointerMove(PointerMoveEvent e) {
+    final at = _doubleAt;
+    if (e.pointer == _doublePointer &&
+        at != null &&
+        (e.position - at).distance > kTouchSlop) {
+      _doublePointer = null; // it became a drag
+    }
+  }
+
+  void _pointerUp(PointerUpEvent e) {
+    if (e.pointer != _doublePointer) return;
+    _doublePointer = null;
+    final word = widget.pages.wordAtGlobal(e.position, widget.bookId);
+    if (word == null) return;
+    // After this event is handled, so the reader's own tap handling (which clears a selection) has run.
+    scheduleMicrotask(() {
+      if (!mounted) return;
+      final sel = ReaderSelection(start: word.start, end: word.end);
+      _selection.set(sel);
+      widget.onLookup?.call(sel);
+    });
+  }
+
   @override
   Widget build(BuildContext context) => Listener(
     behavior: HitTestBehavior.translucent,
-    onPointerDown: (e) => widget.pages.prefetch(e.position),
+    onPointerDown: _pointerDown,
+    onPointerMove: _pointerMove,
+    onPointerUp: _pointerUp,
+    onPointerCancel: (_) => _doublePointer = null,
     child: RawGestureDetector(
       behavior: HitTestBehavior.translucent,
       gestures: {

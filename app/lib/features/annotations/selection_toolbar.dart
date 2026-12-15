@@ -13,10 +13,11 @@ typedef ToolbarActions = ({
   color,
   void Function(ReaderSelection sel, Annotation? existing) note,
   void Function(ReaderSelection sel) copy,
+  void Function(ReaderSelection sel) lookup,
   void Function(Annotation existing) delete,
 });
 
-/// The selection toolbar: five colour dots · Note · Copy (· Delete for an existing highlight). It floats above the
+/// The selection toolbar: five colour dots · Note · Copy (· Look up for one word) (· Delete for an existing highlight). It floats above the
 /// selection (below it when there is no room) and follows it when the pages move ([repaint]).
 class SelectionToolbar extends ConsumerStatefulWidget {
   const SelectionToolbar({
@@ -169,6 +170,8 @@ class _SelectionToolbarState extends ConsumerState<SelectionToolbar> {
               () => a.note(sel, existing),
             ),
             action('toolbar.copy', 'Copy', () => a.copy(sel)),
+            if (widget.pages.singleWord(sel.start, sel.end) != null)
+              action('toolbar.lookup', 'Look up', () => a.lookup(sel)),
             if (existing != null)
               action('toolbar.delete', 'Delete', () => a.delete(existing!)),
           ],

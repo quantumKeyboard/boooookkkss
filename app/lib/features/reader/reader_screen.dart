@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
@@ -17,6 +18,8 @@ import '../annotations/note_sheet.dart';
 import '../annotations/selection.dart';
 import '../annotations/selection_toolbar.dart';
 import '../annotations/selection_layer.dart';
+import '../dictionary/lookup_popup.dart';
+import '../../shell/form_factor.dart';
 import 'reader_controller.dart';
 import 'reader_header.dart';
 import 'reader_sheet.dart';
@@ -144,11 +147,37 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
     },
     note: (sel, existing) => unawaited(_editNote(sel, existing)),
     copy: (sel) => unawaited(_copy(sel)),
+    lookup: (sel) => unawaited(_lookup(sel)),
     delete: (existing) async {
       _clearSelection();
       await _annotationActions?.delete(existing);
     },
   );
+
+  /// Opens the dictionary for the one word in [sel] (a double-click or the toolbar's Look up): a popover next to the
+  /// word on desktop, the reader sheet on a phone. The selection goes when the popup closes.
+  Future<void> _lookup(ReaderSelection sel) async {
+    final word = _pages.singleWord(sel.start, sel.end);
+    if (word == null || !mounted) return;
+    ui.Rect? anchor;
+    for (final b in _pages.globalBoxes(sel.start, sel.end)) {
+      anchor = anchor == null ? b : anchor.expandToInclude(b);
+    }
+    final desktop =
+        formFactorFor(
+          Theme.of(context).platform,
+          MediaQuery.sizeOf(context).width,
+        ) ==
+        FormFactor.desktop;
+    await showLookup(
+      context,
+      word: word,
+      theme: widget.state.prefs.theme,
+      popover: desktop,
+      anchor: anchor,
+    );
+    if (mounted) _clearSelection();
+  }
 
   Future<void> _copy(ReaderSelection sel) async {
     final text = await rangeText(widget.state.doc, sel.start, sel.end);
@@ -505,6 +534,7 @@ class _ReaderBodyState extends ConsumerState<ReaderBody> {
                             child: SelectionGestures(
                               bookId: widget.bookId,
                               pages: _pages,
+                              onLookup: (sel) => unawaited(_lookup(sel)),
                               child: state.prefs.mode == ReadingMode.paged
                                   ? PagedReaderView(
                                       key: _view,
