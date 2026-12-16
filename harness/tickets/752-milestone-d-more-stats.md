@@ -3,7 +3,7 @@ id: 752
 title: "Milestone D: more stats"
 phase: 7
 type: milestone
-status: todo
+status: done
 labels: [polish, stats]
 milestone: M7d
 blocked_by: [741, 742, 743, 744, 745, 746, 747, 748, 749, 750, 751]
@@ -22,7 +22,7 @@ Close chunk D: gate, integration test on the new panels (Windows + emulator), ow
 - docs/modules/stats.md
 
 ## Tasks
-- [ ] Gate as in 722; add `integration_test/stats_panels_test.dart`.
+- [x] Gate as in 722; add `integration_test/stats_panels_test.dart`.
 
 ## Acceptance
 - Owner accepts chunk D.
