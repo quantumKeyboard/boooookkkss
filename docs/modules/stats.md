@@ -160,3 +160,20 @@ midnight); property tests of `mergeSessions` and `ChapterLengths` round trip; sp
 fixed dates (including DST days); repo tests in memory and the `schema_v4` migration test; recorder widget test with a fake clock
 and fake document; scanner test against the real fixtures (lengths equal across two layouts, partial resume); goldens for the Stats
 screen (phone, desktop, empty) and the new components; integration tests on Windows and the emulator.
+
+## Extra stats (addendum, after M7, owner-approved)
+Additive: `StatsSummary` and `computeStats` are unchanged. `packages/domain/lib/src/stats_detail.dart` adds
+`aggregateSessions({sessions, now}) -> StatsDetail`, one O(n) pass over the non-deleted sessions of every device:
+- **Days and months**: `secondsOn(DayKey)`, `lastDays(n)`, `lastMonths(n)`; a session counts on the local day of its `startedAt`
+  (same rule as the heatmap, so a session that crosses midnight stays on its start day).
+- **Hour of day**: `hourSeconds` (24 values). A session's `activeSeconds` are split in proportion to the wall time of
+  `startedAt..endedAt` spent in each local hour; a span of a day or more, or an end before the start, counts wholly in the start hour.
+- **Weekdays**: `weekdaySeconds` (0 = Monday) and `weekdayAverageSeconds(i)` = total / number of that weekday between the first reading
+  day and today.
+- **Pace trend**: `paceTrend(weeks)`, pages per hour per Monday-to-Sunday week (`charsRead / 1500` over active hours); null where no
+  session of the week moved the position.
+- **Records**: total time, chars, words (`chars / 6`, shown as "about"), pages (`chars / 1500`), sessions, average and longest session,
+  best day (earliest on ties), active days, words per minute, `daysMeeting(seconds)` (goal days).
+- Performance: the time-zone offset is looked up at both ends of each week and reused where they agree (a lookup costs about 7 us on
+  Windows); 20,000 sessions aggregate in about 3 ms in the VM. Over 16 ms on the phone would mean moving it to `Isolate.run`.
+- The finished-books count, streaks and heatmap stay with `computeStats`.

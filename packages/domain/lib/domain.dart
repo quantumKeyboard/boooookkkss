@@ -12,6 +12,7 @@ export 'src/reading.dart';
 export 'src/reading_speed.dart';
 export 'src/session.dart';
 export 'src/stats.dart';
+export 'src/stats_detail.dart';
 export 'src/session_tracker.dart';
 export 'src/text_range.dart';
 export 'src/vocab.dart';
