@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../shell/form_factor.dart';
 import '../library/library_providers.dart' show libraryEntriesProvider;
 import '../../shell/screen_top_bar.dart';
+import 'daily_goal.dart';
 import 'pace_panel.dart';
 import 'reading_time_panel.dart';
 import 'stats_format.dart';
@@ -149,6 +150,8 @@ class StatsScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _TileGrid(columns: phone ? 2 : 4, tiles: tiles),
+                      const SizedBox(height: BkSpacing.s16),
+                      const DailyGoalPanel(),
                       const SizedBox(height: BkSpacing.s16),
                       const ReadingTimePanel(),
                       if (records.isNotEmpty) ...[

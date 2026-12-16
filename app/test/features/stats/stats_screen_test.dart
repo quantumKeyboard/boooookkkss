@@ -185,7 +185,13 @@ void main() {
     expect(inBars('1 h 10 m'), findsOneWidget);
     expect(inBars('1 h'), findsOneWidget); // Emma
     expect(inBars('25 m'), findsOneWidget);
-    expect(find.byType(GradientProgressBar), findsNWidgets(3));
+    expect(
+      find.descendant(
+        of: find.byKey(StatsScreen.timePerBookKey),
+        matching: find.byType(GradientProgressBar),
+      ),
+      findsNWidgets(3),
+    );
   });
 
   testWidgets('a book that left the library is still listed', (tester) async {

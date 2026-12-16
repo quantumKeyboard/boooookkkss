@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../shell/form_factor.dart';
 import '../../shell/screen_top_bar.dart';
+import '../stats/daily_goal.dart' show DailyGoalSetting;
 import 'dictionary_settings.dart';
 import 'reading_settings.dart';
 
@@ -48,6 +49,14 @@ class SettingsScreen extends ConsumerWidget {
                         ),
                       ),
                       ReadingSettingsGroup(),
+                      SectionCaps(
+                        'Stats',
+                        padding: EdgeInsets.only(
+                          top: BkSpacing.s20,
+                          bottom: BkSpacing.s12,
+                        ),
+                      ),
+                      DailyGoalSetting(),
                     ],
                   ),
                 ),
