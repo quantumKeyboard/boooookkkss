@@ -2225,3 +2225,6 @@ New design_system components `BarChart` (brand-gradient vertical bars on a `line
 
 ## 2026-12-16 08:39 · T743 Reading time panel (Week / Month / Year)
 Stats screen: a "Reading time" panel with a Week / Month / Year toggle (`SegmentedChips`) over a `BarChart`: 7 days (weekday initials), 30 days (day numbers every 5th), 12 months; the caption gives the period and its total, the top gridline names the largest bar, hover/tap shows "Tue 9 Dec · 42 min" or "Dec 2026 · 1 h 10 min"; an empty period says so. New `statsDetailProvider` (one `aggregateSessions` pass over the same sessions) and `readingRangeProvider`; `_Panel` became the shared `StatsPanel` (`stats_panel.dart`). Screen tests (toggle, tooltips, empty) and the phone/desktop/empty goldens regenerated and viewed (the layout pass in T751 refreshes them again).
+
+## 2026-12-16 08:42 · T744 Records tiles
+Stats screen: a "Records" section of eight tiles from the new detail provider: total time read (and days), words read (about, chars / 6), pages read (chars / 1,500), sessions, average and longest session, best day (with its date), words per minute. Hidden on a new install. Counts format as 842 / 1,240 / 12.4k / 1.2M. Tests with fixed sessions check every figure; older tests were scoped to their own panel because new panels repeat some values.

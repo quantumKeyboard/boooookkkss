@@ -3,7 +3,7 @@ id: 744
 title: "Records tiles"
 phase: 7
 type: feature
-status: todo
+status: done
 labels: [polish, stats]
 milestone: M7d
 blocked_by: [743]
@@ -22,7 +22,7 @@ Total time, words read (about), pages, sessions, average and longest session, be
 - docs/modules/stats.md
 
 ## Tasks
-- [ ] Tests and refreshed goldens.
+- [x] Tests and refreshed goldens.
 
 ## Acceptance
 - Numbers match the domain tests.
