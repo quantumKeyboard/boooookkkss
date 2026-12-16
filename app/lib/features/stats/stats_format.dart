@@ -56,3 +56,17 @@ String dayTooltip(DayKey day, int activeSeconds) =>
 String monthTooltip(int year, int month, int activeSeconds) =>
     '${monthsShort[month - 1]} $year · '
     '${activeSeconds <= 0 ? 'no reading' : formatDuration(Duration(seconds: activeSeconds))}';
+
+/// A count for a tile: "842", "1,240", "12.4k", "1.2M".
+String formatCount(int n) {
+  if (n < 1000) return '$n';
+  if (n < 10000) {
+    final t = n.toString();
+    return '${t.substring(0, t.length - 3)},${t.substring(t.length - 3)}';
+  }
+  if (n < 1000000) return '${(n / 1000).toStringAsFixed(1)}k';
+  return '${(n / 1000000).toStringAsFixed(1)}M';
+}
+
+/// "Dec 9" for a record's caption.
+String dayLabel(DayKey d) => '${monthsShort[d.month - 1]} ${d.day}, ${d.year}';

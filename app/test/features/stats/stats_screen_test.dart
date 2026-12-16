@@ -1,5 +1,6 @@
 import 'package:boooookkkss/features/stats/reading_time_panel.dart';
 import 'package:boooookkkss/features/stats/session_recorder.dart';
+import 'package:boooookkkss/features/stats/stats_format.dart' show formatCount;
 import 'package:boooookkkss/features/stats/stats_providers.dart';
 import 'package:boooookkkss/features/stats/stats_screen.dart';
 import 'package:design_system/design_system.dart'
@@ -166,7 +167,7 @@ void main() {
       tester,
       list: spread,
       entries: library,
-      size: const Size(412, 1400),
+      size: const Size(412, 2600),
     );
     expect(find.text('LAST 12 MONTHS'), findsOneWidget);
     expect(find.text('5 days read'), findsOneWidget);
@@ -174,12 +175,13 @@ void main() {
     final titles = ['Pride and Prejudice', 'Emma', 'Persuasion'];
     final y = [for (final t in titles) tester.getTopLeft(find.text(t)).dy];
     expect(y, [...y]..sort());
-    expect(find.text('1 h 10 m'), findsOneWidget);
-    expect(
-      find.text('1 h'),
-      findsNWidgets(2),
-    ); // this week's tile and Emma's bar
-    expect(find.text('25 m'), findsOneWidget);
+    Finder inBars(String t) => find.descendant(
+      of: find.byKey(StatsScreen.timePerBookKey),
+      matching: find.text(t),
+    );
+    expect(inBars('1 h 10 m'), findsOneWidget);
+    expect(inBars('1 h'), findsOneWidget); // Emma
+    expect(inBars('25 m'), findsOneWidget);
     expect(find.byType(GradientProgressBar), findsNWidgets(3));
   });
 
@@ -188,7 +190,7 @@ void main() {
       tester,
       list: spread,
       entries: [library.first],
-      size: const Size(412, 1400),
+      size: const Size(412, 2600),
     );
     expect(find.text('Unknown book'), findsNWidgets(2));
   });
@@ -198,7 +200,7 @@ void main() {
       tester,
       list: spread,
       entries: library,
-      size: const Size(412, 1400),
+      size: const Size(412, 2600),
     );
     final grid = find.descendant(
       of: find.byType(HeatmapGrid),
@@ -215,6 +217,55 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('heatmap.tooltip'))).data,
       'Dec 15 · 40 min',
     );
+  });
+
+  group('records (T744)', () {
+    testWidgets('eight tiles from all sessions', (tester) async {
+      await pump(
+        tester,
+        list: spread,
+        entries: library,
+        size: const Size(412, 2200),
+      );
+      expect(find.text('RECORDS'), findsOneWidget);
+      // 155 min over 5 days, 48,000 chars = 8,000 words = 32 pages, 5 sessions.
+      expect(
+        text(tester, StatsScreen.totalKey),
+        '2 h 35 m|Total time read|5 days',
+      );
+      expect(text(tester, StatsScreen.wordsKey), '8,000|Words read|About');
+      expect(
+        text(tester, StatsScreen.pagesReadKey),
+        '32|Pages read|Standard pages',
+      );
+      expect(text(tester, StatsScreen.sessionsKey), '5|Sessions|All time');
+      expect(
+        text(tester, StatsScreen.averageKey),
+        '31 m|Average session|Active time',
+      );
+      expect(
+        text(tester, StatsScreen.longestKey),
+        '1 h|Longest session|Active time',
+      );
+      expect(text(tester, StatsScreen.bestDayKey), '1 h|Best day|Nov 2, 2026');
+      expect(
+        text(tester, StatsScreen.speedKey),
+        '52|Words per minute|All time',
+      );
+    });
+
+    testWidgets('a new install shows no records', (tester) async {
+      await pump(tester, size: const Size(412, 1800));
+      expect(find.text('RECORDS'), findsNothing);
+      expect(find.byKey(StatsScreen.totalKey), findsNothing);
+    });
+
+    test('counts are short', () {
+      expect(formatCount(842), '842');
+      expect(formatCount(1240), '1,240');
+      expect(formatCount(12400), '12.4k');
+      expect(formatCount(1250000), '1.3M');
+    });
   });
 
   group('reading time panel (T743)', () {

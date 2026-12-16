@@ -20,6 +20,14 @@ class StatsScreen extends ConsumerWidget {
   static const finishedKey = Key('stats.finished');
   static const pagesKey = Key('stats.pages');
   static const heatmapKey = Key('stats.heatmap');
+  static const totalKey = Key('stats.record.total');
+  static const wordsKey = Key('stats.record.words');
+  static const pagesReadKey = Key('stats.record.pages');
+  static const sessionsKey = Key('stats.record.sessions');
+  static const averageKey = Key('stats.record.average');
+  static const longestKey = Key('stats.record.longest');
+  static const bestDayKey = Key('stats.record.bestDay');
+  static const speedKey = Key('stats.record.speed');
   static const timePerBookKey = Key('stats.timePerBook');
 
   @override
@@ -29,6 +37,7 @@ class StatsScreen extends ConsumerWidget {
     final gutter = phone ? BkSpacing.phoneGutter : 0.0;
     final bottom = MediaQuery.paddingOf(context).bottom;
     final pph = stats.pagesPerHour;
+    final rec = ref.watch(statsDetailProvider).records;
     final titles = <String, String>{
       // Removed books keep their name in the history (T730).
       ...?ref.watch(allBookTitlesProvider).value,
@@ -62,6 +71,60 @@ class StatsScreen extends ConsumerWidget {
         caption: 'Last 30 days',
       ),
     ];
+    final records = rec.sessions == 0
+        ? const <Widget>[]
+        : <Widget>[
+            StatTile(
+              key: totalKey,
+              value: formatTotal(Duration(seconds: rec.totalSeconds)),
+              label: 'Total time read',
+              caption: '${rec.activeDays} days',
+            ),
+            StatTile(
+              key: wordsKey,
+              value: formatCount(rec.words),
+              label: 'Words read',
+              caption: 'About',
+            ),
+            StatTile(
+              key: pagesReadKey,
+              value: formatCount(rec.pages),
+              label: 'Pages read',
+              caption: 'Standard pages',
+            ),
+            StatTile(
+              key: sessionsKey,
+              value: formatCount(rec.sessions),
+              label: 'Sessions',
+              caption: 'All time',
+            ),
+            StatTile(
+              key: averageKey,
+              value: formatTotal(Duration(seconds: rec.averageSessionSeconds)),
+              label: 'Average session',
+              caption: 'Active time',
+            ),
+            StatTile(
+              key: longestKey,
+              value: formatTotal(Duration(seconds: rec.longestSessionSeconds)),
+              label: 'Longest session',
+              caption: 'Active time',
+            ),
+            StatTile(
+              key: bestDayKey,
+              value: formatTotal(Duration(seconds: rec.bestDaySeconds)),
+              label: 'Best day',
+              caption: rec.bestDay == null ? '' : dayLabel(rec.bestDay!),
+            ),
+            StatTile(
+              key: speedKey,
+              value: rec.wordsPerMinute == null
+                  ? '—'
+                  : rec.wordsPerMinute!.round().toString(),
+              label: 'Words per minute',
+              caption: 'All time',
+            ),
+          ];
     return SafeArea(
       bottom: false,
       child: Column(
@@ -86,6 +149,12 @@ class StatsScreen extends ConsumerWidget {
                       _TileGrid(columns: phone ? 2 : 4, tiles: tiles),
                       const SizedBox(height: BkSpacing.s16),
                       const ReadingTimePanel(),
+                      if (records.isNotEmpty) ...[
+                        const SizedBox(height: BkSpacing.s24),
+                        const SectionCaps('Records'),
+                        const SizedBox(height: BkSpacing.s12),
+                        _TileGrid(columns: phone ? 2 : 4, tiles: records),
+                      ],
                       const SizedBox(height: BkSpacing.s16),
                       StatsPanel(
                         key: heatmapKey,
