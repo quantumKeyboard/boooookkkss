@@ -3,7 +3,7 @@ id: 747
 title: "Daily goal"
 phase: 7
 type: feature
-status: todo
+status: done
 labels: [polish, stats]
 milestone: M7d
 blocked_by: [746]
@@ -22,7 +22,7 @@ Goal minutes setting (`stats.dailyGoalMinutes`, default 20), today progress, goa
 - docs/modules/stats.md
 
 ## Tasks
-- [ ] Settings widget test, screen test.
+- [x] Settings widget test, screen test.
 
 ## Acceptance
 - Goal changes today's bar.
