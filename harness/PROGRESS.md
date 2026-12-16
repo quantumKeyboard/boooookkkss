@@ -2228,3 +2228,6 @@ Stats screen: a "Reading time" panel with a Week / Month / Year toggle (`Segment
 
 ## 2026-12-16 08:42 · T744 Records tiles
 Stats screen: a "Records" section of eight tiles from the new detail provider: total time read (and days), words read (about, chars / 6), pages read (chars / 1,500), sessions, average and longest session, best day (with its date), words per minute. Hidden on a new install. Counts format as 842 / 1,240 / 12.4k / 1.2M. Tests with fixed sessions check every figure; older tests were scoped to their own panel because new panels repeat some values.
+
+## 2026-12-16 08:44 · T745 Time of day and weekday panel
+Stats screen: a "When you read" panel with a toggle: Hour of day (24 bars, caption "Mostly in the morning/afternoon/evening/night" from the busiest hour, tooltip "09:00 · 1 h 25 min") and Weekday (average active time per such day since the first reading day, "Most on Mondays", tooltip "Mondays · 4 min on average"). The hour split and DST/midnight rules are the T741 domain tests; screen tests check the caption, tooltips, the toggle and the empty state. The panel is shown in the stats goldens once T751 makes them tall enough.

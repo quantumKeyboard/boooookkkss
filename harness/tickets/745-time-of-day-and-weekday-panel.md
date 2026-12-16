@@ -3,7 +3,7 @@ id: 745
 title: "Time of day and weekday panel"
 phase: 7
 type: feature
-status: todo
+status: done
 labels: [polish, stats]
 milestone: M7d
 blocked_by: [744]
@@ -22,7 +22,7 @@ modules: [stats]
 - docs/modules/stats.md
 
 ## Tasks
-- [ ] Bucket tests (spanning hours, midnight, DST), golden.
+- [x] Bucket tests (spanning hours, midnight, DST), golden.
 
 ## Acceptance
 - Shows when you read.
