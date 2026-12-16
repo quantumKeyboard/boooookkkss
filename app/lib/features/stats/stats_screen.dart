@@ -10,6 +10,7 @@ import 'reading_time_panel.dart';
 import 'stats_format.dart';
 import 'stats_panel.dart';
 import 'stats_providers.dart';
+import 'time_of_day_panel.dart';
 
 /// The Stats page (VISUAL_SPEC §5.8): soft-neubrutalist tiles over the sessions of every device.
 class StatsScreen extends ConsumerWidget {
@@ -182,6 +183,8 @@ class StatsScreen extends ConsumerWidget {
                               'Reading activity over the last 12 months',
                         ),
                       ),
+                      const SizedBox(height: BkSpacing.s16),
+                      const TimeOfDayPanel(),
                       const SizedBox(height: BkSpacing.s16),
                       StatsPanel(
                         key: timePerBookKey,

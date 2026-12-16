@@ -1,8 +1,10 @@
 import 'package:boooookkkss/features/stats/reading_time_panel.dart';
 import 'package:boooookkkss/features/stats/session_recorder.dart';
-import 'package:boooookkkss/features/stats/stats_format.dart' show formatCount;
+import 'package:boooookkkss/features/stats/stats_format.dart'
+    show formatCount, partOfDay;
 import 'package:boooookkkss/features/stats/stats_providers.dart';
 import 'package:boooookkkss/features/stats/stats_screen.dart';
+import 'package:boooookkkss/features/stats/time_of_day_panel.dart';
 import 'package:design_system/design_system.dart'
     show GradientProgressBar, HeatmapGrid;
 import 'package:design_system/testing.dart';
@@ -268,6 +270,74 @@ void main() {
     });
   });
 
+  group('time of day panel (T745)', () {
+    Future<void> tapBar(WidgetTester tester, int i, int of) async {
+      final chart = find.byKey(TimeOfDayPanel.chartKey);
+      final box = tester.getRect(
+        find.descendant(of: chart, matching: find.byType(CustomPaint)).last,
+      );
+      await tester.tapAt(
+        Offset(box.left + box.width * (i + 0.5) / of, box.top + 40),
+      );
+      await tester.pump();
+    }
+
+    String tip(WidgetTester tester) =>
+        tester.widget<Text>(find.byKey(const Key('bars.tooltip')).last).data!;
+
+    testWidgets('hours: the busiest part of the day and a tooltip', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        list: spread,
+        entries: library,
+        size: const Size(412, 2600),
+      );
+      expect(find.text('WHEN YOU READ'), findsOneWidget);
+      // 09:00 holds 60 + 25 min, 20:00 holds 70 min.
+      expect(find.text('Mostly in the morning'), findsOneWidget);
+      await tapBar(tester, 9, 24);
+      expect(tip(tester), '09:00 · 1 h 25 min');
+      await tapBar(tester, 3, 24);
+      expect(tip(tester), '03:00 · no reading');
+    });
+
+    testWidgets('weekdays: average per such day', (tester) async {
+      await pump(
+        tester,
+        list: spread,
+        entries: library,
+        size: const Size(412, 2600),
+      );
+      await tester.tap(find.byKey(const Key('stats.dayview.Weekday')));
+      await tester.pump();
+      // Mondays: 20 + 60 + 25 min over 29 Mondays since 1 June.
+      expect(find.text('Most on Mondays'), findsOneWidget);
+      await tapBar(tester, 0, 7);
+      expect(tip(tester), 'Mondays · 4 min on average');
+      await tapBar(tester, 5, 7);
+      expect(tip(tester), 'Saturdays · no reading');
+    });
+
+    testWidgets('nothing read', (tester) async {
+      await pump(tester, size: const Size(412, 2600));
+      expect(find.text('All time'), findsWidgets);
+    });
+
+    test('parts of the day', () {
+      expect(partOfDay(4), 'night');
+      expect(partOfDay(5), 'morning');
+      expect(partOfDay(11), 'morning');
+      expect(partOfDay(12), 'afternoon');
+      expect(partOfDay(16), 'afternoon');
+      expect(partOfDay(17), 'evening');
+      expect(partOfDay(21), 'evening');
+      expect(partOfDay(22), 'night');
+      expect(partOfDay(0), 'night');
+    });
+  });
+
   group('reading time panel (T743)', () {
     Future<void> tall(WidgetTester tester) => pump(
       tester,
@@ -277,7 +347,7 @@ void main() {
     );
 
     String tip(WidgetTester tester) =>
-        tester.widget<Text>(find.byKey(const Key('bars.tooltip'))).data!;
+        tester.widget<Text>(find.byKey(const Key('bars.tooltip')).first).data!;
 
     testWidgets('week by default: seven bars, total in the caption', (
       tester,

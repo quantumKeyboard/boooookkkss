@@ -70,3 +70,21 @@ String formatCount(int n) {
 
 /// "Dec 9" for a record's caption.
 String dayLabel(DayKey d) => '${monthsShort[d.month - 1]} ${d.day}, ${d.year}';
+
+/// "morning", "afternoon", "evening" or "night" for a local [hour] (0..23).
+String partOfDay(int hour) {
+  if (hour >= 5 && hour < 12) return 'morning';
+  if (hour >= 12 && hour < 17) return 'afternoon';
+  if (hour >= 17 && hour < 22) return 'evening';
+  return 'night';
+}
+
+const weekdaysLong = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
