@@ -3,7 +3,7 @@ id: 740
 title: "Milestone C: auto-scroll"
 phase: 7
 type: milestone
-status: in-progress
+status: done
 labels: [polish, reader]
 milestone: M7c
 blocked_by: [733, 734, 735, 736, 737, 738, 739]
@@ -22,7 +22,7 @@ Close chunk C.
 - docs/modules/reader.md
 
 ## Tasks
-- [ ] Gate as in 722; owner checklist (read with auto-scroll, speed, pause by touch, screen stays on).
+- [x] Gate as in 722; owner checklist (read with auto-scroll, speed, pause by touch, screen stays on).
 
 ## Acceptance
 - Owner accepts chunk C.
