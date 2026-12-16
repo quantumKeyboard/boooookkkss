@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../shell/form_factor.dart';
 import '../library/library_providers.dart' show libraryEntriesProvider;
 import '../../shell/screen_top_bar.dart';
+import 'book_stats_screen.dart' show openBookStats;
 import 'daily_goal.dart';
 import 'pace_panel.dart';
 import 'reading_time_panel.dart';
@@ -149,7 +150,7 @@ class StatsScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _TileGrid(columns: phone ? 2 : 4, tiles: tiles),
+                      StatsTileGrid(columns: phone ? 2 : 4, tiles: tiles),
                       const SizedBox(height: BkSpacing.s16),
                       const DailyGoalPanel(),
                       const SizedBox(height: BkSpacing.s16),
@@ -158,7 +159,7 @@ class StatsScreen extends ConsumerWidget {
                         const SizedBox(height: BkSpacing.s24),
                         const SectionCaps('Records'),
                         const SizedBox(height: BkSpacing.s12),
-                        _TileGrid(columns: phone ? 2 : 4, tiles: records),
+                        StatsTileGrid(columns: phone ? 2 : 4, tiles: records),
                       ],
                       const SizedBox(height: BkSpacing.s16),
                       StatsPanel(
@@ -207,6 +208,7 @@ class StatsScreen extends ConsumerWidget {
                                 fraction:
                                     b.activeSeconds /
                                     stats.timePerBook.first.activeSeconds,
+                                onTap: () => openBookStats(context, b.bookId),
                               ),
                           ],
                         ),
@@ -219,44 +221,6 @@ class StatsScreen extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Tiles in equal-width columns with 16 dp between them; each row is as tall as its tallest tile.
-class _TileGrid extends StatelessWidget {
-  const _TileGrid({required this.columns, required this.tiles});
-
-  final int columns;
-  final List<Widget> tiles;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < tiles.length; i += columns) {
-      final row = tiles.sublist(i, (i + columns).clamp(0, tiles.length));
-      rows.add(
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var c = 0; c < columns; c++) ...[
-                if (c > 0) const SizedBox(width: BkSpacing.s16),
-                Expanded(child: c < row.length ? row[c] : const SizedBox()),
-              ],
-            ],
-          ),
-        ),
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) const SizedBox(height: BkSpacing.s16),
-          rows[i],
-        ],
-      ],
     );
   }
 }

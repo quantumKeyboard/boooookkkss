@@ -33,6 +33,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a row with onTap is a button, the others are not', (
+    tester,
+  ) async {
+    var tapped = '';
+    await tester.pumpWidget(
+      goldenApp(
+        GoldenSurface(
+          child: SizedBox(
+            width: 320,
+            child: TimeBars(
+              rows: [
+                TimeBarRow(
+                  label: 'Emma',
+                  value: '45 m',
+                  fraction: 1,
+                  onTap: () => tapped = 'emma',
+                ),
+                const TimeBarRow(
+                  label: 'Persuasion',
+                  value: '9 m',
+                  fraction: 0.2,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Persuasion'));
+    expect(tapped, '');
+    await tester.tap(find.text('Emma'));
+    expect(tapped, 'emma');
+  });
+
   testWidgets('empty text', (tester) async {
     await tester.pumpWidget(
       goldenApp(const GoldenSurface(child: TimeBars(rows: []))),

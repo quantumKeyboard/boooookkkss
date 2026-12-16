@@ -92,6 +92,15 @@ final statsDetailProvider = Provider<StatsDetail>((ref) {
   return aggregateSessions(sessions: sessions, now: ref.watch(clockProvider)());
 });
 
+/// The same numbers for the sessions of one book (its stats page).
+final bookStatsDetailProvider = Provider.family<StatsDetail, String>((
+  ref,
+  bookId,
+) {
+  final sessions = ref.watch(bookSessionsProvider(bookId)).value ?? const [];
+  return aggregateSessions(sessions: sessions, now: ref.watch(clockProvider)());
+});
+
 /// The span of the reading-time chart.
 enum ReadingRange { week, month, year }
 

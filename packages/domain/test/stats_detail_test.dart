@@ -227,6 +227,17 @@ void main() {
       expect(r.wordsPerMinute, closeTo(2200 / 65, 1e-9));
     });
 
+    test('first and last read', () {
+      final a = agg([
+        s(DateTime(2026, 12, 16, 9), minutes: 30),
+        s(DateTime(2026, 11, 2, 21, 15), minutes: 10),
+        s(DateTime(2026, 12, 1, 7), minutes: 5),
+      ], now);
+      expect(a.records.firstReadAt, DateTime(2026, 11, 2, 21, 15));
+      expect(a.records.lastReadAt, DateTime(2026, 12, 16, 9, 30));
+      expect(agg([], now).records.firstReadAt, isNull);
+    });
+
     test('best day ties go to the earlier day', () {
       final a = agg([
         s(DateTime(2026, 12, 16, 9), minutes: 10),

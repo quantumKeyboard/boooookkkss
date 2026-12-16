@@ -38,6 +38,8 @@ final class Records {
     required this.bestDay,
     required this.bestDaySeconds,
     required this.activeDays,
+    this.firstReadAt,
+    this.lastReadAt,
   });
 
   static const empty = Records(
@@ -58,6 +60,9 @@ final class Records {
 
   /// Days with any reading.
   final int activeDays;
+
+  /// The start of the earliest session and the end of the latest; null without reading.
+  final DateTime? firstReadAt, lastReadAt;
 
   /// Words read, from the stats.md convention (about).
   int get words => totalChars ~/ charsPerWord;
@@ -211,6 +216,7 @@ StatsDetail aggregateSessions({
   final weekday = List<int>.filled(7, 0);
   var total = 0, chars = 0, count = 0, longest = 0;
   int? firstDay;
+  DateTime? firstAt, lastAt;
   // A time-zone offset lookup costs microseconds and changes only a few times a year: look it up at both ends
   // of each week; where they agree the whole week has that offset, otherwise (a clock change that week) look up
   // per session.
@@ -244,6 +250,8 @@ StatsDetail aggregateSessions({
     weekChars[mon] = (weekChars[mon] ?? 0) + s.charsRead;
     weekSeconds[mon] = (weekSeconds[mon] ?? 0) + a;
     if (firstDay == null || day < firstDay) firstDay = day;
+    if (firstAt == null || s.startedAt.isBefore(firstAt)) firstAt = s.startedAt;
+    if (lastAt == null || s.endedAt.isAfter(lastAt)) lastAt = s.endedAt;
     _splitAcrossHours(
       local - day * _msPerDay,
       s.endedAt.millisecondsSinceEpoch - utcMs,
@@ -294,6 +302,8 @@ StatsDetail aggregateSessions({
             bestDay: best == null ? null : _dayKey(best),
             bestDaySeconds: bestSeconds,
             activeDays: perDay.length,
+            firstReadAt: firstAt?.toLocal(),
+            lastReadAt: lastAt?.toLocal(),
           ),
     perDay: perDay,
     perMonth: perMonth,

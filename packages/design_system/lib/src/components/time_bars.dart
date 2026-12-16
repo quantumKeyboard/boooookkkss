@@ -10,7 +10,11 @@ class TimeBarRow {
     required this.label,
     required this.value,
     required this.fraction,
+    this.onTap,
   });
+
+  /// Makes the whole row a button (a book's stats page).
+  final VoidCallback? onTap;
 
   final String label;
   final String value;
@@ -42,44 +46,69 @@ class TimeBars extends StatelessWidget {
       children: [
         for (var i = 0; i < rows.length; i++) ...[
           if (i > 0) const SizedBox(height: BkSpacing.s12),
-          Semantics(
-            container: true,
-            label: '${rows[i].label}, ${rows[i].value}',
-            child: ExcludeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          rows[i].label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: BkText.bodySmall.copyWith(
-                            color: BkColors.textHi,
+          _Tappable(
+            onTap: rows[i].onTap,
+            child: Semantics(
+              container: true,
+              label: '${rows[i].label}, ${rows[i].value}',
+              onTap: rows[i].onTap,
+              child: ExcludeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            rows[i].label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: BkText.bodySmall.copyWith(
+                              color: BkColors.textHi,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: BkSpacing.s12),
-                      Text(
-                        rows[i].value,
-                        maxLines: 1,
-                        style: BkText.label.copyWith(color: BkColors.textLo),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: BkSpacing.s4),
-                  GradientProgressBar(
-                    value: rows[i].fraction,
-                    semanticLabel: rows[i].label,
-                  ),
-                ],
+                        const SizedBox(width: BkSpacing.s12),
+                        Text(
+                          rows[i].value,
+                          maxLines: 1,
+                          style: BkText.label.copyWith(color: BkColors.textLo),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: BkSpacing.s4),
+                    GradientProgressBar(
+                      value: rows[i].fraction,
+                      semanticLabel: rows[i].label,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Wraps a row in a click target when it has an [onTap]; otherwise the row as it is.
+class _Tappable extends StatelessWidget {
+  const _Tappable({required this.onTap, required this.child});
+
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (onTap == null) return child;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: child,
+      ),
     );
   }
 }

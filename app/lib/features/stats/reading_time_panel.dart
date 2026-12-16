@@ -9,7 +9,10 @@ import 'stats_providers.dart';
 
 /// Reading time per day (a week), per day (30 days) or per month (a year), with a Week / Month / Year toggle.
 class ReadingTimePanel extends ConsumerWidget {
-  const ReadingTimePanel({super.key});
+  const ReadingTimePanel({super.key, this.bookId});
+
+  /// One book's sessions instead of all of them (the book stats page).
+  final String? bookId;
 
   static const panelKey = Key('stats.readingTime');
   static const chartKey = Key('stats.readingTime.chart');
@@ -17,7 +20,10 @@ class ReadingTimePanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final range = ref.watch(readingRangeProvider);
-    final detail = ref.watch(statsDetailProvider);
+    final id = bookId;
+    final detail = id == null
+        ? ref.watch(statsDetailProvider)
+        : ref.watch(bookStatsDetailProvider(id));
     final c = readingTimeChart(detail, range);
     return StatsPanel(
       key: panelKey,

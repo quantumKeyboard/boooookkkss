@@ -7,6 +7,7 @@ import '../features/library/library_screen.dart';
 import '../features/reader/reader_screen.dart';
 import '../features/search/search_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/stats/book_stats_screen.dart';
 import '../features/stats/stats_screen.dart';
 import '../features/vault/vault_screen.dart';
 import 'destinations.dart';
@@ -64,6 +65,11 @@ GoRouter createRouter({String initialLocation = '/'}) => GoRouter(
       path: bookDetailRoutePattern,
       builder: (context, state) =>
           BookDetailScreen(bookId: state.pathParameters['bookId']!),
+    ),
+    GoRoute(
+      path: bookStatsRoutePattern,
+      builder: (context, state) =>
+          BookStatsScreen(bookId: state.pathParameters['bookId']!),
     ),
     GoRoute(
       path: readerRoutePattern,

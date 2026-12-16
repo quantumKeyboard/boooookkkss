@@ -91,3 +91,6 @@ const weekdaysLong = [
 
 /// Pages per hour: one decimal under 10, else whole.
 String formatPace(double v) => v.toStringAsFixed(v < 10 ? 1 : 0);
+
+/// "Dec 9" for a moment (local time).
+String shortDate(DateTime t) => '${monthsShort[t.month - 1]} ${t.day}';

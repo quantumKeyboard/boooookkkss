@@ -57,3 +57,41 @@ class StatsPanel extends StatelessWidget {
     );
   }
 }
+
+/// Tiles in equal-width columns with 16 dp between them; each row is as tall as its tallest tile.
+class StatsTileGrid extends StatelessWidget {
+  const StatsTileGrid({super.key, required this.columns, required this.tiles});
+
+  final int columns;
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < tiles.length; i += columns) {
+      final row = tiles.sublist(i, (i + columns).clamp(0, tiles.length));
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var c = 0; c < columns; c++) ...[
+                if (c > 0) const SizedBox(width: BkSpacing.s16),
+                Expanded(child: c < row.length ? row[c] : const SizedBox()),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0) const SizedBox(height: BkSpacing.s16),
+          rows[i],
+        ],
+      ],
+    );
+  }
+}

@@ -1,3 +1,6 @@
+import 'package:boooookkkss/features/reader/reader_providers.dart'
+    show bookProgressProvider;
+import 'package:boooookkkss/features/stats/book_stats_screen.dart';
 import 'package:boooookkkss/features/stats/pace_panel.dart';
 import 'package:boooookkkss/features/stats/reading_time_panel.dart';
 import 'package:boooookkkss/features/stats/session_recorder.dart';
@@ -63,6 +66,17 @@ void main() {
       entries: entries,
       extra: [
         clockProvider.overrideWithValue(() => now),
+        bookStatsDetailProvider.overrideWith(
+          (ref, id) => aggregateSessions(
+            sessions: [
+              for (final x in list)
+                if (x.bookId == id) x,
+            ],
+            now: now,
+          ),
+        ),
+        bookProgressProvider.overrideWith((ref, id) => Stream.value(null)),
+        bookRemainingProvider.overrideWith((ref, id) => null),
         statsDetailProvider.overrideWith(
           (ref) => aggregateSessions(sessions: list, now: now),
         ),
@@ -192,6 +206,32 @@ void main() {
       ),
       findsNWidgets(3),
     );
+  });
+
+  testWidgets('tapping a book in Time per book opens its stats page', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      list: spread,
+      entries: library,
+      size: const Size(412, 2600),
+    );
+    final bar = find.descendant(
+      of: find.byKey(StatsScreen.timePerBookKey),
+      matching: find.text('Emma'),
+    );
+    await tester.ensureVisible(bar);
+    await tester.tap(bar);
+    await tester.pumpAndSettle();
+    expect(find.byType(BookStatsScreen), findsOneWidget);
+    expect(find.text('Emma'), findsOneWidget);
+    // Emma: one session of 60 minutes.
+    expect(find.byKey(BookStatsScreen.timeKey), findsOneWidget);
+    await tester.tap(find.byKey(BookStatsScreen.backKey));
+    await tester.pumpAndSettle();
+    expect(find.byType(BookStatsScreen), findsNothing);
+    expect(find.byKey(StatsScreen.timePerBookKey), findsOneWidget);
   });
 
   testWidgets('a book that left the library is still listed', (tester) async {

@@ -1,3 +1,4 @@
+import '../stats/book_stats_screen.dart' show openBookStats;
 import '../stats/sessions_sheet.dart';
 import '../stats/stats_format.dart';
 import '../stats/stats_providers.dart';
@@ -279,6 +280,12 @@ class _Detail extends ConsumerWidget {
             style: BkText.bodySmall.copyWith(color: BkColors.textLo),
           ),
           const OrnamentDivider(icon: OrnamentIcon.openBook),
+          _LinkRow(
+            'Reading stats',
+            key: const Key('detail.stats'),
+            last: false,
+            onTap: () => openBookStats(context, book.id),
+          ),
           _LinkRow(
             'Reading sessions',
             key: const Key('detail.sessions'),

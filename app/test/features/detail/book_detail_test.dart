@@ -4,6 +4,9 @@ import 'package:boooookkkss/features/annotations/annotation_providers.dart';
 import 'package:boooookkkss/features/detail/book_detail_screen.dart';
 import 'package:boooookkkss/features/library/library_providers.dart';
 import 'package:boooookkkss/features/library/library_screen.dart';
+import 'package:boooookkkss/features/reader/reader_providers.dart'
+    show bookProgressProvider;
+import 'package:boooookkkss/features/stats/book_stats_screen.dart';
 import 'package:boooookkkss/features/stats/stats_providers.dart';
 import 'package:boooookkkss/features/vault/vault_providers.dart';
 import 'package:boooookkkss/features/vault/vault_screen.dart';
@@ -69,6 +72,34 @@ void main() {
       ),
     );
   }
+
+  testWidgets(
+    'Reading stats opens the stats page of the book and back returns',
+    (tester) async {
+      await pump(
+        tester,
+        tall: true,
+        extra: [
+          bookStatsDetailProvider.overrideWith(
+            (ref, id) => aggregateSessions(
+              sessions: const [],
+              now: DateTime(2026, 12, 15),
+            ),
+          ),
+          bookProgressProvider.overrideWith((ref, id) => Stream.value(null)),
+          bookRemainingProvider.overrideWith((ref, id) => null),
+        ],
+      );
+      await tester.ensureVisible(find.byKey(const Key('detail.stats')));
+      await tester.tap(find.byKey(const Key('detail.stats')));
+      await tester.pumpAndSettle();
+      expect(find.byType(BookStatsScreen), findsOneWidget);
+      await tester.tap(find.byKey(BookStatsScreen.backKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(BookStatsScreen), findsNothing);
+      expect(find.byType(BookDetailScreen), findsOneWidget);
+    },
+  );
 
   testWidgets('a book removed while its page is open leaves the page', (
     tester,
