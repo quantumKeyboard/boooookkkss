@@ -1,20 +1,22 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
-import 'package:domain/domain.dart' show LibraryEntry;
+import 'package:domain/domain.dart' show DayKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shell/form_factor.dart';
-import '../library/library_providers.dart' show libraryEntriesProvider;
 import '../../shell/screen_top_bar.dart';
-import 'book_stats_screen.dart' show openBookStats;
 import 'daily_goal.dart';
 import 'finished_panel.dart';
 import 'pace_panel.dart';
 import 'reading_time_panel.dart';
+import 'sessions_sheet.dart' show showDaySessions;
 import 'stats_format.dart';
 import 'stats_panel.dart';
 import 'stats_providers.dart';
 import 'time_of_day_panel.dart';
+import 'time_per_book_panel.dart';
 
 /// The Stats page (VISUAL_SPEC §5.8): soft-neubrutalist tiles over the sessions of every device.
 class StatsScreen extends ConsumerWidget {
@@ -43,13 +45,6 @@ class StatsScreen extends ConsumerWidget {
     final bottom = MediaQuery.paddingOf(context).bottom;
     final pph = stats.pagesPerHour;
     final rec = ref.watch(statsDetailProvider).records;
-    final titles = <String, String>{
-      // Removed books keep their name in the history (T730).
-      ...?ref.watch(allBookTitlesProvider).value,
-      for (final e
-          in ref.watch(libraryEntriesProvider).value ?? const <LibraryEntry>[])
-        e.book.id: e.book.title ?? 'Untitled',
-    };
     final tiles = <Widget>[
       StatTile(
         key: streakKey,
@@ -170,6 +165,9 @@ class StatsScreen extends ConsumerWidget {
                             '${stats.heatmap.where((d) => d.activeSeconds > 0).length} '
                             'days read',
                         child: HeatmapGrid(
+                          onCellTap: (date) => unawaited(
+                            showDaySessions(context, DayKey.of(date)),
+                          ),
                           cells: [
                             for (final d in stats.heatmap)
                               HeatmapCell(
@@ -194,26 +192,7 @@ class StatsScreen extends ConsumerWidget {
                       const SizedBox(height: BkSpacing.s16),
                       const PacePanel(),
                       const SizedBox(height: BkSpacing.s16),
-                      StatsPanel(
-                        key: timePerBookKey,
-                        title: 'Time per book',
-                        caption: 'All time',
-                        child: TimeBars(
-                          rows: [
-                            for (final b in stats.timePerBook)
-                              TimeBarRow(
-                                label: titles[b.bookId] ?? 'Unknown book',
-                                value: formatTotal(
-                                  Duration(seconds: b.activeSeconds),
-                                ),
-                                fraction:
-                                    b.activeSeconds /
-                                    stats.timePerBook.first.activeSeconds,
-                                onTap: () => openBookStats(context, b.bookId),
-                              ),
-                          ],
-                        ),
-                      ),
+                      const TimePerBookPanel(),
                       const SizedBox(height: BkSpacing.s16),
                       const FinishedPanel(),
                     ],

@@ -45,6 +45,40 @@ Future<void> showBookSessions(BuildContext context, String bookId) =>
       ),
     );
 
+/// Opens the sheet of the sessions that started on [day] (the Stats heatmap's drill-down), newest first, with the
+/// book of each; a row can be deleted with Undo.
+Future<void> showDaySessions(BuildContext context, DayKey day) =>
+    showReaderSheet<void>(
+      context,
+      chromeSheetTheme,
+      Consumer(
+        builder: (context, ref, _) {
+          final sessions = ref.watch(daySessionsProvider(day));
+          return SessionsSheet(
+            theme: chromeSheetTheme,
+            title: dayTitle(day),
+            sessions: sessions,
+            bookTitles: ref.watch(bookNamesProvider),
+            onDelete: (s) => deleteSessionWithUndo(
+              context,
+              ref,
+              s,
+              ref.read(appDatabaseProvider).requireValue.sessions,
+              snack: false,
+            ),
+            undoBanner: const UndoBanner(
+              text: BkColors.textHi,
+              dim: BkColors.textLo,
+            ),
+          );
+        },
+      ),
+    );
+
+/// "Tue 15 Dec 2026".
+String dayTitle(DayKey d) =>
+    '${_weekdays[d.weekday - 1]} ${d.day} ${_months[d.month - 1]} ${d.year}';
+
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const _months = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -76,9 +110,17 @@ class SessionsSheet extends StatelessWidget {
     this.onDelete,
     this.onDeleteAll,
     this.undoBanner,
+    this.title = 'Reading sessions',
+    this.bookTitles,
   });
 
   final ReaderTheme theme;
+
+  /// The caps title ("Reading sessions", or the day on the Stats page).
+  final String title;
+
+  /// Book names by id: each row then shows its book above the time (the day view lists several books).
+  final Map<String, String>? bookTitles;
   final List<ReadingSession> sessions;
 
   /// A trash button on every row (T726); the host deletes with an undo window.
@@ -111,7 +153,7 @@ class SessionsSheet extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: BkSpacing.s24),
             child: Row(
               children: [
-                const Expanded(child: SectionCaps('Reading sessions')),
+                Expanded(child: SectionCaps(title)),
                 Text(
                   sessions.isEmpty
                       ? ''
@@ -152,9 +194,29 @@ class SessionsSheet extends StatelessWidget {
                           key: Key('sessions.row.${s.id}'),
                           children: [
                             Expanded(
-                              child: Text(
-                                sessionWhen(s.startedAt),
-                                style: BkText.body.copyWith(color: theme.text),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (bookTitles != null)
+                                    Text(
+                                      bookTitles![s.bookId] ?? 'Unknown book',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: BkText.body.copyWith(
+                                        color: theme.text,
+                                      ),
+                                    ),
+                                  Text(
+                                    sessionWhen(s.startedAt),
+                                    style: bookTitles == null
+                                        ? BkText.body.copyWith(
+                                            color: theme.text,
+                                          )
+                                        : BkText.bodySmall.copyWith(
+                                            color: theme.dim,
+                                          ),
+                                  ),
+                                ],
                               ),
                             ),
                             Text(

@@ -77,6 +77,31 @@ void main() {
     expect(shown, isNotNull);
   });
 
+  testWidgets('onCellTap gets the date of the tapped cell, and only then', (
+    tester,
+  ) async {
+    final taps = <DateTime>[];
+    final cells = year(weeks: 10);
+    await tester.pumpWidget(
+      goldenApp(
+        GoldenSurface(
+          child: HeatmapGrid(cells: cells, onCellTap: taps.add),
+        ),
+      ),
+    );
+    final box = tester.getTopLeft(
+      find.byWidgetPredicate((w) => w is CustomPaint && w.painter != null),
+    );
+    // Cell index 8: second week (column 1), row 1.
+    await tester.tapAt(box + const Offset(15 + 6, 20 + 15 + 6));
+    await tester.pump();
+    expect(taps, [cells[8].date]);
+    // The month label row and the gap below the grid are not cells.
+    await tester.tapAt(box + const Offset(15 + 6, 5));
+    await tester.pump();
+    expect(taps.length, 1);
+  });
+
   testWidgets('an empty grid takes no space', (tester) async {
     await tester.pumpWidget(
       goldenApp(const GoldenSurface(child: HeatmapGrid(cells: []))),

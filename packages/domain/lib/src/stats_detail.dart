@@ -378,3 +378,29 @@ List<MonthCount> finishedPerMonth(
       MonthCount((base - i) ~/ 12, (base - i) % 12 + 1, counts[base - i] ?? 0),
   ];
 }
+
+/// Active time per book over the sessions whose local start day is within [from]..[to] (both inclusive; open ended
+/// when null), longest first, ties by id. Every book is returned (the Stats page shows the top eight or all).
+List<BookTime> timePerBook(
+  Iterable<ReadingSession> sessions, {
+  DayKey? from,
+  DayKey? to,
+}) {
+  final per = <String, int>{};
+  for (final s in sessions) {
+    if (s.deleted || s.activeSeconds <= 0) continue;
+    if (from != null || to != null) {
+      final d = DayKey.of(s.startedAt.toLocal());
+      if (from != null && d < from) continue;
+      if (to != null && d > to) continue;
+    }
+    per[s.bookId] = (per[s.bookId] ?? 0) + s.activeSeconds;
+  }
+  return [
+    for (final e in per.entries)
+      BookTime(bookId: e.key, activeSeconds: e.value),
+  ]..sort((a, b) {
+    final c = b.activeSeconds.compareTo(a.activeSeconds);
+    return c != 0 ? c : a.bookId.compareTo(b.bookId);
+  });
+}

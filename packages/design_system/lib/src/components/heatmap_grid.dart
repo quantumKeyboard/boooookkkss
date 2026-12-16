@@ -28,9 +28,14 @@ class HeatmapGrid extends StatefulWidget {
     super.key,
     required this.cells,
     this.semanticLabel = 'Reading activity',
+    this.onCellTap,
   });
 
   final List<HeatmapCell> cells;
+
+  /// Called with the date of a tapped or clicked cell (the tooltip still shows). Optional: without it the grid
+  /// behaves as before.
+  final ValueChanged<DateTime>? onCellTap;
   final String semanticLabel;
 
   static const double cell = 12;
@@ -107,8 +112,11 @@ class _HeatmapGridState extends State<HeatmapGrid> {
                 },
                 onExit: (_) => setState(() => _picked = null),
                 child: GestureDetector(
-                  onTapDown: (d) =>
-                      setState(() => _picked = _cellAt(d.localPosition)),
+                  onTapDown: (d) {
+                    final i = _cellAt(d.localPosition);
+                    setState(() => _picked = i);
+                    if (i != null) widget.onCellTap?.call(widget.cells[i].date);
+                  },
                   child: CustomPaint(
                     size: Size(width, height),
                     painter: _GridPainter(

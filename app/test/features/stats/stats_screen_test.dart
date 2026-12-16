@@ -7,7 +7,9 @@ import 'package:boooookkkss/features/stats/reading_time_panel.dart';
 import 'package:boooookkkss/features/stats/session_recorder.dart';
 import 'package:boooookkkss/features/stats/stats_format.dart'
     show formatCount, formatPace, partOfDay;
+import 'package:boooookkkss/features/stats/sessions_sheet.dart' show dayTitle;
 import 'package:boooookkkss/features/stats/stats_providers.dart';
+import 'package:boooookkkss/features/stats/time_per_book_panel.dart';
 import 'package:boooookkkss/features/stats/stats_screen.dart';
 import 'package:boooookkkss/features/stats/time_of_day_panel.dart';
 import 'package:design_system/design_system.dart'
@@ -67,6 +69,23 @@ void main() {
       entries: entries,
       extra: [
         clockProvider.overrideWithValue(() => now),
+        timePerBookProvider.overrideWith((ref, range) {
+          final t = DayKey.of(now);
+          return timePerBook(
+            list,
+            from: switch (range) {
+              BookRange.month => DayKey(t.year, t.month, 1),
+              BookRange.year => DayKey(t.year, 1, 1),
+              BookRange.all => null,
+            },
+          );
+        }),
+        daySessionsProvider.overrideWith(
+          (ref, day) => [
+            for (final x in list)
+              if (DayKey.of(x.startedAt) == day) x,
+          ],
+        ),
         bookStatsDetailProvider.overrideWith(
           (ref, id) => aggregateSessions(
             sessions: [
@@ -315,6 +334,128 @@ void main() {
       expect(formatCount(1240), '1,240');
       expect(formatCount(12400), '12.4k');
       expect(formatCount(1250000), '1.3M');
+    });
+  });
+
+  group('time per book range and show all (T750)', () {
+    Finder inBars(String t) => find.descendant(
+      of: find.byKey(StatsScreen.timePerBookKey),
+      matching: find.text(t),
+    );
+
+    testWidgets('Month and Year narrow the list, All time brings it back', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        list: spread,
+        entries: library,
+        size: const Size(412, 3000),
+      );
+      expect(inBars('Emma'), findsOneWidget);
+      expect(inBars('Persuasion'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('stats.bookrange.Month')));
+      await tester.pump();
+      // December: Pride and Prejudice (70 min) only.
+      expect(find.text('This month'), findsOneWidget);
+      expect(inBars('Pride and Prejudice'), findsOneWidget);
+      expect(inBars('Emma'), findsNothing);
+      await tester.tap(find.byKey(const Key('stats.bookrange.Year')));
+      await tester.pump();
+      expect(find.text('This year'), findsOneWidget);
+      expect(inBars('Persuasion'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('stats.bookrange.All time')));
+      await tester.pump();
+      expect(find.text('All time'), findsWidgets);
+    });
+
+    testWidgets('an empty period says so', (tester) async {
+      await pump(
+        tester,
+        list: [s(1, DateTime(2025, 3, 1), minutes: 20)],
+        entries: library,
+        size: const Size(412, 3000),
+      );
+      await tester.tap(find.byKey(const Key('stats.bookrange.Month')));
+      await tester.pump();
+      expect(find.text('Nothing read in this period'), findsWidgets);
+    });
+
+    testWidgets('more than eight books: Show all, then Show top 8', (
+      tester,
+    ) async {
+      final many = [
+        for (var i = 0; i < 11; i++)
+          s(100 + i, DateTime(2026, 12, 1 + i), minutes: 10 + i, book: 'k$i'),
+      ];
+      await pump(
+        tester,
+        list: many,
+        entries: [for (var i = 0; i < 11; i++) entry('k$i', 'Book $i')],
+        size: const Size(412, 3400),
+      );
+      Finder rows() => find.descendant(
+        of: find.byKey(StatsScreen.timePerBookKey),
+        matching: find.byType(GradientProgressBar),
+      );
+      expect(rows(), findsNWidgets(8));
+      expect(find.text('Show all 11'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(TimePerBookPanel.toggleKey));
+      await tester.tap(find.byKey(TimePerBookPanel.toggleKey));
+      await tester.pump();
+      expect(rows(), findsNWidgets(11));
+      expect(find.text('Show top 8'), findsOneWidget);
+      await tester.tap(find.byKey(TimePerBookPanel.toggleKey));
+      await tester.pump();
+      expect(rows(), findsNWidgets(8));
+    });
+  });
+
+  group('heatmap drill-down (T750)', () {
+    testWidgets('tapping a day lists its sessions with their books', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        list: [
+          s(1, DateTime(2026, 12, 15, 20), minutes: 40),
+          s(2, DateTime(2026, 12, 15, 8), minutes: 15, book: 'b2'),
+          s(3, DateTime(2026, 12, 14, 20), minutes: 20),
+        ],
+        entries: library,
+        size: const Size(412, 3000),
+      );
+      final grid = find.descendant(
+        of: find.byType(HeatmapGrid),
+        matching: find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter != null,
+        ),
+      );
+      final box = tester.getTopLeft(grid.first);
+      final size = tester.getSize(grid.first);
+      // Today (Tue 15 Dec) is column 52, row 1.
+      await tester.tapAt(box + Offset(size.width - 15 + 6, 20 + 15 + 6));
+      await tester.pumpAndSettle();
+      expect(find.text('TUE 15 DEC 2026'), findsOneWidget);
+      expect(find.byKey(const Key('sessions.row.s1')), findsOneWidget);
+      expect(find.byKey(const Key('sessions.row.s2')), findsOneWidget);
+      expect(
+        find.byKey(const Key('sessions.row.s3')),
+        findsNothing,
+      ); // the 14th
+      // The book of each row is named.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('sessions.row.s2')),
+          matching: find.text('Emma'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('55 min · 2 sessions'), findsOneWidget);
+    });
+
+    test('day titles', () {
+      expect(dayTitle(DayKey(2026, 12, 15)), 'Tue 15 Dec 2026');
     });
   });
 

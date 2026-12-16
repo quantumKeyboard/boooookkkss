@@ -2,6 +2,7 @@ import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../common/pending_deletes.dart';
+import '../library/library_providers.dart' show libraryEntriesProvider;
 import '../reader/reader_providers.dart';
 import 'chapter_lengths_scanner.dart';
 import 'session_recorder.dart' show clockProvider;
@@ -116,3 +117,69 @@ class ReadingRangeNotifier extends Notifier<ReadingRange> {
 
   void choose(ReadingRange r) => state = r;
 }
+
+/// Book id → title for every book that ever had reading: library titles first, then the names kept for removed books.
+final bookNamesProvider = Provider<Map<String, String>>((ref) {
+  return {
+    ...?ref.watch(allBookTitlesProvider).value,
+    for (final e
+        in ref.watch(libraryEntriesProvider).value ?? const <LibraryEntry>[])
+      e.book.id: e.book.title ?? 'Untitled',
+  };
+});
+
+/// The span of the Time per book panel.
+enum BookRange { month, year, all }
+
+/// The chosen [BookRange] (kept while the app runs).
+final bookRangeProvider = NotifierProvider<BookRangeNotifier, BookRange>(
+  BookRangeNotifier.new,
+);
+
+class BookRangeNotifier extends Notifier<BookRange> {
+  @override
+  BookRange build() => BookRange.all;
+
+  void choose(BookRange r) => state = r;
+}
+
+/// Whether Time per book lists every book instead of the top eight.
+final showAllBooksProvider = NotifierProvider<ShowAllBooksNotifier, bool>(
+  ShowAllBooksNotifier.new,
+);
+
+class ShowAllBooksNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool v) => state = v;
+}
+
+/// Active time per book for [range], every book, longest first.
+final timePerBookProvider = Provider.family<List<BookTime>, BookRange>((
+  ref,
+  range,
+) {
+  final sessions = ref.watch(sessionsProvider).value ?? const [];
+  final today = DayKey.of(ref.watch(clockProvider)());
+  return timePerBook(
+    sessions,
+    from: switch (range) {
+      BookRange.month => DayKey(today.year, today.month, 1),
+      BookRange.year => DayKey(today.year, 1, 1),
+      BookRange.all => null,
+    },
+  );
+});
+
+/// The live sessions that started on [day] (local), newest first.
+final daySessionsProvider = Provider.family<List<ReadingSession>, DayKey>((
+  ref,
+  day,
+) {
+  final all = ref.watch(sessionsProvider).value ?? const [];
+  return [
+    for (final s in all)
+      if (DayKey.of(s.startedAt.toLocal()) == day) s,
+  ];
+});

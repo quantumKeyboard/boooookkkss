@@ -25,6 +25,7 @@ StatsDetail agg(List<ReadingSession> ss, DateTime now) =>
 
 void main() {
   finishedTests();
+  timePerBookTests();
   // Wednesday 2026-12-16.
   final now = DateTime(2026, 12, 16, 20);
 
@@ -412,6 +413,52 @@ void finishedTests() {
       expect(m[1].count, 1); // Jan 2026
       expect(m.last.count, 2);
       expect(m.fold<int>(0, (t, c) => t + c.count), 4);
+    });
+  });
+}
+
+void timePerBookTests() {
+  group('timePerBook', () {
+    ReadingSession x(
+      DateTime d,
+      String book,
+      int minutes, {
+      bool deleted = false,
+    }) => s(d, book: book, minutes: minutes, deleted: deleted);
+    final list = [
+      x(DateTime(2026, 12, 15, 9), 'a', 30),
+      x(DateTime(2026, 12, 1, 9), 'b', 45),
+      x(DateTime(2026, 6, 1, 9), 'b', 90),
+      x(DateTime(2026, 6, 2, 9), 'c', 135),
+      x(DateTime(2026, 12, 2, 9), 'd', 10, deleted: true),
+    ];
+
+    test('all time: longest first, tombstones ignored', () {
+      final t = timePerBook(list);
+      expect(t.map((b) => b.bookId), ['b', 'c', 'a']); // b and c tie: by id
+      expect(t.map((b) => b.activeSeconds), [135 * 60, 135 * 60, 30 * 60]);
+    });
+
+    test('a range includes both end days and drops the rest', () {
+      final t = timePerBook(
+        list,
+        from: DayKey(2026, 12, 1),
+        to: DayKey(2026, 12, 31),
+      );
+      expect(t.map((b) => (b.bookId, b.activeSeconds)), [
+        ('b', 2700),
+        ('a', 1800),
+      ]);
+      final only = timePerBook(list, from: DayKey(2026, 12, 15));
+      expect(only.single.bookId, 'a');
+    });
+
+    test('every book comes back, not just eight', () {
+      final many = [
+        for (var i = 0; i < 12; i++)
+          x(DateTime(2026, 12, 1 + i, 9), 'k$i', 5 + i),
+      ];
+      expect(timePerBook(many).length, 12);
     });
   });
 }
