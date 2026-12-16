@@ -3,7 +3,7 @@ id: 750
 title: "Heatmap drill-down and time-per-book range"
 phase: 7
 type: feature
-status: todo
+status: done
 labels: [polish, stats]
 milestone: M7d
 blocked_by: [749]
@@ -23,7 +23,7 @@ modules: [stats, design_system]
 - docs/modules/design_system.md
 
 ## Tasks
-- [ ] Component and sheet tests.
+- [x] Component and sheet tests.
 
 ## Acceptance
 - Tapping a day lists its sessions.
