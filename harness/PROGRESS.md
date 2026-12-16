@@ -2259,3 +2259,8 @@ Milestone D (more stats) and the whole polish pass (716-752) gate.
 - Stats: `aggregateSessions` of 20,000 sessions takes 2-4 ms in the VM and 1.4 ms for 1,500 on both Windows and the emulator.
 - Not flipped (the owner chose to test everything directly at the end): F-RDR-07/08/09, F-LIB-07, F-ANN-05, F-STA-04/05. They flip only after the owner's checks A-D in `harness/reviews/OWNER_TODO.md` pass. `CURRENT_PHASE` stays 8.
 - Deferred: T738 (paged-mode auto-advance). Open decisions: books removed with their folder stay removed until their file is opened again (no "Add again" action); "match my pace" auto-scroll speed is not built; hover is not input for the auto-scroll idle stop.
+
+## 2026-12-16 10:01 · Polish pass (716-752) wrapped up, ready to push
+- Owner decisions after the M7d report: a removed book stays removed everywhere (no "Add again" action; only opening its file again brings it back, T727 rule); "match my pace" auto-scroll is dropped; T738 (paged-mode auto-scroll) stays deferred.
+- State: tickets 716-752 are done except T738 (deferred); `verify.sh --full` passes at the last code commit; builds pass; the emulator runs pass. F-RDR-07/08/09, F-LIB-07, F-ANN-05, F-STA-04/05 stay `passes: false` until the owner's checks A-D in `harness/reviews/OWNER_TODO.md` pass. `CURRENT_PHASE` is 8 (Sync): its chat should first check that 716-752 are done or deferred.
+- Push: 157+ commits ahead of `origin/main`, nothing pushed by the agent (rule); no secrets or large binaries in the outgoing diff (checked); one new dependency, `wakelock_plus` (BSD-3, vetted in T736).
