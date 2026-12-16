@@ -85,3 +85,25 @@ final statsSummaryProvider = Provider<StatsSummary>((ref) {
     now: ref.watch(clockProvider)(),
   );
 });
+
+/// The extra numbers of the Stats page (charts, records), one pass over the same sessions as [statsSummaryProvider].
+final statsDetailProvider = Provider<StatsDetail>((ref) {
+  final sessions = ref.watch(sessionsProvider).value ?? const [];
+  return aggregateSessions(sessions: sessions, now: ref.watch(clockProvider)());
+});
+
+/// The span of the reading-time chart.
+enum ReadingRange { week, month, year }
+
+/// The chosen [ReadingRange] (kept while the app runs).
+final readingRangeProvider =
+    NotifierProvider<ReadingRangeNotifier, ReadingRange>(
+      ReadingRangeNotifier.new,
+    );
+
+class ReadingRangeNotifier extends Notifier<ReadingRange> {
+  @override
+  ReadingRange build() => ReadingRange.week;
+
+  void choose(ReadingRange r) => state = r;
+}

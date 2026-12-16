@@ -1,3 +1,5 @@
+import 'package:domain/domain.dart' show DayKey;
+
 /// "3 h 20 min", "45 min", "2 h": [d] rounded to whole minutes, for a caption.
 String formatDuration(Duration d) {
   final minutes = (d.inSeconds / 60).round();
@@ -41,4 +43,16 @@ const monthsShort = [
 /// "Mar 4 · 52 min" for a heatmap cell; "Mar 4 · no reading" for an empty day.
 String heatmapTooltip(DateTime day, int activeSeconds) =>
     '${monthsShort[day.month - 1]} ${day.day} · '
+    '${activeSeconds <= 0 ? 'no reading' : formatDuration(Duration(seconds: activeSeconds))}';
+
+const weekdaysShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/// "Tue 9 Dec · 42 min", "Tue 9 Dec · no reading".
+String dayTooltip(DayKey day, int activeSeconds) =>
+    '${weekdaysShort[day.weekday - 1]} ${day.day} ${monthsShort[day.month - 1]} · '
+    '${activeSeconds <= 0 ? 'no reading' : formatDuration(Duration(seconds: activeSeconds))}';
+
+/// "Mar 2026 · 12 h 3 min".
+String monthTooltip(int year, int month, int activeSeconds) =>
+    '${monthsShort[month - 1]} $year · '
     '${activeSeconds <= 0 ? 'no reading' : formatDuration(Duration(seconds: activeSeconds))}';

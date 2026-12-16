@@ -1,7 +1,9 @@
+import 'package:boooookkkss/features/stats/reading_time_panel.dart';
 import 'package:boooookkkss/features/stats/session_recorder.dart';
 import 'package:boooookkkss/features/stats/stats_providers.dart';
 import 'package:boooookkkss/features/stats/stats_screen.dart';
-import 'package:design_system/design_system.dart' show GradientProgressBar;
+import 'package:design_system/design_system.dart'
+    show GradientProgressBar, HeatmapGrid;
 import 'package:design_system/testing.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
@@ -57,6 +59,9 @@ void main() {
       entries: entries,
       extra: [
         clockProvider.overrideWithValue(() => now),
+        statsDetailProvider.overrideWith(
+          (ref) => aggregateSessions(sessions: list, now: now),
+        ),
         statsSummaryProvider.overrideWith(
           (ref) => computeStats(
             sessions: list,
@@ -195,8 +200,11 @@ void main() {
       entries: library,
       size: const Size(412, 1400),
     );
-    final grid = find.byWidgetPredicate(
-      (w) => w is CustomPaint && w.painter != null,
+    final grid = find.descendant(
+      of: find.byType(HeatmapGrid),
+      matching: find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter != null,
+      ),
     );
     // The latest week is at the right edge: today (Tue) is column 52, row 1.
     final box = tester.getTopLeft(grid.first);
@@ -207,6 +215,64 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('heatmap.tooltip'))).data,
       'Dec 15 · 40 min',
     );
+  });
+
+  group('reading time panel (T743)', () {
+    Future<void> tall(WidgetTester tester) => pump(
+      tester,
+      list: spread,
+      entries: library,
+      size: const Size(412, 1800),
+    );
+
+    String tip(WidgetTester tester) =>
+        tester.widget<Text>(find.byKey(const Key('bars.tooltip'))).data!;
+
+    testWidgets('week by default: seven bars, total in the caption', (
+      tester,
+    ) async {
+      await tall(tester);
+      expect(find.text('READING TIME'), findsOneWidget);
+      // Dec 9..15 hold 15th (40 min), 14th (20), 13th... only 15 and 14 plus Dec 10 (10) = 70 min.
+      expect(find.text('Last 7 days · 1 h 10 m'), findsOneWidget);
+      final chart = find.byKey(ReadingTimePanel.chartKey);
+      final box = tester.getRect(
+        find.descendant(of: chart, matching: find.byType(CustomPaint)).last,
+      );
+      // The last of seven slots is today.
+      await tester.tapAt(Offset(box.right - 10, box.top + 40));
+      await tester.pump();
+      expect(tip(tester), 'Tue 15 Dec · 40 min');
+    });
+
+    testWidgets('the toggle switches to 30 days and to 12 months', (
+      tester,
+    ) async {
+      await tall(tester);
+      await tester.tap(find.byKey(const Key('stats.range.Month')));
+      await tester.pump();
+      expect(find.text('Last 30 days · 1 h 10 m'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('stats.range.Year')));
+      await tester.pump();
+      // Nov 2026 (60 min Emma) and Dec (70 min) and Jun (25 min).
+      expect(find.text('Last 12 months · 2 h 35 m'), findsOneWidget);
+      final chart = find.byKey(ReadingTimePanel.chartKey);
+      final box = tester.getRect(
+        find.descendant(of: chart, matching: find.byType(CustomPaint)).last,
+      );
+      await tester.tapAt(Offset(box.right - 5, box.top + 40));
+      await tester.pump();
+      expect(tip(tester), 'Dec 2026 · 1 h 10 min');
+      await tester.tap(find.byKey(const Key('stats.range.Week')));
+      await tester.pump();
+      expect(find.text('Last 7 days · 1 h 10 m'), findsOneWidget);
+    });
+
+    testWidgets('nothing read: the chart says so', (tester) async {
+      await pump(tester, size: const Size(412, 1800));
+      expect(find.text('Last 7 days'), findsOneWidget);
+      expect(find.text('Nothing read in this period'), findsOneWidget);
+    });
   });
 
   testWidgets('golden: phone', (tester) async {

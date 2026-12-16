@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../shell/form_factor.dart';
 import '../library/library_providers.dart' show libraryEntriesProvider;
 import '../../shell/screen_top_bar.dart';
+import 'reading_time_panel.dart';
 import 'stats_format.dart';
+import 'stats_panel.dart';
 import 'stats_providers.dart';
 
 /// The Stats page (VISUAL_SPEC §5.8): soft-neubrutalist tiles over the sessions of every device.
@@ -83,7 +85,9 @@ class StatsScreen extends ConsumerWidget {
                     children: [
                       _TileGrid(columns: phone ? 2 : 4, tiles: tiles),
                       const SizedBox(height: BkSpacing.s16),
-                      _Panel(
+                      const ReadingTimePanel(),
+                      const SizedBox(height: BkSpacing.s16),
+                      StatsPanel(
                         key: heatmapKey,
                         title: 'Last 12 months',
                         caption:
@@ -110,7 +114,7 @@ class StatsScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: BkSpacing.s16),
-                      _Panel(
+                      StatsPanel(
                         key: timePerBookKey,
                         title: 'Time per book',
                         caption: 'All time',
@@ -175,50 +179,6 @@ class _TileGrid extends StatelessWidget {
           rows[i],
         ],
       ],
-    );
-  }
-}
-
-/// A wide neubrutalist tile (same look as [StatTile]) with a caps title, a caption and a [child].
-class _Panel extends StatelessWidget {
-  const _Panel({
-    super.key,
-    required this.title,
-    required this.caption,
-    required this.child,
-  });
-
-  final String title, caption;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: BkColors.surface,
-        borderRadius: BorderRadius.circular(BkRadii.tile),
-        border: Border.all(color: BkColors.line, width: 2),
-        boxShadow: const [BkShadows.neubrutalist],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(BkSpacing.s16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(child: SectionCaps(title)),
-                Text(
-                  caption,
-                  style: BkText.bodySmall.copyWith(color: BkColors.textLo),
-                ),
-              ],
-            ),
-            const SizedBox(height: BkSpacing.s16),
-            child,
-          ],
-        ),
-      ),
     );
   }
 }
