@@ -3,7 +3,7 @@ id: 746
 title: "design_system: LineChart and pace trend"
 phase: 7
 type: feature
-status: todo
+status: done
 labels: [polish, design_system]
 milestone: M7d
 blocked_by: [745]
@@ -23,7 +23,7 @@ Line/sparkline component and the pages-per-hour trend panel.
 - docs/modules/stats.md
 
 ## Tasks
-- [ ] Painter goldens; gap and one-point cases.
+- [x] Painter goldens; gap and one-point cases.
 
 ## Acceptance
 - Handles gaps and one point.

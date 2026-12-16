@@ -2231,3 +2231,6 @@ Stats screen: a "Records" section of eight tiles from the new detail provider: t
 
 ## 2026-12-16 08:44 · T745 Time of day and weekday panel
 Stats screen: a "When you read" panel with a toggle: Hour of day (24 bars, caption "Mostly in the morning/afternoon/evening/night" from the busiest hour, tooltip "09:00 · 1 h 25 min") and Weekday (average active time per such day since the first reading day, "Most on Mondays", tooltip "Mondays · 4 min on average"). The hour split and DST/midnight rules are the T741 domain tests; screen tests check the caption, tooltips, the toggle and the empty state. The panel is shown in the stats goldens once T751 makes them tall enough.
+
+## 2026-12-16 08:47 · T746 LineChart and pace trend
+New design_system `LineChart` (teal gradient stroke with a dot per value, baseline and top gridline, axis labels, hover/tap tooltip, a missing value leaves a gap, a lone value is a dot, empty text); tests (tap, hover, empty, single point, all gaps, zeros, text scale 1.3) and goldens `line_chart` and `line_chart_26w` viewed; gallery entry. Stats screen: a "Reading speed" panel with pages per hour for the last 12 weeks ("Week of 14 Dec · 32 pages/h", "no data" gaps). Screen tests for the tooltips and the empty state. The line uses `tealLight` to `teal` only, because the dark end of the brand gradient disappears on the page colour.
