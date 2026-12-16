@@ -1,6 +1,6 @@
 # ADR 0013 — Sync through a drive-synced folder (supersedes ADR 0005)
 
-**Status:** accepted · 2026-12-16 · owner decision after M7d
+**Status:** superseded by [ADR 0014](0014-no-sync.md) · 2026-12-16 (accepted earlier the same day)
 
 ## Context
 ADR 0005 chose a private Cloudflare R2 bucket (S3 API, credentials in secure storage) mainly because an app that talks to

@@ -2269,3 +2269,9 @@ Milestone D (more stats) and the whole polish pass (716-752) gate.
 - Owner decision (2026-12-16): drop the Cloudflare R2 plan. Sync is a Google Drive folder kept identical by the drive client: `books/<shelf>/` shared (the app only reads it), plus `laptop/` and `phone/` device folders that only their own device writes (op logs for merging, Markdown notes, vocab, recaps). The merge model (HLC, per-device logs, tombstones) is unchanged; only the transport changed.
 - Edited with the owner's approval: ADR 0013 (new), ADR 0005 (superseded), DESIGN §1, §4.2, §4.8, §7, §9, §12-§14, CONTEXT glossary, `docs/modules/sync.md`, library.md, stats.md, ADR 0012, CLAUDE.md (secrets line), `prompts.md` Phase 8 and 9, `packages/sync` description. In `features.json` the F-SYN-01..04 and F-REC-04 titles/acceptance were reworded (ids and `passes` unchanged).
 - Phase 8 gets smaller (no S3 client, bucket, upload, lazy download or cloud delete) but starts with an Android spike on the Drive document provider; the tickets are written at its kickoff (801..899).
+
+## 2026-12-16 10:19 · Plan change: sync dropped entirely (ADR 0014)
+- Owner decision (2026-12-16): the laptop and the phone stay independent. No R2, no drive-synced folder, no Phase 8. ADR 0014 supersedes ADR 0005 and 0013.
+- Done: DESIGN §1, 4.7, 4.8, 7, 9-14 rewritten; CONTEXT glossary; module specs (sync marked DROPPED; annotations, data, domain, stats notes); prompts.md Phase 8 marked dropped and Phase 9 made phone-only; `packages/sync` removed from the workspace; F-SYN-01..05 and F-REC-04 removed from `features.json` (owner-approved; `passes` of the rest untouched); `CURRENT_PHASE` set to 9; the Phase 8 owner items removed from OWNER_TODO.
+- Left in the code on purpose (unused, harmless, avoids a schema migration): `hlc`/`deviceId` columns, `sync_state` (still holds the device id), the no-op `OpSink`, domain `mergeSessions`.
+- Next: Phase 9 (Recap, phone only) once the owner's checks A-D are done.

@@ -17,7 +17,7 @@ abstract classes / headers) *before* it is implemented. An agent working on modu
 | [annotations](annotations.md) | FINAL | 5 |
 | [dictionary](dictionary.md) | FINAL | 6 |
 | [stats](stats.md) | FINAL | 7 |
-| [sync](sync.md) | DRAFT | 8 |
+| [sync](sync.md) | DROPPED | 8 |
 | [recap](recap.md) | DRAFT | 9 |
 
 DRAFT specs are finalised at the start of their phase (the phase prompt in `/prompts.md`): interfaces may be refined, then frozen.

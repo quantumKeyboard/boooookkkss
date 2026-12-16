@@ -80,4 +80,4 @@ docs/modules/annotations.md ("domain additions").
 `StatsSummary`, `computeStats`: the contract is in docs/modules/stats.md ("domain additions").
 
 ## Later additions (by phase)
-- Phase 8: `Hlc`, `Op`, `merge()` rules (property-tested: commutative, idempotent).
+- Phase 8 (`Hlc`, `Op`, `merge()`) was dropped with sync (ADR 0014).

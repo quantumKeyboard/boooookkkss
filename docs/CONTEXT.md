@@ -36,13 +36,9 @@ Use these words exactly. If a new concept appears, add it here in the same commi
 | **Vocab word** | A word saved to the Vault with its sentence and book. Underlined (dotted) in all books. |
 | **Recap** | The LLM-generated *Where you left off* + *Story so far* for a book. |
 | **Chunk summary** | Cached LLM summary of ~1,500 words of text. Never recomputed. |
-| **HLC** | Hybrid logical clock timestamp used for sync ordering. |
-| **Synced folder** | The folder a drive client (Google Drive) keeps identical on every device: `books/` plus one device folder per device (DESIGN §9). |
-| **Device folder** | `laptop/`, `phone/`: written only by that device; holds its op log and Markdown exports. |
-| **Op log** | Append-only per-device files of changes in the device folder (`<device>/ops/`). |
-| **Snapshot** | A device's own old ops compacted into one file. |
-| **Cloud-only** | A book listed in the synced `books/` folder (or known from another device) whose file is not on this device yet. |
-| **Remove from library** | Hide a book on every device (a synced tombstone). Never deletes a file. |
+| **hlc column** | A timestamp column left over from the dropped sync design (ADR 0014); it holds the update time in milliseconds. |
+| **Cloud-only** | A book the library knows whose file is missing on this device (shown dimmed). |
+| **Remove from library** | Hide a book on this device (a local tombstone). Never deletes a file. |
 | **Milestone** | End of a phase; the owner reviews. The loop stops here. |
 | **Ticket** | One unit of work, one agent session. Lives in `harness/tickets/`. |
 | **Feature** | One user-visible capability in `harness/features.json` with a `passes` flag. |

@@ -23,8 +23,7 @@ them. One Markdown file per book, written on demand and, when auto-sync is on, w
   range's `quote` with the chapter text at its offsets. Equal (whitespace-insensitive) → kept. Different → `reanchor()`
   searches the chapter (then the neighbouring chapters) for the quote, scoring candidates by prefix/suffix agreement and
   distance from the old offset; a found range is written back (same id), a lost one is kept unchanged and marked
-  `orphaned` in the lists (never deleted). This covers a changed book file, a different MuPDF build or fonts (Phase 8
-  note 3) and a chapter-text definition change.
+  `orphaned` in the lists (never deleted). This covers a changed book file, a different MuPDF build or fonts and a chapter-text definition change.
 
 ## domain additions (Phase 5)
 ```dart
@@ -51,7 +50,7 @@ bool quoteMatches(TextRange range, String textAtRange);   // whitespace-insensit
 ## data additions (Phase 5): no schema change
 The `annotations` table of schema v1 already has every column (`kind`, `chapter`, `startOffset`, `endChapter`, `endOffset`,
 `quote`, `prefix`, `suffix`, `note`, `color`, `createdAt`, and the synced `id/hlc/deleted/deviceId`). `updatedAt` is the
-`hlc` column's physical time until Phase 8 (stored as the millisecond string); Phase 8 replaces it with a real HLC.
+`hlc` column's physical time (stored as the millisecond string; there is no HLC now that sync is dropped, ADR 0014).
 ```dart
 // AppDatabase gains:  AnnotationsRepo get annotations;
 abstract interface class AnnotationsRepo {
@@ -70,7 +69,7 @@ abstract interface class AnnotationsRepo {
   Stream<String> get changes;
 }
 ```
-Every write goes through `OpSink` (Phase 8). Phase 6 moves exports under `Books/` of one notes folder and renames the settings
+Every write goes through `OpSink` (a no-op now that sync is dropped, ADR 0014). Phase 6 moves exports under `Books/` of one notes folder and renames the settings
 keys to `notes.folder` / `notes.autoSync` (old keys read once as a fallback; docs/modules/dictionary.md, "The notes folder").
 Phase 5 settings keys: `annotations.exportFolder` (path or SAF tree URI),
 `annotations.autoSync` (`'true'`/`'false'`).

@@ -39,15 +39,11 @@ Stats screen), `app/lib/features/detail/` (time remaining, sessions sheet) · **
 - **Time per book**: all-time active time, the 8 books with most time, longest first.
 - **Time this week**: active time since Monday 00:00 local.
 
-## Sync-readiness (Phase 8)
-(The transport is the drive-synced folder, ADR 0013; the merge rules below are unchanged.)
-- Only `sessions` is synced; everything shown is **derived** from the union of all devices' sessions. Each session id is written
-  by one device (UUIDv7, its `deviceId`) and its fields only grow while it is open, so the merge rule is:
-  **union by id; for the same id keep the row with the larger `(activeSeconds, endedAt)`; a tombstone (`deleted = 1`) wins.**
-  `mergeSessions` implements and property-tests it (commutative, associative, idempotent).
-- `SessionsRepo.save` checkpoints locally every 30 s while open (no op) and appends an op on background, end and every 5 min of a
-  long session. Repeated ops of one id are harmless (the rule above). A hard crash can lose at most the last 5 min from other devices.
-- Not synced: chapter lengths (derived from the book, device-local), speed, caches.
+## Per-device data (sync dropped, ADR 0014)
+- Everything shown is **derived** from this device's `sessions` rows only; the phone and the laptop each show their own stats.
+- `mergeSessions` (union by id, larger `(activeSeconds, endedAt)` wins, tombstone wins) stays in `domain`, property-tested, unused.
+- `SessionsRepo.save` checkpoints locally every 30 s while open and at background and end.
+- Not stored: chapter lengths (derived from the book), speed, caches.
 
 ## domain additions (Phase 7, pure Dart)
 ```dart

@@ -15,5 +15,5 @@ white), so JPEG loses nothing a thumbnail needs, and it is smaller than PNG for 
 Flutter decodes it natively on both platforms.
 
 ## Consequences
-- Covers are never synced (ADR 0013): every device rebuilds its own `<partialHash>.jpg` cache from the book file.
+- Covers are never shared between devices (no sync, ADR 0014): every device rebuilds its own `<partialHash>.jpg` cache from the book file.
 - Switching to WebP later means rewriting the files; the extension in `coverPath` makes that detectable.

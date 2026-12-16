@@ -165,39 +165,12 @@ Phase-specific:
 1. Sessions start when the reader is in the foreground, pause after 2 min without input, end on leaving
    (docs/modules/stats.md). Test with a fake clock, not real waiting.
 2. Time remaining comes from chapter-text length and the reader's measured pace; keep it layout-independent.
-3. Stats data must merge cleanly in Phase 8 sync: design rows as per-device, append-only where possible.
 ```
 
-## Phase 8 · Sync · `/model opus`
+## Phase 8 · Sync · dropped
 
-```text
-We are starting Phase 8 (Sync, milestone M8: laptop ↔ phone round trip) of boooookkkss. Work with me interactively
-in this chat.
-
-First read prompts.md: "How every phase chat runs", "Per-ticket routine" and "Closing a phase". Follow them.
-
-Phase 8 scope (DESIGN §4.8, §9, §14, ADR 0013): a drive-synced folder instead of R2. Synced folder setting and test,
-per-device op logs with conflict-free merge, books in the shared `books/` folder, remove-from-library that syncs,
-progress handoff. Features: F-SYN-01..F-SYN-05 (reworded by ADR 0013).
-Budget: sync no-op ≤ 1 directory listing per other device and no file reads (DESIGN §12).
-Specs to finalise at kickoff (DRAFT): docs/modules/sync.md (+ data/domain additions).
-No tickets exist yet: write 801..898 and the milestone 899.
-
-Phase-specific:
-1. No credentials exist: the folder is a plain directory. Tests use temp directories and a drive simulator (late,
-   partial and out-of-order files, conflict-copy names), never my Drive.
-2. Merge rules (HLC, per-device op logs) are the risky part: property-test them (random op orders converge). Ops name
-   books by partial hash.
-3. Synced anchors assume the same MuPDF build and fonts on every device (reference lines over ~16k characters wrap
-   at a font-dependent point); the quote/prefix/suffix fallback (ADR 0004) must handle a mismatch.
-4. The first ticket is an Android spike on my S25+ (ask me before it): read and write small files and list ~1,000 books
-   through the Google Drive document provider, copy a large book, behaviour offline. If it is too slow or online-only,
-   propose the fallback (a folder-sync app mirroring Drive to a local folder) before building further.
-5. Ask me at kickoff: my Drive folder names (`books/library`, `books/poetry`, `laptop/`, `phone/`) and whether the
-   Windows app watches `D:\Books` or the Drive copy of `books/` (a book found in both is one book by partial hash). My
-   agent in `D:\Books` may organise `books/` and read device folders; it never touches `ops/` (DESIGN §9.6).
-6. The M8 round trip needs the laptop and the S25+ through Drive: prepare exact steps for me in the closing checklist.
-```
+Dropped by the owner (ADR 0014): the laptop and the phone stay independent. Go straight to Phase 9. There are no
+tickets 801..899.
 
 ## Phase 9 · Recap · `/model opus`
 
@@ -208,7 +181,7 @@ in this chat.
 First read prompts.md: "How every phase chat runs", "Per-ticket routine" and "Closing a phase". Follow them.
 
 Phase 9 scope (DESIGN §4.7, §10, §14, ADR 0006): on-device LLM recap engine on the S25+, incremental chunked recap, the
-recap UX, recap display on Windows (through the synced folder). Features: F-REC-01..F-REC-04.
+recap UX, (no Windows display: the recap stays on the phone). Features: F-REC-01..F-REC-03.
 Specs to finalise at kickoff (DRAFT): docs/modules/recap.md (+ data/domain additions).
 No tickets exist yet: write 901..998 and the milestone 999.
 

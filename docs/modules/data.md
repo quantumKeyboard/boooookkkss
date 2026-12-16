@@ -50,7 +50,7 @@ abstract interface class LayoutCacheRepo {          // device-local, never synce
   Future<void> prune({required String bookId, int keep = 3});
 }
 
-/// Phase 8 wires the op log; until then writes call a no-op sink.
+/// Sync was dropped (ADR 0014): this stays a no-op sink.
 abstract interface class OpSink { Future<void> append(String table, String rowId, Map<String, Object?> row); }
 final class NoOpSink implements OpSink { const NoOpSink(); ... }
 ```
@@ -119,8 +119,7 @@ Device-local table `book_chapter_lengths`; `AppDatabase.sessions` (`SessionsRepo
 (`ChapterLengthsRepo`). The contract is in docs/modules/stats.md ("data additions").
 
 ## Rules
-- Schema = DESIGN §11, every table, version 1. Synced tables carry `id`, `hlc`, `deleted`, `deviceId`. Until Phase 8
-  `hlc` is `''` and `deviceId` is the device id stored in `sync_state` (a UUIDv4 made on first open).
+- Schema = DESIGN §11, every table, version 1. Most tables carry `id`, `hlc`, `deleted`, `deviceId`. `hlc` is `''` (unused, ADR 0014) and `deviceId` is the device id stored in `sync_state` (a UUIDv4 made on first open).
 - Settings keys used in Phase 3: `reader.defaults` (ReaderPrefs JSON, the last used prefs) and
   `reader.book.<bookId>` (ReaderPrefs JSON of that book).
 - `layout_cache` blob = `ChapterPages.encode()`; the PK is (bookId, signature, chapter).

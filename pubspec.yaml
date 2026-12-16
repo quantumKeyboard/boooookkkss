@@ -14,6 +14,5 @@ workspace:
   - packages/data
   - packages/indexer
   - packages/dictionary
-  - packages/sync
   - packages/recap
   - packages/reader_ffi

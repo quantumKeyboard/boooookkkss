@@ -392,56 +392,6 @@
       "passes": true
     },
     {
-      "id": "F-SYN-01",
-      "phase": 8,
-      "title": "Synced folder setting and connection test",
-      "acceptance": [
-        "settings lets the owner choose the synced folder (a path on Windows, a SAF folder on Android) and tests it: writes, reads back and deletes a probe file in this device's folder and lists the other device folders",
-        "no credentials are stored anywhere"
-      ],
-      "passes": false
-    },
-    {
-      "id": "F-SYN-02",
-      "phase": 8,
-      "title": "Metadata sync with conflict-free merge",
-      "acceptance": [
-        "property tests: merge is commutative and idempotent",
-        "annotation made on laptop appears on phone and vice versa once the drive client has delivered the files"
-      ],
-      "passes": false
-    },
-    {
-      "id": "F-SYN-03",
-      "phase": 8,
-      "title": "Books in the synced folder",
-      "acceptance": [
-        "a book added to books/<shelf> on one device appears on the other under the same shelf, once (same partial hash = one book)",
-        "Android copies it when opened (cloud-only until then); pin shelf keeps it offline",
-        "the app never writes, moves or deletes anything inside books/"
-      ],
-      "passes": false
-    },
-    {
-      "id": "F-SYN-04",
-      "phase": 8,
-      "title": "Remove from library syncs",
-      "acceptance": [
-        "removing a book on one device hides it on every device; no file is deleted anywhere",
-        "opening the file again brings the book back on every device"
-      ],
-      "passes": false
-    },
-    {
-      "id": "F-SYN-05",
-      "phase": 8,
-      "title": "Progress handoff",
-      "acceptance": [
-        "opening a book on one device offers 'Jump to p. N?' when the other device is ahead"
-      ],
-      "passes": false
-    },
-    {
       "id": "F-REC-01",
       "phase": 9,
       "title": "Recap engine available on S25+",
@@ -468,15 +418,6 @@
         "Generate recap button, progress 'chunk x/y', cancel, foreground service notification",
         "story vs key-ideas style switch",
         "hidden for books without a text layer"
-      ],
-      "passes": false
-    },
-    {
-      "id": "F-REC-04",
-      "phase": 9,
-      "title": "Recap shows on Windows",
-      "acceptance": [
-        "recap generated on phone appears read-only on the laptop once the drive client has delivered it"
       ],
       "passes": false
     },
