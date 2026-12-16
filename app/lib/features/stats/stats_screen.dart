@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../shell/form_factor.dart';
 import '../library/library_providers.dart' show libraryEntriesProvider;
 import '../../shell/screen_top_bar.dart';
+import 'pace_panel.dart';
 import 'reading_time_panel.dart';
 import 'stats_format.dart';
 import 'stats_panel.dart';
@@ -185,6 +186,8 @@ class StatsScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: BkSpacing.s16),
                       const TimeOfDayPanel(),
+                      const SizedBox(height: BkSpacing.s16),
+                      const PacePanel(),
                       const SizedBox(height: BkSpacing.s16),
                       StatsPanel(
                         key: timePerBookKey,

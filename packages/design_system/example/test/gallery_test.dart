@@ -28,6 +28,7 @@ void main() {
       FloatingTabBar,
       SideNav,
       BarChart,
+      LineChart,
       SegmentedChips<String>,
     ]) {
       expect(find.byType(type), findsWidgets, reason: '$type');

@@ -1,7 +1,8 @@
+import 'package:boooookkkss/features/stats/pace_panel.dart';
 import 'package:boooookkkss/features/stats/reading_time_panel.dart';
 import 'package:boooookkkss/features/stats/session_recorder.dart';
 import 'package:boooookkkss/features/stats/stats_format.dart'
-    show formatCount, partOfDay;
+    show formatCount, formatPace, partOfDay;
 import 'package:boooookkkss/features/stats/stats_providers.dart';
 import 'package:boooookkkss/features/stats/stats_screen.dart';
 import 'package:boooookkkss/features/stats/time_of_day_panel.dart';
@@ -267,6 +268,48 @@ void main() {
       expect(formatCount(1240), '1,240');
       expect(formatCount(12400), '12.4k');
       expect(formatCount(1250000), '1.3M');
+    });
+  });
+
+  group('pace panel (T746)', () {
+    testWidgets('a line over weeks, gaps where nothing was read', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        list: spread,
+        entries: library,
+        size: const Size(412, 2800),
+      );
+      expect(find.text('READING SPEED'), findsOneWidget);
+      expect(find.text('Pages per hour, last 12 weeks'), findsOneWidget);
+      // The week of Dec 14: 48,000 chars = 32 pages in 60 min.
+      final chart = find.byKey(PacePanel.chartKey);
+      final box = tester.getRect(
+        find.descendant(of: chart, matching: find.byType(CustomPaint)).last,
+      );
+      await tester.tapAt(Offset(box.right - 10, box.top + 40));
+      await tester.pump();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('line.tooltip'))).data,
+        'Week of 14 Dec · 32 pages/h',
+      );
+      await tester.tapAt(Offset(box.right - 10 - box.width / 12, box.top + 40));
+      await tester.pump();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('line.tooltip'))).data,
+        'Week of 7 Dec · no data',
+      );
+    });
+
+    testWidgets('no progress yet: says so', (tester) async {
+      await pump(tester, size: const Size(412, 2800));
+      expect(find.text('Not enough reading yet'), findsOneWidget);
+    });
+
+    test('pace text', () {
+      expect(formatPace(7.26), '7.3');
+      expect(formatPace(32), '32');
     });
   });
 

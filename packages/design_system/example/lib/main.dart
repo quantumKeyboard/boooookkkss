@@ -214,6 +214,24 @@ class _GalleryPageState extends State<GalleryPage> {
               ),
             ),
           ]),
+          _section('Line chart', [
+            _w(
+              320,
+              LineChart(
+                topLabel: '30',
+                caption: 'Pages per hour',
+                labelEvery: 2,
+                points: [
+                  for (var i = 0; i < 10; i++)
+                    LineChartPoint(
+                      label: 'W${i + 1}',
+                      value: i == 2 || i == 3 ? null : 12.0 + i * 2,
+                      tooltip: 'Week ${i + 1}',
+                    ),
+                ],
+              ),
+            ),
+          ]),
           _section('Continue pill', [
             _w(
               420,

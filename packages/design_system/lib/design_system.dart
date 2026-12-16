@@ -14,6 +14,7 @@ export 'src/components/cover_card.dart';
 export 'src/components/floating_tab_bar.dart';
 export 'src/components/gradient_progress_bar.dart';
 export 'src/components/heatmap_grid.dart';
+export 'src/components/line_chart.dart';
 export 'src/components/ornament_divider.dart';
 export 'src/components/ornament_icons.dart';
 export 'src/components/pressable.dart'

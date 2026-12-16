@@ -88,3 +88,6 @@ const weekdaysLong = [
   'Saturday',
   'Sunday',
 ];
+
+/// Pages per hour: one decimal under 10, else whole.
+String formatPace(double v) => v.toStringAsFixed(v < 10 ? 1 : 0);
