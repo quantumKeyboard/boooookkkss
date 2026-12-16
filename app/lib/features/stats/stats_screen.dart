@@ -76,9 +76,10 @@ class StatsScreen extends ConsumerWidget {
         : <Widget>[
             StatTile(
               key: totalKey,
-              value: formatTotal(Duration(seconds: rec.totalSeconds)),
+              value: formatTotalShort(Duration(seconds: rec.totalSeconds)),
               label: 'Total time read',
-              caption: '${rec.activeDays} days',
+              caption:
+                  '${formatTotal(Duration(seconds: rec.totalSeconds))} · ${rec.activeDays} days',
             ),
             StatTile(
               key: wordsKey,
@@ -125,6 +126,29 @@ class StatsScreen extends ConsumerWidget {
               caption: 'All time',
             ),
           ];
+    final heatmap = StatsPanel(
+      key: heatmapKey,
+      title: 'Last 12 months',
+      caption:
+          '${stats.heatmap.where((d) => d.activeSeconds > 0).length} '
+          'days read',
+      child: HeatmapGrid(
+        onCellTap: (date) =>
+            unawaited(showDaySessions(context, DayKey.of(date))),
+        cells: [
+          for (final d in stats.heatmap)
+            HeatmapCell(
+              date: DateTime(d.day.year, d.day.month, d.day.day),
+              level: d.level,
+              tooltip: heatmapTooltip(
+                DateTime(d.day.year, d.day.month, d.day.day),
+                d.activeSeconds,
+              ),
+            ),
+        ],
+        semanticLabel: 'Reading activity over the last 12 months',
+      ),
+    );
     return SafeArea(
       bottom: false,
       child: Column(
@@ -147,54 +171,67 @@ class StatsScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       StatsTileGrid(columns: phone ? 2 : 4, tiles: tiles),
-                      const SizedBox(height: BkSpacing.s16),
-                      const DailyGoalPanel(),
-                      const SizedBox(height: BkSpacing.s16),
-                      const ReadingTimePanel(),
-                      if (records.isNotEmpty) ...[
+                      if (!phone && records.isNotEmpty) ...[
                         const SizedBox(height: BkSpacing.s24),
                         const SectionCaps('Records'),
                         const SizedBox(height: BkSpacing.s12),
-                        StatsTileGrid(columns: phone ? 2 : 4, tiles: records),
+                        StatsTileGrid(columns: 4, tiles: records),
+                      ],
+                      if (phone) ...[
+                        const SizedBox(height: BkSpacing.s16),
+                        const DailyGoalPanel(),
+                        const SizedBox(height: BkSpacing.s16),
+                        const ReadingTimePanel(),
+                        if (records.isNotEmpty) ...[
+                          const SizedBox(height: BkSpacing.s24),
+                          const SectionCaps('Records'),
+                          const SizedBox(height: BkSpacing.s12),
+                          StatsTileGrid(columns: 2, tiles: records),
+                        ],
                       ],
                       const SizedBox(height: BkSpacing.s16),
-                      StatsPanel(
-                        key: heatmapKey,
-                        title: 'Last 12 months',
-                        caption:
-                            '${stats.heatmap.where((d) => d.activeSeconds > 0).length} '
-                            'days read',
-                        child: HeatmapGrid(
-                          onCellTap: (date) => unawaited(
-                            showDaySessions(context, DayKey.of(date)),
-                          ),
-                          cells: [
-                            for (final d in stats.heatmap)
-                              HeatmapCell(
-                                date: DateTime(
-                                  d.day.year,
-                                  d.day.month,
-                                  d.day.day,
-                                ),
-                                level: d.level,
-                                tooltip: heatmapTooltip(
-                                  DateTime(d.day.year, d.day.month, d.day.day),
-                                  d.activeSeconds,
-                                ),
+                      heatmap,
+                      const SizedBox(height: BkSpacing.s16),
+                      if (phone) ...[
+                        const TimeOfDayPanel(),
+                        const SizedBox(height: BkSpacing.s16),
+                        const PacePanel(),
+                        const SizedBox(height: BkSpacing.s16),
+                        const TimePerBookPanel(),
+                        const SizedBox(height: BkSpacing.s16),
+                        const FinishedPanel(),
+                      ] else
+                        // Two columns of panels under the heatmap (VISUAL_SPEC §5.8).
+                        const Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  ReadingTimePanel(),
+                                  SizedBox(height: BkSpacing.s16),
+                                  TimeOfDayPanel(),
+                                  SizedBox(height: BkSpacing.s16),
+                                  TimePerBookPanel(),
+                                ],
                               ),
+                            ),
+                            SizedBox(width: BkSpacing.s16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  DailyGoalPanel(),
+                                  SizedBox(height: BkSpacing.s16),
+                                  PacePanel(),
+                                  SizedBox(height: BkSpacing.s16),
+                                  FinishedPanel(),
+                                ],
+                              ),
+                            ),
                           ],
-                          semanticLabel:
-                              'Reading activity over the last 12 months',
                         ),
-                      ),
-                      const SizedBox(height: BkSpacing.s16),
-                      const TimeOfDayPanel(),
-                      const SizedBox(height: BkSpacing.s16),
-                      const PacePanel(),
-                      const SizedBox(height: BkSpacing.s16),
-                      const TimePerBookPanel(),
-                      const SizedBox(height: BkSpacing.s16),
-                      const FinishedPanel(),
                     ],
                   ),
                 ),

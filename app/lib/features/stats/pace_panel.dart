@@ -57,6 +57,6 @@ class PacePanel extends ConsumerWidget {
   return (
     points: points,
     topLabel: top == 0 ? null : formatPace(top),
-    caption: 'Pages per hour, last ${PacePanel.weeks} weeks',
+    caption: 'Last ${PacePanel.weeks} weeks',
   );
 }

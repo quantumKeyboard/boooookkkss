@@ -300,7 +300,7 @@ void main() {
       // 155 min over 5 days, 48,000 chars = 8,000 words = 32 pages, 5 sessions.
       expect(
         text(tester, StatsScreen.totalKey),
-        '2 h 35 m|Total time read|5 days',
+        '2.6 h|Total time read|2 h 35 m · 5 days',
       );
       expect(text(tester, StatsScreen.wordsKey), '8,000|Words read|About');
       expect(
@@ -531,7 +531,7 @@ void main() {
         size: const Size(412, 2800),
       );
       expect(find.text('READING SPEED'), findsOneWidget);
-      expect(find.text('Pages per hour, last 12 weeks'), findsOneWidget);
+      expect(find.text('Last 12 weeks'), findsOneWidget);
       // The week of Dec 14: 48,000 chars = 32 pages in 60 min.
       final chart = find.byKey(PacePanel.chartKey);
       final box = tester.getRect(
@@ -694,7 +694,7 @@ void main() {
       list: spread,
       entries: library,
       finished: [1],
-      size: const Size(412, 1100),
+      size: const Size(412, 2700),
     );
     await expectLater(
       find.byType(StatsScreen),
@@ -708,7 +708,7 @@ void main() {
       list: spread,
       entries: library,
       finished: [1],
-      size: const Size(1440, 900),
+      size: const Size(1440, 1700),
       platform: TargetPlatform.windows,
     );
     await expectLater(
@@ -718,7 +718,7 @@ void main() {
   });
 
   testWidgets('golden: nothing read yet', (tester) async {
-    await pump(tester, size: const Size(412, 1100));
+    await pump(tester, size: const Size(412, 2000));
     await expectLater(
       find.byType(StatsScreen),
       matchesGoldenFile('goldens/stats_empty.png'),

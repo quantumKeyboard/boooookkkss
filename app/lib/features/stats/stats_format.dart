@@ -94,3 +94,11 @@ String formatPace(double v) => v.toStringAsFixed(v < 10 ? 1 : 0);
 
 /// "Dec 9" for a moment (local time).
 String shortDate(DateTime t) => '${monthsShort[t.month - 1]} ${t.day}';
+
+/// A short total for a big tile: "45 m", "2.6 h", "120 h".
+String formatTotalShort(Duration d) {
+  final minutes = (d.inSeconds / 60).round();
+  if (minutes < 60) return '$minutes m';
+  final h = minutes / 60;
+  return h >= 100 ? '${h.round()} h' : '${h.toStringAsFixed(1)} h';
+}
