@@ -3,7 +3,7 @@ id: 748
 title: "Per-book stats page"
 phase: 7
 type: feature
-status: todo
+status: done
 labels: [polish, stats]
 milestone: M7d
 blocked_by: [747]
@@ -22,7 +22,7 @@ Opened from the detail 'Reading stats ›' and from a Time-per-book bar: totals,
 - docs/modules/stats.md
 
 ## Tasks
-- [ ] Provider and widget tests, golden.
+- [x] Provider and widget tests, golden.
 
 ## Acceptance
 - A book shows its own numbers.
