@@ -28,3 +28,9 @@ Every screen in `app/` uses these; no raw colours or font names in `app/`.
 Golden tests for every component in dark chrome (and Ink + Paper reader themes where relevant).
 Goldens are approved images, checked by the owner at M2 against `docs/design/VISUAL_SPEC.md` (there are no mockups).
 `gallery/` example app shows all components. Material widgets come from `package:material_ui/material_ui.dart`.
+
+## Stats components (addendum, after M7, owner-approved)
+Additive; nothing above changes. `BarChart` (vertical brand-gradient bars on a `line` baseline, optional top gridline label, axis
+labels every Nth bar, hover or tap shows the bar's tooltip under the chart, a caption when none, an empty text), `SegmentedChips<T>`
+(48 dp hit area, 40 dp pill, `line` border, teal-tinted selected fill; keys `'$keyPrefix.$label'`), later `LineChart` (T746).
+Tokens only; golden-tested (`bar_chart`, `bar_chart_24h`, `segmented_chips`); shown in the gallery.

@@ -187,6 +187,33 @@ class _GalleryPageState extends State<GalleryPage> {
               ),
             ),
           ]),
+          _section('Bar chart and segmented chips', [
+            _w(
+              320,
+              SegmentedChips<String>(
+                values: const ['Week', 'Month', 'Year'],
+                selected: 'Week',
+                label: (v) => v,
+                onSelected: (_) {},
+              ),
+            ),
+            _w(
+              320,
+              const BarChart(
+                topLabel: '1 h',
+                caption: 'Total 2 h 52 min',
+                bars: [
+                  BarChartBar(label: 'M', value: 20, tooltip: 'Mon · 20 min'),
+                  BarChartBar(label: 'T', value: 0, tooltip: 'Tue · none'),
+                  BarChartBar(label: 'W', value: 42, tooltip: 'Wed · 42 min'),
+                  BarChartBar(label: 'T', value: 5, tooltip: 'Thu · 5 min'),
+                  BarChartBar(label: 'F', value: 60, tooltip: 'Fri · 1 h'),
+                  BarChartBar(label: 'S', value: 33, tooltip: 'Sat · 33 min'),
+                  BarChartBar(label: 'S', value: 12, tooltip: 'Sun · 12 min'),
+                ],
+              ),
+            ),
+          ]),
           _section('Continue pill', [
             _w(
               420,

@@ -27,6 +27,8 @@ void main() {
       BottomSheetSurface,
       FloatingTabBar,
       SideNav,
+      BarChart,
+      SegmentedChips<String>,
     ]) {
       expect(find.byType(type), findsWidgets, reason: '$type');
     }
