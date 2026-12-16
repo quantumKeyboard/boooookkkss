@@ -3,7 +3,7 @@ id: 751
 title: "Stats layout pass and goldens"
 phase: 7
 type: feature
-status: todo
+status: done
 labels: [polish, stats]
 milestone: M7d
 blocked_by: [750]
@@ -22,7 +22,7 @@ Shared panel widget, two columns on desktop, refreshed phone/desktop/empty golde
 - docs/modules/stats.md
 
 ## Tasks
-- [ ] Owner approves the goldens (batch of screenshots in chat).
+- [x] Owner approves the goldens (batch of screenshots in chat).
 
 ## Acceptance
 - Goldens approved.
