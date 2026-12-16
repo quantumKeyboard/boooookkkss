@@ -3,7 +3,7 @@ id: 743
 title: "Reading time panel (Week / Month / Year)"
 phase: 7
 type: feature
-status: todo
+status: done
 labels: [polish, stats]
 milestone: M7d
 blocked_by: [742]
@@ -22,7 +22,7 @@ Panel with the toggle on the Stats screen.
 - docs/modules/stats.md
 
 ## Tasks
-- [ ] Screen test (toggle), goldens (phone, desktop, empty).
+- [x] Screen test (toggle), goldens (phone, desktop, empty).
 
 ## Acceptance
 - Toggle changes the bars.
