@@ -97,6 +97,9 @@ void main() {
           () => find.byKey(const Key('confirm.ok')).evaluate().isNotEmpty,
           what: 'the confirm sheet',
         );
+        await settle(tester, frames: 20); // the confirm sheet slides in
+        await tester.ensureVisible(find.byKey(const Key('confirm.ok')));
+        await settle(tester, frames: 5);
         await tester.tap(find.byKey(const Key('confirm.ok')));
         await settle(tester, frames: 10);
       }

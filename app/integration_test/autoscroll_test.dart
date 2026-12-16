@@ -14,6 +14,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/books.dart';
@@ -52,6 +53,12 @@ void main() {
     }
     await settle(tester, frames: 4);
     expect(running(), isTrue);
+    // The screen is held awake while it runs (the real plugin on this platform; T736).
+    expect(
+      await WakelockPlus.enabled,
+      isTrue,
+      reason: 'the screen stays on while auto-scroll runs',
+    );
     expect(find.byKey(AutoScrollHud.stopKey), findsOneWidget);
 
     // It moves on its own, at about 16 px/s at the normal speed (20 pt text, line height 1.6).
@@ -99,6 +106,12 @@ void main() {
     }
     await settle(tester, frames: 4);
     expect(running(), isFalse);
+    await settle(tester, frames: 6);
+    expect(
+      await WakelockPlus.enabled,
+      isFalse,
+      reason: 'the screen may sleep again once it stops',
+    );
     final stopped = pixels();
     await settle(tester, frames: 30);
     expect(pixels(), stopped);
