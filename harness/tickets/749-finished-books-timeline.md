@@ -3,7 +3,7 @@ id: 749
 title: "Finished-books timeline"
 phase: 7
 type: feature
-status: todo
+status: done
 labels: [polish, stats]
 milestone: M7d
 blocked_by: [748]
@@ -22,7 +22,7 @@ Books finished per month and a cover strip.
 - docs/modules/stats.md
 
 ## Tasks
-- [ ] Date-rule test (progress updatedAt), widget test.
+- [x] Date-rule test (progress updatedAt), widget test.
 
 ## Acceptance
 - Matches Books finished.
