@@ -9,12 +9,12 @@
 
 **boooookkkss** is a personal book reader for **Windows (desktop)** and **Android (mobile)**.
 It opens most digital book formats, organises them into shelves from the folders on disk,
-and keeps highlights, notes, vocabulary and reading stats in sync between devices.
+and keeps highlights, notes, vocabulary and reading stats in sync between devices through a drive-synced folder.
 
 **North star:** a reader the owner uses *every day*. Reading must be calm and fast;
 everything around reading may be creative and artistic.
 
-**Single user.** No accounts, no multi-tenant concerns. Sync uses the owner's own Cloudflare R2 bucket.
+**Single user.** No accounts, no multi-tenant concerns. Sync is a plain folder that the owner's drive client (Google Drive) keeps identical on every device; the app has no account, credentials or network code for it (ADR 0013).
 
 ### Non-goals (V1)
 - iOS / macOS / Linux (AGPL + App Store conflict; not needed).
@@ -75,8 +75,8 @@ Handled by MuPDF. Confirm each against the pinned MuPDF version in Phase 1 and r
   the book eases out 8–12 px with a soft shadow + light haptic (mobile). Leave/release = cancel.
   On mobile, dragging after the pull opens the book.
 - Collections (curated, cross-shelf) and Tags (free labels).
-- Remove a book = **remove from this device only**. It stays in R2 and on other devices and shows as cloud-only here.
-  Permanent cloud deletion lives only in *Settings → Cloud storage*.
+- Remove a book = **remove from the library** (a synced tombstone: the book disappears on every device). The app never
+  deletes the book file; opening the file again brings the book back. There is no cloud storage to delete from.
 
 ### 4.3 Book detail (PocketShelf style)
 - Hero tinted with the book's **dominant cover colour**, fading to Ink (`#0A0B0B`). Cover peeks from the top.
@@ -103,8 +103,8 @@ Handled by MuPDF. Confirm each against the pinned MuPDF version in Phase 1 and r
 ### 4.7 Recap — "Where you left off" (Android only, manual trigger)
 - See §10. Generated on the phone with a local LLM; synced as text so Windows **displays** it read-only.
 
-### 4.8 Sync (Cloudflare R2)
-- See §9. Metadata **and** book files. Lazy book download on Android; pin shelves offline.
+### 4.8 Sync (drive-synced folder)
+- See §9. Metadata travels as per-device op logs inside the synced folder; book files are plain files in its `books/` folder. Android copies a book when it is opened; pin shelves offline.
 
 ---
 
@@ -200,7 +200,7 @@ Respect the OS "reduce motion" setting.
 ┌───────────────┴───────────────────────────────▼─────────────────────────┐
 │ packages/domain  (pure Dart: entities, anchors, HLC, merge rules, stats)  │
 ├──────────────┬──────────────┬──────────────┬──────────────┬────────────┤
-│ reader_ffi   │ data (drift) │ indexer      │ dictionary   │ sync (R2)  │
+│ reader_ffi   │ data (drift) │ indexer      │ dictionary   │ sync (dir) │
 │ (FFI → C)    │              │ (isolate)    │ (WordNet)    │ recap (LLM)│
 └──────┬───────┴──────────────┴──────────────┴──────────────┴────────────┘
 ┌──────▼──────────────────────────┐
@@ -217,7 +217,7 @@ packages/data/           drift database, repositories
 packages/reader_ffi/     Flutter FFI plugin: bindings + async render service (builds native/libreader)
 packages/indexer/        folder scan, hashing, metadata, covers, dominant colour
 packages/dictionary/     WordNet access + vocab
-packages/sync/           R2 client + sync engine
+packages/sync/           synced-folder engine (op logs, merge)
 packages/recap/          on-device LLM recap (Android)
 native/libreader/        C shim source, include/libreader.h, tests, MuPDF build scripts
 third_party/mupdf/       git submodule pinned to a release tag
@@ -265,20 +265,28 @@ Our scheme: ~12 bytes + optional quote; O(log n) lookup; reuses visible-page tex
 
 ---
 
-## 9. Sync — Cloudflare R2
+## 9. Sync — drive-synced folder (ADR 0013)
 
-### 9.1 Credentials
-One R2 API token scoped to one bucket (endpoint, access key, secret, bucket) entered once in Settings;
-stored with `flutter_secure_storage` (Android Keystore / Windows Credential Manager). No OAuth.
+### 9.1 The synced folder
+One folder that a drive client keeps identical on every device: Google Drive for desktop on Windows; on Android the Drive
+document provider (SAF) or a folder-sync app that mirrors Drive to a local folder. The app has **no account, no credentials
+and no network code**: it reads and writes plain files. The folder is chosen once in Settings (a path on Windows, a SAF tree
+on Android). The app database itself is never placed in it (a syncing SQLite file corrupts).
 
-### 9.2 Bucket layout
+### 9.2 Layout
 ```
-devices/<deviceId>/ops/<seq:09d>.jsonl.gz   each device writes ONLY its own prefix
-snapshots/<yyyy-mm-dd>.json.gz             periodic compaction
-books/<partialHash>.<ext>                  content-addressed, multipart upload
-covers/<partialHash>.webp
-manifest/books.json                        hash → title, author, shelfPath, size, format
+<synced folder>/
+  books/<shelf>/...             book files, e.g. books/library, books/poetry. Shared; the app only READS here.
+  laptop/                       a device folder, written ONLY by that device (its label is the owner's choice)
+    device.json                 deviceId, label, app version, updatedAt
+    ops/<seq:09d>.jsonl.gz      this device's op log (machine-read by the other devices)
+    notes/<Book>.md             highlights and notes (the existing Markdown export)
+    vocab/<word>.md             saved words (the existing Obsidian export)
+    recaps/<Book>.md            recaps (the phone writes these)
+  phone/                        the same, written only by the phone
 ```
+Every file has exactly one writer, so the drive client cannot produce conflict copies. A file that looks like one
+(`ops (1).jsonl.gz`) is ignored.
 
 ### 9.3 Merge rules (conflict-free)
 | Data | Rule |
@@ -286,21 +294,40 @@ manifest/books.json                        hash → title, author, shelfPath, si
 | Annotations, vocab, tags, collections | UUID records; add-wins; deletes are tombstones; edits = latest HLC wins |
 | Reading progress | latest HLC wins; if another device is further ahead, offer "Jump to p. N?" |
 | Reading sessions | append-only union |
+| Library removals | tombstone per book (by partial hash); latest HLC wins, so opening the file again brings the book back |
 | Settings | per-key latest HLC wins |
 | Recaps | latest HLC per book wins |
 
-Timestamps are **Hybrid Logical Clocks** (`physicalMs`, `counter`, `deviceId`).
+Timestamps are **Hybrid Logical Clocks** (`physicalMs`, `counter`, `deviceId`). Ops name a book by its partial hash (the
+same on every device), never by a device-local id.
 
 ### 9.4 Books
-- Upload once per content hash (multipart, resumable). Shelf structure travels as metadata (`shelfPath`).
-- Android default: **lazy download** on open; *Pin shelf for offline*.
-- Remove from device → delete local file, keep metadata, show cloud-only state. Cloud delete is a separate Settings action with a 30-day grace (tombstone → purge).
+- Book files are plain files under `books/`. Every device indexes the folder like any watched root: shelves are its
+  subfolders and identity is the partial hash, so one book found twice is one book.
+- The app never writes, moves or deletes inside `books/`. Adding and organising files is the owner's job (and the
+  orchestrator agent's, §9.6).
+- Android copies a book when it is opened (the existing SAF mirror); *Pin shelf for offline* copies a whole shelf now.
+  A book listed in `books/` whose file is not on this device yet is **cloud-only**.
+- Remove from the library is a tombstone op: every device hides the book; no file is deleted anywhere.
 
-### 9.5 Triggers
-App open, app pause/close, every ~5 min while reading (debounced, skipped when nothing changed). Fully offline-capable.
+### 9.5 Reading and writing safely
+- A device writes an op file under a temporary name and renames it when complete. A reader skips a file that is
+  incomplete or fails its checksum (the drive client may still be delivering it) and tries again next cycle. Ops are
+  idempotent, so re-reading is harmless.
+- A device reads only the **other** device folders and remembers the last `seq` it merged per device. A cycle with
+  nothing new costs one directory listing per other device and no file reads.
+- A device may replace its **own** old ops with one snapshot file; readers accept either form.
+- Triggers: app open, app pause/close, about every 5 min while reading (debounced, skipped when nothing changed), and (on
+  Windows) when the watcher sees a new file in another device folder. Fully offline-capable: nothing blocks on the drive.
 
-### 9.6 Not synced
-Layout caches, tile caches, covers cache (rebuilt), dictionary DB, LLM models, chunk-summary cache (*synced optional later*).
+### 9.6 The orchestrator agent
+The owner's Claude agent that lives with the original library (`D:\Books`) may reorganise `books/` and may read
+everything in the device folders (Markdown, `device.json`). It must never edit or delete `ops/` or write into another
+device's folder.
+
+### 9.7 Not synced
+Layout caches, tile caches, covers cache (rebuilt per device), dictionary DB, LLM models, chunk-summary cache (*synced
+optional later*), the app database file.
 
 ---
 
@@ -354,7 +381,7 @@ sync_state(deviceId, lastSeq, peerCursors JSON)                                 
 | Scroll | 60 fps at profile build on S25+; no frame > 32 ms in 30 s scroll test |
 | Image/tile cache | ≤ 150 MB desktop, ≤ 100 MB Android |
 | Library scan | 1,000 books indexed < 60 s (partial hash, background isolate) |
-| Sync no-op | < 2 R2 list calls |
+| Sync no-op | ≤ 1 directory listing per other device, 0 file reads |
 
 ---
 
@@ -364,7 +391,7 @@ sync_state(deviceId, lastSeq, peerCursors JSON)                                 
 |---|---|
 | `native/libreader` | C test executable over `fixtures/` (open, render, text, search, outline) |
 | `domain` | unit + property tests (merge commutativity/idempotence, HLC ordering, anchor maths) |
-| `data`, `sync` | unit tests with in-memory drift; fake S3 server for sync |
+| `data`, `sync` | unit tests with in-memory drift; sync runs against temp directories with a drive simulator (late and partial files, conflict-copy names, out-of-order arrival) |
 | `design_system`, screens | widget + **golden** tests vs approved mockups (`docs/design/mockups/`) |
 | Flows | `integration_test` on Windows desktop and Android emulator |
 | Perf | budget tests in profile mode |
@@ -385,6 +412,6 @@ sync_state(deviceId, lastSeq, peerCursors JSON)                                 
 | 5 Annotations | anchors, highlights, notes, bookmarks, export | **M5:** highlights survive font changes |
 | 6 Vocab | WordNet, popup, vault, underlines, export | **M6** |
 | 7 Stats | sessions, remaining time, stats page | **M7** |
-| 8 Sync | R2, device logs, merge, books, cloud-only | **M8:** laptop ↔ phone round trip |
+| 8 Sync | synced folder, device op logs, merge, books folder, cloud-only | **M8:** laptop ↔ phone round trip through Drive |
 | 9 Recap | engine, pipeline, foreground service, UI | **M9:** real recap on S25+ |
 | 10 Polish | motion, perf budgets, packaging | **M10:** daily use |

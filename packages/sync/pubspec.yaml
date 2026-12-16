@@ -1,5 +1,5 @@
 name: sync
-description: R2 client and sync engine.
+description: Synced-folder sync engine (op logs, merge).
 publish_to: none
 resolution: workspace
 

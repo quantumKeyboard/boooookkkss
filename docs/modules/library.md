@@ -21,8 +21,8 @@ the pull-out interaction, and the book detail screen. The indexer fills the data
 - Books opened with **Open a book…** (the picker, Phase 3) are not in a root: `book_files.rootId` is null and their
   `shelfPath` is null. They appear in Currently Reading and in a shelf named "Opened files".
 - Removing a root deletes its `watched_roots` row (and on Android its mirror and persisted grant) and turns its
-  books' `book_files` to `presence = cloud`. It deletes no user file. **"Remove from this device" for a single book
-  is Phase 8** (it needs the cloud copy); until then a missing file shows as cloud-only.
+  books' `book_files` to `presence = cloud`. It deletes no user file. A single book is removed with **Remove from
+  library** (a tombstone; T727/T728); a missing file shows as cloud-only.
 
 ## Public API (contract)
 ```dart

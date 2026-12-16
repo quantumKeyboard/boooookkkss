@@ -27,7 +27,7 @@ Read `docs/DESIGN.md` for *what*; `docs/CONTEXT.md` for *words*; `docs/modules/<
 - Never `git push`, never rewrite history, never delete fixtures or tickets.
 - Don't add a dependency without checking it is the authentic, maintained package (`dependency-vetting` skill)
   and noting it in the ticket's PROGRESS entry.
-- Keep secrets out of the repo (R2 keys live in secure storage / a git-ignored `.env.local`).
+- Keep secrets out of the repo (sync needs none: it is a plain folder, ADR 0013).
 
 ## Commands
 | Task | Command |

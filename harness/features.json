@@ -394,9 +394,10 @@
     {
       "id": "F-SYN-01",
       "phase": 8,
-      "title": "R2 credentials and connection test",
+      "title": "Synced folder setting and connection test",
       "acceptance": [
-        "settings accepts endpoint/key/secret/bucket, stores them securely, and tests the connection"
+        "settings lets the owner choose the synced folder (a path on Windows, a SAF folder on Android) and tests it: writes, reads back and deletes a probe file in this device's folder and lists the other device folders",
+        "no credentials are stored anywhere"
       ],
       "passes": false
     },
@@ -406,27 +407,28 @@
       "title": "Metadata sync with conflict-free merge",
       "acceptance": [
         "property tests: merge is commutative and idempotent",
-        "annotation made on laptop appears on phone and vice versa"
+        "annotation made on laptop appears on phone and vice versa once the drive client has delivered the files"
       ],
       "passes": false
     },
     {
       "id": "F-SYN-03",
       "phase": 8,
-      "title": "Book file sync",
+      "title": "Books in the synced folder",
       "acceptance": [
-        "new book uploads once (content-addressed, multipart, resumable)",
-        "Android shows it cloud-only and downloads on open; pin shelf keeps it offline"
+        "a book added to books/<shelf> on one device appears on the other under the same shelf, once (same partial hash = one book)",
+        "Android copies it when opened (cloud-only until then); pin shelf keeps it offline",
+        "the app never writes, moves or deletes anything inside books/"
       ],
       "passes": false
     },
     {
       "id": "F-SYN-04",
       "phase": 8,
-      "title": "Remove from device vs cloud delete",
+      "title": "Remove from library syncs",
       "acceptance": [
-        "remove from device keeps cloud copy and other devices untouched",
-        "cloud delete only from Settings with 30-day grace"
+        "removing a book on one device hides it on every device; no file is deleted anywhere",
+        "opening the file again brings the book back on every device"
       ],
       "passes": false
     },
@@ -474,7 +476,7 @@
       "phase": 9,
       "title": "Recap shows on Windows",
       "acceptance": [
-        "recap generated on phone appears read-only on the laptop after sync"
+        "recap generated on phone appears read-only on the laptop once the drive client has delivered it"
       ],
       "passes": false
     },

@@ -40,6 +40,7 @@ Stats screen), `app/lib/features/detail/` (time remaining, sessions sheet) · **
 - **Time this week**: active time since Monday 00:00 local.
 
 ## Sync-readiness (Phase 8)
+(The transport is the drive-synced folder, ADR 0013; the merge rules below are unchanged.)
 - Only `sessions` is synced; everything shown is **derived** from the union of all devices' sessions. Each session id is written
   by one device (UUIDv7, its `deviceId`) and its fields only grow while it is open, so the merge rule is:
   **union by id; for the same id keep the row with the larger `(activeSeconds, endedAt)`; a tombstone (`deleted = 1`) wins.**

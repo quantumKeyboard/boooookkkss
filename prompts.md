@@ -176,20 +176,27 @@ in this chat.
 
 First read prompts.md: "How every phase chat runs", "Per-ticket routine" and "Closing a phase". Follow them.
 
-Phase 8 scope (DESIGN §4.8, §9, §14, ADR 0005): R2 credentials and a connection test, metadata sync with conflict-free
-merge, book file sync, remove-from-device vs cloud delete, progress handoff. Features: F-SYN-01..F-SYN-05.
-Budget: sync no-op < 2 R2 list calls (DESIGN §12).
+Phase 8 scope (DESIGN §4.8, §9, §14, ADR 0013): a drive-synced folder instead of R2. Synced folder setting and test,
+per-device op logs with conflict-free merge, books in the shared `books/` folder, remove-from-library that syncs,
+progress handoff. Features: F-SYN-01..F-SYN-05 (reworded by ADR 0013).
+Budget: sync no-op ≤ 1 directory listing per other device and no file reads (DESIGN §12).
 Specs to finalise at kickoff (DRAFT): docs/modules/sync.md (+ data/domain additions).
 No tickets exist yet: write 801..898 and the milestone 899.
 
 Phase-specific:
-1. R2 credentials come from me. Ask me for them when needed; they go in secure storage / the git-ignored .env.local,
-   never in the repo, logs or test output. Tests use a local fake S3 server or recorded fixtures, not my bucket.
-2. Merge rules (HLC, per-device op logs) are the risky part: property-test them (random op orders converge).
+1. No credentials exist: the folder is a plain directory. Tests use temp directories and a drive simulator (late,
+   partial and out-of-order files, conflict-copy names), never my Drive.
+2. Merge rules (HLC, per-device op logs) are the risky part: property-test them (random op orders converge). Ops name
+   books by partial hash.
 3. Synced anchors assume the same MuPDF build and fonts on every device (reference lines over ~16k characters wrap
    at a font-dependent point); the quote/prefix/suffix fallback (ADR 0004) must handle a mismatch.
-4. The M8 round trip needs the laptop and the S25+ (or the emulator for automated tests) against a real bucket:
-   prepare exact steps for me in the closing checklist.
+4. The first ticket is an Android spike on my S25+ (ask me before it): read and write small files and list ~1,000 books
+   through the Google Drive document provider, copy a large book, behaviour offline. If it is too slow or online-only,
+   propose the fallback (a folder-sync app mirroring Drive to a local folder) before building further.
+5. Ask me at kickoff: my Drive folder names (`books/library`, `books/poetry`, `laptop/`, `phone/`) and whether the
+   Windows app watches `D:\Books` or the Drive copy of `books/` (a book found in both is one book by partial hash). My
+   agent in `D:\Books` may organise `books/` and read device folders; it never touches `ops/` (DESIGN §9.6).
+6. The M8 round trip needs the laptop and the S25+ through Drive: prepare exact steps for me in the closing checklist.
 ```
 
 ## Phase 9 · Recap · `/model opus`
@@ -201,7 +208,7 @@ in this chat.
 First read prompts.md: "How every phase chat runs", "Per-ticket routine" and "Closing a phase". Follow them.
 
 Phase 9 scope (DESIGN §4.7, §10, §14, ADR 0006): on-device LLM recap engine on the S25+, incremental chunked recap, the
-recap UX, recap display on Windows. Features: F-REC-01..F-REC-04.
+recap UX, recap display on Windows (through the synced folder). Features: F-REC-01..F-REC-04.
 Specs to finalise at kickoff (DRAFT): docs/modules/recap.md (+ data/domain additions).
 No tickets exist yet: write 901..998 and the milestone 999.
 
