@@ -342,3 +342,39 @@ void _splitAcrossHours(
     left -= seg;
   }
 }
+
+/// When a finished book counts on the timeline: the last time its progress moved ([lastReadAt]), else the day it was
+/// added; null while [percent] is under the finished mark. A book read on past 98 % moves its date later.
+DateTime? finishedAt({
+  required double? percent,
+  required DateTime? lastReadAt,
+  required DateTime addedAt,
+}) {
+  if (percent == null || percent < finishedPercent) return null;
+  return (lastReadAt ?? addedAt).toLocal();
+}
+
+/// Books finished in one calendar month.
+final class MonthCount {
+  const MonthCount(this.year, this.month, this.count);
+  final int year, month, count;
+}
+
+/// The [months] calendar months ending with [now]'s month, oldest first, each with the number of [finished] dates
+/// (local time) inside it.
+List<MonthCount> finishedPerMonth(
+  Iterable<DateTime> finished,
+  DateTime now,
+  int months,
+) {
+  final counts = <int, int>{};
+  for (final d in finished) {
+    final k = d.year * 12 + (d.month - 1);
+    counts[k] = (counts[k] ?? 0) + 1;
+  }
+  final base = now.year * 12 + (now.month - 1);
+  return [
+    for (var i = months - 1; i >= 0; i--)
+      MonthCount((base - i) ~/ 12, (base - i) % 12 + 1, counts[base - i] ?? 0),
+  ];
+}

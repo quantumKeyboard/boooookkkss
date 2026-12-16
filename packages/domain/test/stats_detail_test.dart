@@ -24,6 +24,7 @@ StatsDetail agg(List<ReadingSession> ss, DateTime now) =>
     aggregateSessions(sessions: ss, now: now);
 
 void main() {
+  finishedTests();
   // Wednesday 2026-12-16.
   final now = DateTime(2026, 12, 16, 20);
 
@@ -360,5 +361,57 @@ void main() {
     // ignore: avoid_print
     print('aggregateSessions 20k: ${best / 1000} ms');
     expect(best, lessThan(20000));
+  });
+}
+
+void finishedTests() {
+  group('finished books', () {
+    final added = DateTime(2026, 1, 1);
+    test('under the finished mark: not finished', () {
+      expect(
+        finishedAt(
+          percent: 0.97,
+          lastReadAt: DateTime(2026, 5),
+          addedAt: added,
+        ),
+        isNull,
+      );
+      expect(
+        finishedAt(percent: null, lastReadAt: null, addedAt: added),
+        isNull,
+      );
+    });
+
+    test('the date is the last progress, else the day it was added', () {
+      expect(
+        finishedAt(
+          percent: 0.98,
+          lastReadAt: DateTime(2026, 5, 3, 21),
+          addedAt: added,
+        ),
+        DateTime(2026, 5, 3, 21),
+      );
+      expect(finishedAt(percent: 1, lastReadAt: null, addedAt: added), added);
+    });
+
+    test('per month, oldest first, across a year end', () {
+      final m = finishedPerMonth(
+        [
+          DateTime(2026, 12, 2),
+          DateTime(2026, 12, 30),
+          DateTime(2026, 1, 15),
+          DateTime(2025, 12, 31),
+          DateTime(2025, 11, 1), // outside
+        ],
+        DateTime(2026, 12, 16),
+        13,
+      );
+      expect(m.length, 13);
+      expect((m.first.year, m.first.month), (2025, 12));
+      expect(m.first.count, 1);
+      expect(m[1].count, 1); // Jan 2026
+      expect(m.last.count, 2);
+      expect(m.fold<int>(0, (t, c) => t + c.count), 4);
+    });
   });
 }

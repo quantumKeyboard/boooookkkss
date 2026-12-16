@@ -1,6 +1,7 @@
 import 'package:boooookkkss/features/reader/reader_providers.dart'
     show bookProgressProvider;
 import 'package:boooookkkss/features/stats/book_stats_screen.dart';
+import 'package:boooookkkss/features/stats/finished_panel.dart';
 import 'package:boooookkkss/features/stats/pace_panel.dart';
 import 'package:boooookkkss/features/stats/reading_time_panel.dart';
 import 'package:boooookkkss/features/stats/session_recorder.dart';
@@ -10,7 +11,7 @@ import 'package:boooookkkss/features/stats/stats_providers.dart';
 import 'package:boooookkkss/features/stats/stats_screen.dart';
 import 'package:boooookkkss/features/stats/time_of_day_panel.dart';
 import 'package:design_system/design_system.dart'
-    show GradientProgressBar, HeatmapGrid;
+    show CoverCard, GradientProgressBar, HeatmapGrid;
 import 'package:design_system/testing.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
@@ -314,6 +315,67 @@ void main() {
       expect(formatCount(1240), '1,240');
       expect(formatCount(12400), '12.4k');
       expect(formatCount(1250000), '1.3M');
+    });
+  });
+
+  group('finished timeline (T749)', () {
+    final shelf = [
+      entry('f1', 'Emma', percent: 1, lastReadAt: DateTime(2026, 12, 3, 21)),
+      entry(
+        'f2',
+        'Persuasion',
+        percent: 0.99,
+        lastReadAt: DateTime(2026, 6, 9),
+      ),
+      entry('f3', 'Dracula', percent: 0.5, lastReadAt: DateTime(2026, 12, 1)),
+      entry('f4', 'Walden', percent: 1, lastReadAt: DateTime(2025, 3, 5)),
+    ];
+
+    testWidgets('books finished per month, and this year as covers', (
+      tester,
+    ) async {
+      await pump(tester, entries: shelf, size: const Size(412, 3000));
+      expect(find.text('FINISHED'), findsOneWidget);
+      // Two this year (Dec and Jun); Walden finished last March is not in this year or the 12 months.
+      expect(find.text('2 in 2026'), findsOneWidget);
+      final strip = find.byKey(FinishedPanel.stripKey);
+      expect(
+        find.descendant(of: strip, matching: find.byType(CoverCard)),
+        findsNWidgets(2),
+      );
+      // Newest first: Emma (Dec) then Persuasion (Jun).
+      expect(
+        tester
+            .widgetList<CoverCard>(
+              find.descendant(of: strip, matching: find.byType(CoverCard)),
+            )
+            .map((c) => c.title),
+        ['Emma', 'Persuasion'],
+      );
+      final chart = find.descendant(
+        of: find.byKey(FinishedPanel.panelKey),
+        matching: find.byType(CustomPaint),
+      );
+      final box = tester.getRect(chart.first);
+      await tester.tapAt(Offset(box.right - 5, box.top + 30));
+      await tester.pump();
+      expect(
+        tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byKey(FinishedPanel.panelKey),
+                matching: find.byKey(const Key('bars.tooltip')),
+              ),
+            )
+            .data,
+        'Dec 2026 · 1 book',
+      );
+    });
+
+    testWidgets('nothing finished: says so and shows no strip', (tester) async {
+      await pump(tester, entries: [shelf[2]], size: const Size(412, 3000));
+      expect(find.text('No finished books yet'), findsOneWidget);
+      expect(find.byKey(FinishedPanel.stripKey), findsNothing);
     });
   });
 

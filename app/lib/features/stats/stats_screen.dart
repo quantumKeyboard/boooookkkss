@@ -8,6 +8,7 @@ import '../library/library_providers.dart' show libraryEntriesProvider;
 import '../../shell/screen_top_bar.dart';
 import 'book_stats_screen.dart' show openBookStats;
 import 'daily_goal.dart';
+import 'finished_panel.dart';
 import 'pace_panel.dart';
 import 'reading_time_panel.dart';
 import 'stats_format.dart';
@@ -213,6 +214,8 @@ class StatsScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
+                      const SizedBox(height: BkSpacing.s16),
+                      const FinishedPanel(),
                     ],
                   ),
                 ),

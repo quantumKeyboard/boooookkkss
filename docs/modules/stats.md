@@ -177,3 +177,6 @@ Additive: `StatsSummary` and `computeStats` are unchanged. `packages/domain/lib/
 - Performance: the time-zone offset is looked up at both ends of each week and reused where they agree (a lookup costs about 7 us on
   Windows); 20,000 sessions aggregate in about 3 ms in the VM. Over 16 ms on the phone would mean moving it to `Isolate.run`.
 - The finished-books count, streaks and heatmap stay with `computeStats`.
+- **Finished-books timeline** (T749): `finishedAt(percent, lastReadAt, addedAt)` gives a finished book (progress at or past 98 %) the date of
+  its last progress change, else the day it was added; `finishedPerMonth(dates, now, months)` counts them per calendar month. The date is
+  approximate: reading on past 98 % moves it later. Only books still in the library are listed (the Books finished tile counts removed ones too).
