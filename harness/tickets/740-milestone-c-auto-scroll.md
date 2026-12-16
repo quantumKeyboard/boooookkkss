@@ -3,7 +3,7 @@ id: 740
 title: "Milestone C: auto-scroll"
 phase: 7
 type: milestone
-status: todo
+status: in-progress
 labels: [polish, reader]
 milestone: M7c
 blocked_by: [733, 734, 735, 736, 737, 738, 739]

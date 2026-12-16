@@ -308,7 +308,14 @@ void main() {
     );
     await pumpUntil(
       tester,
-      () => exported!.readAsStringSync().contains('Changed by auto-sync'),
+      () {
+        // The app may hold the file while it rewrites it (Windows sharing violation): try again next frame.
+        try {
+          return exported!.readAsStringSync().contains('Changed by auto-sync');
+        } on FileSystemException {
+          return false;
+        }
+      },
       what: 'auto-sync',
       timeout: const Duration(seconds: 5),
     );
