@@ -3,7 +3,7 @@ id: 742
 title: "design_system: BarChart and SegmentedChips"
 phase: 7
 type: feature
-status: todo
+status: done
 labels: [polish, design_system]
 milestone: M7d
 blocked_by: [741]
@@ -22,7 +22,7 @@ A bar chart (labels, tooltip, selection) and a tokens-only segmented toggle, wit
 - docs/modules/design_system.md
 
 ## Tasks
-- [ ] Component tests and goldens (phone, desktop, empty, long labels, text scale 1.3); view them.
+- [x] Component tests and goldens (phone, desktop, empty, long labels, text scale 1.3); view them.
 
 ## Acceptance
 - No raw colours; goldens approved.
